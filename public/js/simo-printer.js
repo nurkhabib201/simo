@@ -12,7 +12,7 @@
   var device = null, characteristic = null, listeners = [];
 
   function defaults() {
-    return { enabled: false, paperWidth: "80", autoPrint: false, copies: 1,
+    return { enabled: false, paperWidth: "58", autoPrint: false, copies: 1,
              autoCut: true, cashDrawer: false, printerName: "", printerId: "" };
   }
   function getSettings(serverDefaults) {
@@ -98,20 +98,22 @@
     if (cur || !lines.length) lines.push(cur);
     return lines;
   }
+  /* Baris label-nilai: TIDAK pernah melebihi lebar kolom (58mm=32, 80mm=48).
+     Label panjang dibungkus, nilai panjang (no referensi) dibungkus rata kanan. */
   function row(left, right, width) {
     left = clean(left); right = clean(right);
-    if (left.length + right.length + 1 > width) {
-      var lines = wrap(left, width);
-      lines.push(" ".repeat(Math.max(0, width - right.length)) + right);
-      return lines;
+    if (left.length + right.length + 1 <= width) {
+      return [left + " ".repeat(width - left.length - right.length) + right];
     }
-    return [left + " ".repeat(width - left.length - right.length) + right];
-  }
-  function center(text, width) {
-    return wrap(text, width).map(function (l) {
-      return " ".repeat(Math.max(0, Math.floor((width - l.length) / 2))) + l;
+    var lines = wrap(left, width);
+    wrap(right, width).forEach(function (l) {
+      lines.push(" ".repeat(Math.max(0, width - l.length)) + l);
     });
+    return lines;
   }
+  /* Teks tengah: printer yang menengahkan (ESC a 1), jadi TANPA padding
+     spasi — padding + mode center bikin teks bergeser & bisa kepotong. */
+  function center(text, width) { return wrap(text, width); }
   function pad(t, n) { t = clean(t); return t.length >= n ? t.slice(0, n) : t + " ".repeat(n - t.length); }
   function padL(t, n) { t = clean(t); return t.length >= n ? t.slice(0, n) : " ".repeat(n - t.length) + t; }
   var enc = new TextEncoder();
@@ -119,7 +121,9 @@
     var parts = [];
     return {
       raw: function (arr) { parts.push(arr instanceof Uint8Array ? arr : new Uint8Array(arr)); return this; },
-      text: function (t) { parts.push(enc.encode(clean(t))); return this; },
+      // clean() membuang karakter non-ASCII TAPI newline harus dipertahankan:
+      // tanpa "\n" printer membungkus baris sendiri -> struk kepotong/naik-turun.
+      text: function (t) { parts.push(enc.encode(String(t).split("\n").map(clean).join("\n"))); return this; },
       line: function (t) { return this.text(t + "\n"); },
       lines: function (arr) { var self = this; arr.forEach(function (l) { self.line(l); }); return this; },
       build: function () {
@@ -159,7 +163,7 @@
       });
       var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
       if (!iw || !ih) return null;
-      var maxW = Math.floor(paperPx(paperWidth) * 0.75), maxH = 180;
+      var maxW = Math.floor(paperPx(paperWidth) * 0.75), maxH = String(paperWidth) === "58" ? 120 : 180;
       var scale = Math.min(maxW / iw, maxH / ih, 1);
       var w = Math.max(8, Math.floor(iw * scale / 8) * 8);
       var h = Math.max(1, Math.round(ih * (w / iw)));
@@ -180,7 +184,7 @@
       var n = Number(v); return isNaN(n) ? String(v) : (n > 0 ? "+" : "") + n.toFixed(2);
     };
     var ax = function (v) { return (v === null || v === undefined || v === "") ? "-" : String(Math.round(Number(v))); };
-    var cw = w >= 48 ? 9 : 6; // lebar kolom resep
+    var cw = w >= 48 ? 11 : 7; // 58mm: 4 + 4x7 = 32 kolom pas; 80mm: 4 + 4x11 = 48
     var line = function (label, e) {
       e = e || {};
       return pad(label, 4) + padL(f(e.sph), cw) + padL(f(e.cyl), cw) + padL(ax(e.axis), cw) + padL(f(e.add), cw);
@@ -203,9 +207,12 @@
     var w = cols(s.paperWidth), b = bytes();
     var sepEq = "=".repeat(w), sepDash = "-".repeat(w);
     b.raw([0x1b, 0x40]); // init
+    b.raw([0x1b, 0x4d, 0x00]); // Font A (12x24): 58mm = 32 kolom, 80mm = 48 kolom
+    b.raw([0x1d, 0x21, 0x00]); // ukuran normal
+    b.raw([0x1b, 0x33, 30]); // line spacing tetap 30 dot: baris tidak naik-turun
     if (s.cashDrawer) b.raw([0x1b, 0x70, 0x00, 0x19, 0xfa]); // drawer kick pin 2
     b.raw([0x1b, 0x61, 0x01]); // center
-    if (data.logoRaster) { b.raw(data.logoRaster); b.line(""); }
+    if (data.logoRaster) { b.raw(data.logoRaster); }
     b.raw([0x1b, 0x45, 0x01, 0x1d, 0x21, 0x11]); // bold + double size
     b.lines(center(data.business || "SIMO Optikal", Math.floor(w / 2)));
     b.raw([0x1d, 0x21, 0x00, 0x1b, 0x45, 0x00]);
@@ -214,12 +221,13 @@
     if (data.header) b.lines(center(data.header, w));
     b.raw([0x1b, 0x61, 0x00]);
     b.line(sepEq);
-    b.lines(row("No. Nota", data.code || "-", w));
+    var narrow = w <= 32; // 58mm: label pendek agar muat 32 kolom
+    b.lines(row(narrow ? "Nota" : "No. Nota", data.code || "-", w));
     b.lines(row("Tanggal", data.date || "-", w));
     if (data.cashier) b.lines(row("Kasir", data.cashier, w));
     b.lines(row("Pelanggan", data.customer || "-", w));
     if (data.customerPhone) b.lines(row("No. HP", data.customerPhone, w));
-    if (data.pickup) b.lines(row("Tanggal Ambil", data.pickup, w));
+    if (data.pickup) b.lines(row(narrow ? "Ambil" : "Tanggal Ambil", data.pickup, w));
     if (data.statusText) b.lines(row("Status", data.statusText, w));
     b.line(sepDash);
     (data.items || []).forEach(function (i) {
@@ -257,7 +265,8 @@
     b.raw([0x1b, 0x61, 0x01]);
     b.lines(center(data.footer || DEFAULT_FOOTER, w));
     b.raw([0x1b, 0x61, 0x00]);
-    b.raw([0x1b, 0x64, 0x03]); // feed 3
+    b.raw([0x1b, 0x32]); // line spacing kembali default
+    b.raw([0x1b, 0x64, 0x02]); // feed 2 (cukup untuk auto-cut, tidak boros kertas)
     if (s.autoCut) b.raw([0x1d, 0x56, 0x42, 0x00]); // partial cut
     return b.build();
   }
@@ -311,6 +320,7 @@
     connect: connect, disconnect: disconnect, getSettings: getSettings, saveLocal: saveLocal,
     buildReceipt: buildReceipt, buildReceiptAsync: buildReceiptAsync, buildTest: buildTest,
     logoToRaster: logoToRaster, rasterFromPixels: rasterFromPixels, DEFAULT_FOOTER: DEFAULT_FOOTER,
-    printReceipt: printReceipt, testPrint: testPrint
+    printReceipt: printReceipt, testPrint: testPrint,
+    _test: { cols: cols, wrap: wrap, row: row, center: center, rxLines: rxLines, paperPx: paperPx }
   };
 })();

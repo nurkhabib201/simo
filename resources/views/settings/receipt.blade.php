@@ -17,7 +17,7 @@
 <div class="col-12"><label class="form-label">Teks Footer Struk</label><textarea name="receipt_footer" rows="3" class="form-control">{{ old('receipt_footer',$settings['receipt_footer']) }}</textarea></div>
 <div class="col-md-4"><label class="form-label required">Lebar Kertas</label>
 <select name="receipt_paper_width" class="form-select">
-<option value="58" @selected(old('receipt_paper_width',$settings['receipt_paper_width'])=='58')>58 mm (thermal kecil)</option>
+<option value="58" @selected(old('receipt_paper_width',$settings['receipt_paper_width'])=='58')>58 mm (thermal kecil, default)</option>
 <option value="80" @selected(old('receipt_paper_width',$settings['receipt_paper_width'])=='80')>80 mm (thermal / nota)</option>
 </select></div>
 <div class="col-md-8 d-flex flex-column justify-content-end gap-2">
@@ -28,8 +28,8 @@
 </div></div><div class="card-footer d-flex gap-2"><button class="btn btn-primary"><i class="ti ti-device-floppy"></i> Simpan Pengaturan Struk</button></div>
 </form></div></div>
 <div class="col-lg-5"><div class="card"><div class="card-header"><h3 class="card-title">Preview Struk</h3></div><div class="card-body" style="background:#f6f7f9">
-@php $w = ($settings['receipt_paper_width'] ?? '80') == '58' ? '232px' : '320px'; @endphp
-<div class="receipt-preview" style="width:{{ $w }}">
+@php $w = ($settings['receipt_paper_width'] ?? '58') == '58' ? '58mm' : '80mm'; @endphp
+<div class="receipt-preview" data-width="{{ $settings['receipt_paper_width'] ?? '58' }}" style="width:{{ $w }}">
 @if(receipt_logo_url($settings))<img class="rp-logo" src="{{ receipt_logo_url($settings) }}" alt="Logo">@endif
 <div class="rp-name">{{ $settings['business_name'] ?: 'SIMO Optikal' }}</div>
 @if(($settings['receipt_show_address'] ?? '1')=='1' && $settings['business_address'])<div class="rp-sub">{{ $settings['business_address'] }}</div>@endif

@@ -100,7 +100,8 @@ body.sidebar-collapsed .page-wrapper{margin-left:0}
 .receipt-preview .rp-sep{border-top:1.5px dashed rgba(15,23,42,.55);margin:8px 0}
 .receipt-preview .rp-sep-eq{border-top:3px double rgba(15,23,42,.75);margin:8px 0}
 .receipt-preview .rp-row{display:flex;justify-content:space-between;gap:12px}
-.receipt-preview .rp-row span:last-child{text-align:right;white-space:nowrap}
+.receipt-preview .rp-row span{min-width:0;overflow-wrap:anywhere}
+.receipt-preview .rp-row span:last-child{text-align:right}
 .receipt-preview .rp-total{font-size:15px;font-weight:800}
 .receipt-preview .rp-stamp{text-align:center;font-weight:800;font-size:15px;letter-spacing:.06em;border:2px solid currentColor;border-radius:6px;padding:3px 8px;margin:4px 0;color:#067647}
 .receipt-preview .rp-rx{width:100%;border-collapse:collapse;font-size:11.5px}
@@ -314,3 +315,12 @@ th.aksi-col{z-index:2}
 .tx-action-item{display:flex;align-items:center;gap:.55rem;width:100%;padding:.55rem .7rem;border:0;background:none;border-radius:9px;color:inherit;text-decoration:none;font-size:.9rem;text-align:left;cursor:pointer}
 .tx-action-item:hover,.tx-action-item:focus{background:rgba(94,106,210,.09)}
 .tx-action-sep{height:1px;background:rgba(15,23,42,.08);margin:.35rem .2rem}
+
+/* Preview struk 58mm: proporsi kertas asli, teks tidak kepotong kanan */
+.receipt-preview[data-width="58"]{font-size:10.5px;line-height:1.45;padding:10px 8px 12px;max-width:58mm}
+.receipt-preview[data-width="58"] .rp-name{font-size:15px}
+.receipt-preview[data-width="58"] .rp-total{font-size:13px}
+.receipt-preview[data-width="58"] .rp-stamp{font-size:13px;letter-spacing:.03em}
+.receipt-preview[data-width="58"] .rp-rx{font-size:10.5px}
+.receipt-preview[data-width="58"] .rp-logo{max-height:56px;max-width:56%}
+.receipt-preview[data-width="58"] .rp-row{gap:6px}

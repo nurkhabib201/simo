@@ -28,7 +28,7 @@
 </div>
 <div class="col-6"><label class="form-label required">Lebar Kertas</label>
 <select name="printer_paper_width" class="form-select">
-<option value="58" @selected(old('printer_paper_width',$settings['printer_paper_width'])=='58')>58 mm</option>
+<option value="58" @selected(old('printer_paper_width',$settings['printer_paper_width'])=='58')>58 mm (default)</option>
 <option value="80" @selected(old('printer_paper_width',$settings['printer_paper_width'])=='80')>80 mm</option>
 </select></div>
 <div class="col-6"><label class="form-label required">Jumlah Salinan</label>
@@ -43,7 +43,7 @@
 <script>
 (function(){
   var serverDefaults={enabled:@json(($settings['printer_enabled']??'0')=='1'),
-    paperWidth:@json($settings['printer_paper_width']??'80'),
+    paperWidth:@json($settings['printer_paper_width']??'58'),
     autoPrint:@json(($settings['printer_auto_print']??'0')=='1'),
     copies:@json((int)($settings['printer_copies']??1)),
     autoCut:@json(($settings['printer_auto_cut']??'1')=='1'),

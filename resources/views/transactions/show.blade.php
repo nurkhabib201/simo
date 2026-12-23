@@ -127,7 +127,7 @@ Stok produk akan kembali +{{ $item->qty }} dan total nota dihitung ulang.</p>
 <script>
 (function(){
   var settings={enabled:@json(($settings['printer_enabled']??'0')=='1'),
-    paperWidth:@json($settings['printer_paper_width']??'80'),
+    paperWidth:@json($settings['printer_paper_width']??'58'),
     autoPrint:@json(($settings['printer_auto_print']??'0')=='1'),
     copies:@json((int)($settings['printer_copies']??1)),
     autoCut:@json(($settings['printer_auto_cut']??'1')=='1'),
@@ -140,10 +140,10 @@ Stok produk akan kembali +{{ $item->qty }} dan total nota dihitung ulang.</p>
       'phone'=>($settings['receipt_show_phone']??'1')=='1' ? trim(($settings['business_phone']??'').' '.($settings['business_whatsapp']??'')) : '',
       'header'=>$settings['receipt_header']??'','code'=>$transaction->code,
       'logoUrl'=>receipt_logo_url($settings) ?? '',
-      'date'=>tgl_id($transaction->transaction_date,true),
+      'date'=>tgl_id($transaction->transaction_date),
       'cashier'=>$transaction->user?->name ?? '-',
       'customer'=>$transaction->customer?->name,'customerPhone'=>$transaction->customer?->phone ?? '',
-      'pickup'=>tgl_id($transaction->pickup_date,true),
+      'pickup'=>tgl_id($transaction->pickup_date),
       'statusText'=>status_label($transaction->status),
       'items'=>$transaction->items->map(fn($i)=>['name'=>$i->product_name,'qty'=>$i->qty,
         'unitPriceText'=>rupiah($i->price),'subtotalText'=>rupiah($i->subtotal),'refunded'=>(bool)$i->is_refunded])->all(),

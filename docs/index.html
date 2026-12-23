@@ -272,9 +272,15 @@ input[readonly],input:disabled{background:#f2f4f7;color:var(--muted)}
 .receipt-rx th:first-child,.receipt-rx td:first-child{text-align:left;font-weight:800}
 .receipt-rx thead th{border-bottom:1px dashed rgba(15,23,42,.4);color:#444}
 .receipt-footer{text-align:center;font-size:11.5px;margin-top:2px;overflow-wrap:anywhere}
-.receipt[data-width="58"]{font-size:11px;padding:14px 10px 16px}
-.receipt[data-width="58"] .receipt-row{gap:8px}
-.receipt[data-width="58"] .receipt-name{font-size:16px}
+.receipt[data-width="58"]{font-size:10.5px;line-height:1.45;padding:10px 8px 12px;max-width:58mm}
+.receipt[data-width="58"] .receipt-row{gap:6px}
+.receipt[data-width="58"] .receipt-name{font-size:15px}
+.receipt[data-width="58"] .receipt-total{font-size:13px}
+.receipt[data-width="58"] .receipt-stamp{font-size:13px;letter-spacing:.03em}
+.receipt[data-width="58"] .receipt-rx{font-size:10.5px}
+.receipt[data-width="58"] .receipt-logo{max-height:56px;max-width:56%}
+.receipt-row span{min-width:0}
+.receipt-row span:last-child{overflow-wrap:anywhere}
 @media(max-width:860px){.bell-panel{position:fixed;right:12px;top:64px}.chart{gap:6px}.bar-val{font-size:10px}.bar-lbl{font-size:10.5px}}
 /* ---------- Panel pembayaran kasir ---------- */
 .pay-total-box{background:linear-gradient(150deg,rgba(94,106,210,.13),rgba(139,92,246,.10));
@@ -734,13 +740,13 @@ function defaultProfile(){
     hours:"Senin–Sabtu 09.00–20.00",npwp:""};
 }
 function defaultPrinter(){
-  return {enabled:false,paperWidth:"80",autoPrint:false,copies:1,autoCut:true,
+  return {enabled:false,paperWidth:"58",autoPrint:false,copies:1,autoCut:true,
     cashDrawer:false,printerName:"",printerId:""};
 }
 function defaultReceipt(){
   return {logo:"",header:"Terima kasih sudah berkunjung",
     footer:"Barang yang sudah dibeli tidak bisa dikembalikan, kecuali ada perjanjian/garansi. Terima kasih.",
-    showLogo:true,showAddress:true,showPhone:true,width:"80"};
+    showLogo:true,showAddress:true,showPhone:true,width:"58"};
 }
 const DAYS=["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"];
 function defaultSchedule(role){
@@ -2893,7 +2899,7 @@ function saveProfile(){
 /* ================= Struk / Nota ================= */
 function receiptHTML(t,receipt,profile){
   const r=receipt||state.receipt, p=profile||state.profile;
-  const widthPx=r.width==="58"?232:320;
+  const widthMm=r.width==="58"?58:80;
   const c=custById(t.customerId);
   const kasir=userById(t.createdBy)?.name||"-";
   const logo=r.showLogo?(r.logo||"simo-logo.svg"):"";
@@ -2912,7 +2918,7 @@ function receiptHTML(t,receipt,profile){
     <tr><td>OS</td><td>${f(t.rx.os.sph)}</td><td>${f(t.rx.os.cyl)}</td><td>${t.rx.os.axis||0}</td><td>${f(t.rx.os.add)}</td></tr>
     </tbody></table>
     ${t.rx.pd?`<div>PD: <b>${esc(t.rx.pd)} mm</b></div>`:""}`:"";
-  return `<div class="receipt" style="width:${widthPx}px" data-width="${esc(r.width)}">
+  return `<div class="receipt" style="width:${widthMm}mm" data-width="${esc(r.width)}">
     ${logo?`<img class="receipt-logo" src="${esc(logo)}" alt="Logo ${esc(p.name||"SIMO")}">`:""}
     <div class="receipt-name">${esc(p.name||"Optik")}</div>
     ${r.showAddress&&p.address?`<div class="receipt-sub">${esc(p.address)}</div>`:""}
@@ -2955,8 +2961,10 @@ function printReceipt(id){
   const w=window.open("","_blank","width=420,height=640");
   if(!w) return toast("Popup diblokir browser — izinkan popup untuk cetak struk ⚠️");
   w.document.write(`<!doctype html><html><head><title>Struk ${esc(t.code)}</title><style>
-    body{font-family:ui-monospace,Menlo,monospace;font-size:12px;margin:8px;color:#111}
-    .receipt{margin:0 auto;padding:10px 8px;line-height:1.5}
+    body{font-family:ui-monospace,Menlo,monospace;font-size:${state.receipt.width==="58"?"10.5px":"12px"};margin:0;color:#111}
+    .receipt{margin:0 auto;padding:2mm;line-height:1.45;width:100%!important;max-width:${state.receipt.width==="58"?"58mm":"80mm"};box-shadow:none;border:0}
+    .receipt-row{display:flex;justify-content:space-between;gap:6px}
+    .receipt-row span{min-width:0}.receipt-row span:last-child{text-align:right;overflow-wrap:anywhere}
     .receipt-name{text-align:center;font-weight:800;font-size:17px;text-transform:uppercase}
     .receipt-center{text-align:center}.receipt-sub{text-align:center;font-size:11px}
     .receipt-logo{display:block;margin:0 auto 6px;max-height:72px;max-width:62%;object-fit:contain}
@@ -2971,7 +2979,7 @@ function printReceipt(id){
     .receipt-rx th:first-child,.receipt-rx td:first-child{text-align:left}
     .receipt-footer{text-align:center;font-size:11.5px}
     .bold{font-weight:800}.struck{text-decoration:line-through}
-    @page{margin:3mm}
+    @page{size:${state.receipt.width==="58"?"58mm":"80mm"} auto;margin:0}
     </style></head><body>${receiptHTML(t)}<script>window.print()<\/script></body></html>`);
   w.document.close();
 }

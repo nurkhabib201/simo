@@ -2,7 +2,7 @@
 <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
 <title>Nota {{ $transaction->code }} — {{ $settings['business_name'] ?: 'SIMO' }}</title>
 @php
-  $is58 = ($settings['receipt_paper_width'] ?? '80') == '58';
+  $is58 = ($settings['receipt_paper_width'] ?? '58') == '58';
   $paper = $is58 ? '58mm' : '80mm';
   $footer = $settings['receipt_footer'] ?: 'Barang yang sudah dibeli tidak bisa dikembalikan, kecuali ada perjanjian/garansi. Terima kasih.';
   $fmtRx = fn ($v) => $v === null || $v === '' ? '-' : (($v > 0 ? '+' : '') . number_format((float) $v, 2, '.', ''));
@@ -10,16 +10,17 @@
 <style>
 *{box-sizing:border-box}
 body{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#111;background:#f3f4f6;
-  margin:0;padding:18px 10px;font-size:{{ $is58 ? '11.5px' : '12.5px' }};line-height:1.5}
-.receipt{background:#fff;max-width:{{ $is58 ? '232px' : '340px' }};margin:0 auto;padding:16px 14px 18px;
+  margin:0;padding:18px 10px;font-size:{{ $is58 ? '10.5px' : '12.5px' }};line-height:1.45}
+.receipt{background:#fff;width:{{ $paper }};max-width:100%;margin:0 auto;padding:{{ $is58 ? '10px 8px 12px' : '16px 14px 18px' }};
   border:1px solid #e5e7eb;border-radius:4px;box-shadow:0 10px 30px rgba(16,24,40,.12)}
 .logo{display:block;margin:0 auto 6px;max-height:76px;max-width:62%;object-fit:contain}
 .name{text-align:center;font-weight:800;font-size:18px;text-transform:uppercase;letter-spacing:.01em}
 .sub{text-align:center;font-size:11px;color:#333;overflow-wrap:anywhere}
 .sep{border-top:1.5px dashed rgba(15,23,42,.55);margin:8px 0}
 .sep-eq{border-top:3px double rgba(15,23,42,.75);margin:8px 0}
-.row{display:flex;justify-content:space-between;gap:12px}
-.row span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row{display:flex;justify-content:space-between;gap:6px}
+.row span{min-width:0;overflow-wrap:anywhere}
+.row span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .item-name{overflow-wrap:anywhere}
 .refunded{opacity:.65;text-decoration:line-through}
 .total{font-size:15px;font-weight:800}
@@ -32,10 +33,10 @@ table.rx th,table.rx td{text-align:right;padding:1px 2px}
 table.rx th:first-child,table.rx td:first-child{text-align:left;font-weight:800}
 table.rx thead th{border-bottom:1px dashed rgba(15,23,42,.4);color:#444}
 .foot{text-align:center;font-size:11.5px;overflow-wrap:anywhere}
-.actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;max-width:{{ $is58 ? '232px' : '340px' }};margin:14px auto 0;text-align:center}
+.actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;max-width:{{ $paper }};margin:14px auto 0;text-align:center}
 button{background:#5e6ad2;color:#fff;border:0;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;font-size:13px}
-@page{size:{{ $paper }} auto;margin:3mm}
-@media print{body{background:#fff;padding:0}.receipt{box-shadow:none;border:0;max-width:none;width:100%;padding:2mm 1mm}.actions{display:none}}
+@page{size:{{ $paper }} auto;margin:0}
+@media print{body{background:#fff;padding:0}.receipt{box-shadow:none;border:0;width:100%;max-width:{{ $paper }};padding:2mm}.actions{display:none}}
 </style></head><body>
 <div class="actions" style="margin:0 auto 14px"><button type="button" id="btnPrintBluetooth">📶 Cetak Bluetooth</button><button type="button" onclick="window.print()" style="background:#fff;color:#5e6ad2;border:1.5px solid #5e6ad2">🖨️ Cetak Browser</button></div>
 <div class="receipt">
@@ -46,12 +47,12 @@ button{background:#5e6ad2;color:#fff;border:0;border-radius:10px;padding:9px 16p
   <div class="sub">Telp/WA: {{ trim(($settings['business_phone'] ?? '').(($settings['business_phone'] && $settings['business_whatsapp']) ? ' / ' : '').($settings['business_whatsapp'] ?? '')) }}</div>@endif
   @if($settings['receipt_header'])<div class="sub" style="margin-top:4px">{{ $settings['receipt_header'] }}</div>@endif
   <div class="sep-eq"></div>
-  <div class="row"><span>No. Nota</span><span>{{ $transaction->code }}</span></div>
-  <div class="row"><span>Tanggal</span><span>{{ tgl_id($transaction->transaction_date, true) }}</span></div>
+  <div class="row"><span>{{ $is58 ? 'Nota' : 'No. Nota' }}</span><span>{{ $transaction->code }}</span></div>
+  <div class="row"><span>Tanggal</span><span>{{ tgl_id($transaction->transaction_date) }}</span></div>
   <div class="row"><span>Kasir</span><span>{{ $transaction->user?->name ?? '-' }}</span></div>
   <div class="row"><span>Pelanggan</span><span>{{ $transaction->customer?->name ?? '-' }}</span></div>
   @if($transaction->customer?->phone)<div class="row"><span>No. HP</span><span>{{ $transaction->customer->phone }}</span></div>@endif
-  <div class="row"><span>Tanggal Ambil</span><span>{{ tgl_id($transaction->pickup_date, true) }}</span></div>
+  <div class="row"><span>{{ $is58 ? 'Ambil' : 'Tanggal Ambil' }}</span><span>{{ tgl_id($transaction->pickup_date) }}</span></div>
   <div class="row"><span>Status</span><span>{{ status_label($transaction->status) }}</span></div>
   <div class="sep"></div>
   @foreach($transaction->items as $item)
@@ -95,7 +96,7 @@ button{background:#5e6ad2;color:#fff;border:0;border-radius:10px;padding:9px 16p
 <script>
 (function(){
   var settings={enabled:@json(($settings['printer_enabled']??'0')=='1'),
-    paperWidth:@json($settings['printer_paper_width']??'80'),
+    paperWidth:@json($settings['printer_paper_width']??'58'),
     autoPrint:@json(($settings['printer_auto_print']??'0')=='1'),
     copies:@json((int)($settings['printer_copies']??1)),
     autoCut:@json(($settings['printer_auto_cut']??'1')=='1'),
@@ -108,10 +109,10 @@ button{background:#5e6ad2;color:#fff;border:0;border-radius:10px;padding:9px 16p
       'phone'=>($settings['receipt_show_phone']??'1')=='1' ? trim(($settings['business_phone']??'').' '.($settings['business_whatsapp']??'')) : '',
       'header'=>$settings['receipt_header']??'','code'=>$transaction->code,
       'logoUrl'=>receipt_logo_url($settings) ?? '',
-      'date'=>tgl_id($transaction->transaction_date,true),
+      'date'=>tgl_id($transaction->transaction_date),
       'cashier'=>$transaction->user?->name ?? '-',
       'customer'=>$transaction->customer?->name,'customerPhone'=>$transaction->customer?->phone ?? '',
-      'pickup'=>tgl_id($transaction->pickup_date,true),
+      'pickup'=>tgl_id($transaction->pickup_date),
       'statusText'=>status_label($transaction->status),
       'items'=>$transaction->items->map(fn($i)=>['name'=>$i->product_name,'qty'=>$i->qty,
         'unitPriceText'=>rupiah($i->price),'subtotalText'=>rupiah($i->subtotal),'refunded'=>(bool)$i->is_refunded])->all(),
