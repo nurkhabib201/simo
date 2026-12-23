@@ -7,6 +7,12 @@ status pengerjaan, cetak nota, dashboard statistik, dan laporan penjualan + expo
 Dibangun dengan **Laravel 12**, **MySQL**, dan **Tabler UI** dengan desain bersih terinspirasi
 Linear + Apple (sidebar frosted, radius besar, border halus, shadow lembut, font Inter, aksen indigo).
 
+## 🎮 Simulator Online
+
+Mau coba-coba dulu tanpa install? Buka simulator interaktifnya di
+**https://nurkhabib201.github.io/simo/** — dashboard, transaksi, resep OD/OS, stok, dan laporan
+bisa diklik dan dicoba langsung di browser (data demo tersimpan di browser kamu).
+
 ## Akun Demo
 
 | Email | Kata Sandi |

@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIMO — Simulator Sistem Informasi Manajemen Optikal</title>
+<meta name="description" content="Simulator interaktif SIMO: aplikasi transaksi kacamata optik (Laravel 12 + MySQL + Tabler UI). Coba dashboard, transaksi, resep OD/OS, stok, dan laporan langsung di browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --indigo:#5e6ad2;--indigo-dark:#4f5ac0;--violet:#8b5cf6;--bg:#f6f7f9;--card:#fff;
+  --border:rgba(15,23,42,.08);--text:#17181c;--muted:#6b7280;--radius:16px;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.04);
+  --green:#12b76a;--amber:#f79009;--red:#f04438;--blue:#2e90fa;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em;font-size:15px}
+a{color:var(--indigo-dark);text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px;color:var(--text)}
+.hidden{display:none!important}
+
+/* ---------- Login ---------- */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+  background:radial-gradient(700px 420px at 12% 0%,rgba(94,106,210,.20),transparent 60%),
+             radial-gradient(700px 420px at 100% 100%,rgba(139,92,246,.16),transparent 60%),var(--bg)}
+.login-card{background:rgba(255,255,255,.9);backdrop-filter:blur(20px);border:1px solid var(--border);
+  border-radius:24px;box-shadow:0 24px 60px rgba(16,24,40,.12);padding:36px 34px;width:100%;max-width:420px}
+.brand-mark{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:16px;
+  color:#fff;font-size:26px;background:linear-gradient(135deg,var(--indigo),var(--violet));
+  box-shadow:0 8px 20px rgba(94,106,210,.35)}
+.brand-mark.sm{width:34px;height:34px;border-radius:10px;font-size:18px;box-shadow:0 6px 16px rgba(94,106,210,.35)}
+.login-card h1{margin:14px 0 4px;font-size:30px;font-weight:800;letter-spacing:-.03em;text-align:center}
+.login-card .sub{text-align:center;color:var(--muted);margin:0 0 24px}
+.demo-pill{display:inline-block;background:rgba(94,106,210,.12);color:var(--indigo-dark);font-weight:700;
+  font-size:11px;letter-spacing:.06em;padding:4px 10px;border-radius:999px;text-transform:uppercase}
+
+/* ---------- Layout ---------- */
+.app{display:flex;min-height:100vh}
+.sidebar{width:248px;flex:0 0 248px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;
+  background:rgba(250,250,252,.85);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-right:1px solid var(--border);padding:18px 0;z-index:40}
+.sidebar .brand{display:flex;align-items:center;gap:10px;padding:2px 20px 18px;font-weight:800;font-size:21px;letter-spacing:-.03em}
+.nav{display:flex;flex-direction:column;gap:2px;padding:0 10px}
+.nav button{display:flex;align-items:center;gap:10px;border:0;background:transparent;text-align:left;
+  padding:10px 12px;border-radius:10px;color:#3f4450;font-weight:500;font-size:14.5px;transition:all .15s}
+.nav button:hover{background:rgba(94,106,210,.08);color:var(--indigo-dark)}
+.nav button.active{background:rgba(94,106,210,.12);color:var(--indigo-dark);font-weight:600}
+.nav .ico{width:20px;text-align:center;font-size:16px}
+.side-foot{margin-top:auto;padding:14px}
+.side-card{background:linear-gradient(160deg,rgba(94,106,210,.12),rgba(139,92,246,.10));border:1px solid var(--border);
+  border-radius:var(--radius);padding:14px;font-size:12.5px;color:#3f4450}
+.side-card b{display:block;font-size:13px;color:var(--text);margin-bottom:4px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:12px 26px;
+  background:rgba(246,247,249,.82);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid var(--border)}
+.topbar .search{flex:1;max-width:460px;position:relative}
+.topbar .search input{width:100%;padding:10px 14px 10px 38px;border:1px solid var(--border);border-radius:12px;background:#fff;outline:none}
+.topbar .search input:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(94,106,210,.18)}
+.topbar .search span{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.user-chip{margin-left:auto;display:flex;align-items:center;gap:10px}
+.avatar{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--indigo),var(--violet));
+  color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.user-chip .who{line-height:1.15}.user-chip .who b{font-size:13.5px;display:block}
+.user-chip .who small{color:var(--muted);font-size:12px}
+.hamburger{display:none;border:1px solid var(--border);background:#fff;border-radius:10px;padding:8px 12px;font-size:16px}
+.content{padding:26px;max-width:1280px;width:100%;margin:0 auto}
+.page-pretitle{color:var(--muted);font-size:13px;margin:0}
+.page-title{font-size:27px;font-weight:800;letter-spacing:-.03em;margin:2px 0 4px}
+.page-sub{color:var(--muted);margin:0 0 20px}
+.head-row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+/* ---------- Components ---------- */
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);background:#fff;color:var(--text);
+  padding:9px 16px;border-radius:11px;font-weight:600;font-size:14px;transition:all .15s}
+.btn:hover{border-color:rgba(94,106,210,.45);color:var(--indigo-dark)}
+.btn-primary{background:var(--indigo);border-color:var(--indigo);color:#fff;box-shadow:0 6px 16px rgba(94,106,210,.30)}
+.btn-primary:hover{background:var(--indigo-dark);color:#fff}
+.btn-block{width:100%;justify-content:center;padding:12px}
+.btn-sm{padding:6px 11px;font-size:13px;border-radius:9px}
+.btn-ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn-ghost:hover{background:rgba(94,106,210,.08)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card-h{padding:16px 20px;border-bottom:1px solid var(--border);font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card-b{padding:18px 20px}
+.grid{display:grid;gap:16px}
+.stats{grid-template-columns:repeat(4,1fr)}
+.stat{padding:18px 20px}
+.stat .lbl{color:var(--muted);font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.stat .val{font-size:25px;font-weight:800;letter-spacing:-.03em;margin-top:6px}
+.stat .ico{width:38px;height:38px;border-radius:12px;background:rgba(94,106,210,.10);display:flex;align-items:center;justify-content:center;font-size:18px}
+.cols-2{grid-template-columns:2fr 1fr}
+.cols-eq{grid-template-columns:1fr 1fr}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;padding:10px 20px;border-bottom:1px solid var(--border)}
+td{padding:12px 20px;border-bottom:1px solid rgba(15,23,42,.05);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:rgba(94,106,210,.045)}
+.tbl-wrap{overflow-x:auto}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.b-diterima{background:rgba(46,144,250,.13);color:#175cd3}
+.b-diproses{background:rgba(247,144,9,.15);color:#b54708}
+.b-selesai{background:rgba(18,183,106,.14);color:#067647}
+.b-diambil{background:rgba(105,65,198,.13);color:#6941c6}
+.b-batal{background:rgba(240,68,56,.12);color:#b42318}
+.b-lunas{background:rgba(18,183,106,.14);color:#067647}
+.b-dp{background:rgba(247,144,9,.15);color:#b54708}
+.b-belum{background:rgba(240,68,56,.12);color:#b42318}
+.b-cat{background:rgba(94,106,210,.11);color:var(--indigo-dark)}
+.b-low{background:rgba(240,68,56,.12);color:#b42318}
+.b-ok{background:rgba(18,183,106,.14);color:#067647}
+.muted{color:var(--muted)}.small{font-size:12.5px}.right{text-align:right}.bold{font-weight:700}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.toolbar .grow{flex:1;min-width:200px}
+.field{margin-bottom:14px}
+.field label{display:block;font-weight:600;font-size:13.5px;margin-bottom:6px}
+.field label .req{color:var(--red)}
+.inp{width:100%;padding:10px 13px;border:1px solid var(--border);border-radius:11px;background:#fff;outline:none}
+.inp:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(94,106,210,.18)}
+.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.form-grid .span2{grid-column:span 2}
+.rx-table td,.rx-table th{padding:8px 10px}
+.rx-table .inp{padding:8px 10px;text-align:center}
+.alert{border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:14px;border:1px solid}
+.alert-ok{background:rgba(18,183,106,.10);border-color:rgba(18,183,106,.3);color:#067647}
+.alert-err{background:rgba(240,68,56,.08);border-color:rgba(240,68,56,.3);color:#b42318}
+.empty{padding:38px 20px;text-align:center;color:var(--muted)}
+.list-item{display:flex;justify-content:space-between;gap:12px;padding:13px 20px;border-bottom:1px solid rgba(15,23,42,.05)}
+.list-item:last-child{border-bottom:0}
+.chart{display:flex;align-items:flex-end;gap:14px;height:210px;padding:10px 6px 0}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}
+.bar{width:100%;max-width:54px;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,#7c86dd,var(--indigo));min-height:4px;transition:height .5s}
+.bar-lbl{font-size:12px;color:var(--muted);text-align:center}
+.bar-val{font-size:11.5px;font-weight:700;color:var(--indigo-dark)}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(6px);z-index:80;
+  display:flex;align-items:flex-start;justify-content:center;padding:28px 16px;overflow-y:auto}
+.modal{background:#fff;border-radius:20px;box-shadow:0 30px 70px rgba(16,24,40,.25);width:100%;max-width:640px;padding:26px}
+.modal h3{margin:0 0 4px;font-size:20px;letter-spacing:-.02em}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:7px 14px;font-size:14px;margin:14px 0}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#17181c;color:#fff;
+  padding:13px 20px;border-radius:14px;font-weight:600;font-size:14px;box-shadow:0 16px 40px rgba(0,0,0,.25);
+  opacity:0;pointer-events:none;transition:all .25s;z-index:100;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.sum-row{display:flex;justify-content:space-between;padding:7px 0;font-size:14.5px}
+.sum-row.total{border-top:1px solid var(--border);margin-top:8px;padding-top:13px;font-weight:800;font-size:16px}
+.footer{text-align:center;color:var(--muted);font-size:12.5px;padding:8px 20px 30px}
+@media(max-width:1020px){.stats{grid-template-columns:repeat(2,1fr)}.cols-2,.cols-eq{grid-template-columns:1fr}}
+@media(max-width:860px){
+  .sidebar{position:fixed;left:0;top:0;transform:translateX(-105%);transition:transform .25s;box-shadow:0 0 60px rgba(0,0,0,.2)}
+  .sidebar.open{transform:translateX(0)}
+  .hamburger{display:block}
+  .content{padding:18px 14px}.topbar{padding:10px 14px}
+  .form-grid{grid-template-columns:1fr}.form-grid .span2{grid-column:span 1}
+  .user-chip .who{display:none}
+  th,td{padding:10px 12px}
+}
+@media(max-width:520px){.stats{grid-template-columns:1fr 1fr}.stat .val{font-size:20px}}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="loginView" class="login-wrap">
+  <div class="login-card">
+    <div style="text-align:center">
+      <span class="brand-mark">👓</span>
+      <h1>SIMO</h1>
+      <p class="sub">Sistem Informasi Manajemen Optikal</p>
+      <span class="demo-pill">Simulator Demo</span>
+    </div>
+    <div id="loginErr" class="alert alert-err hidden" style="margin-top:18px"></div>
+    <form id="loginForm" style="margin-top:20px">
+      <div class="field"><label>Email</label>
+        <input class="inp" id="loginEmail" type="email" value="admin@simo.test" required autocomplete="username"></div>
+      <div class="field"><label>Kata Sandi</label>
+        <input class="inp" id="loginPass" type="password" value="password" required autocomplete="current-password"></div>
+      <button class="btn btn-primary btn-block" type="submit">Masuk →</button>
+    </form>
+    <p class="muted small" style="text-align:center;margin:18px 0 0">
+      Akun demo: <b>admin@simo.test</b> / <b>password</b><br>
+      Ini simulator interaktif — data tersimpan di browser kamu, bukan server asli.
+    </p>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="appView" class="app hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><span class="brand-mark sm">👓</span> SIMO</div>
+    <nav class="nav" id="mainNav">
+      <button data-view="dashboard"><span class="ico">▦</span> Dashboard</button>
+      <button data-view="transactions"><span class="ico">🧾</span> Transaksi</button>
+      <button data-view="customers"><span class="ico">👥</span> Pelanggan</button>
+      <button data-view="products"><span class="ico">👓</span> Produk &amp; Stok</button>
+      <button data-view="reports"><span class="ico">📊</span> Laporan</button>
+    </nav>
+    <div class="side-foot">
+      <div class="side-card">
+        <b>Sistem Informasi Manajemen Optikal</b>
+        Transaksi kacamata, resep, stok, dan laporan dalam satu tempat.
+        <button class="btn btn-primary btn-block btn-sm" style="margin-top:12px" onclick="go('newTx')">＋ Transaksi Baru</button>
+        <button class="btn btn-block btn-sm" style="margin-top:8px" onclick="resetDemo()">↺ Reset Demo</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('open')" aria-label="Menu">☰</button>
+      <div class="search"><span>🔍</span>
+        <input id="globalSearch" placeholder="Cari kode transaksi, pelanggan, no HP…" onkeydown="if(event.key==='Enter')globalSearchGo()">
+      </div>
+      <button class="btn btn-primary" onclick="go('newTx')">Transaksi Baru</button>
+      <div class="user-chip">
+        <div class="avatar">A</div>
+        <div class="who"><b>Admin SIMO</b><small>admin@simo.test</small></div>
+        <button class="btn btn-ghost btn-sm" onclick="logout()" title="Keluar">Keluar</button>
+      </div>
+    </header>
+    <main class="content" id="view"></main>
+    <div class="footer">SIMO — Simulator demo · Aplikasi aslinya Laravel 12 + MySQL + Tabler UI ·
+      <a href="https://github.com/nurkhabib201/simo" target="_blank" rel="noopener">github.com/nurkhabib201/simo</a></div>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= Helpers ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rp = n => "Rp" + Math.round(Number(n)||0).toLocaleString("id-ID");
+const iso = d => { const x=new Date(d); x.setMinutes(x.getMinutes()-x.getTimezoneOffset()); return x.toISOString().slice(0,10); };
+const todayISO = () => iso(new Date());
+const offsetISO = days => { const d=new Date(); d.setDate(d.getDate()+days); return iso(d); };
+const fmtDate = s => s ? new Date(s+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}) : "-";
+const STATUS = {diterima:"Diterima",diproses:"Diproses",selesai:"Selesai",diambil:"Diambil",batal:"Batal"};
+const CATS = {frame:"Frame",lensa:"Lensa",softlens:"Softlens",aksesori:"Aksesori"};
+let toastTimer;
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),3200); }
+
+/* ================= Seed data ================= */
+function seed(){
+  const customers = [
+    ["Siti Rahmawati","0812-3456-7801","siti.rahma@email.com","Jl. Melati No. 12, Jakarta"],
+    ["Budi Santoso","0813-9876-5432","budi.s@email.com","Jl. Kenanga No. 4, Bekasi"],
+    ["Andi Wijaya","0857-1122-3344","andi.w@email.com","Jl. Anggrek Raya No. 21, Depok"],
+    ["Rizky Pratama","0821-5566-7788","rizky.p@email.com","Jl. Cempaka No. 8, Bogor"],
+    ["Fajar Nugroho","0819-2233-4455","fajar.n@email.com","Jl. Flamboyan No. 17, Tangerang"],
+    ["Dewi Lestari","0852-6677-8899","dewi.l@email.com","Jl. Dahlia No. 3, Jakarta"],
+    ["Agus Salim","0815-3344-5566","agus.s@email.com","Jl. Kamboja No. 29, Bekasi"],
+    ["Maya Putri","0878-4455-6677","maya.p@email.com","Jl. Teratai No. 6, Depok"],
+  ].map((c,i)=>({id:i+1,name:c[0],phone:c[1],email:c[2],address:c[3]}));
+  const products = [
+    ["FRM-001","Frame Titanium Classic","Ray-Ban","frame",850000,12,3,"pcs"],
+    ["FRM-002","Frame Acetate Round","Oakley","frame",650000,8,3,"pcs"],
+    ["FRM-003","Frame Metal Slim Gold","Gucci","frame",1250000,5,2,"pcs"],
+    ["FRM-004","Frame Sport Flex","Nike","frame",475000,15,4,"pcs"],
+    ["FRM-005","Frame Kids Colorful","Polaroid","frame",325000,2,3,"pcs"],
+    ["LEN-001","Lensa Single Vision 1.56","Essilor","lensa",450000,40,10,"pasang"],
+    ["LEN-002","Lensa Anti Radiasi Bluecut","Hoya","lensa",675000,28,10,"pasang"],
+    ["LEN-003","Lensa Progressive 1.60","Essilor","lensa",1450000,14,5,"pasang"],
+    ["LEN-004","Lensa Photochromic","Transitions","lensa",975000,9,5,"pasang"],
+    ["LEN-005","Lensa Hi-Index 1.67","Zeiss","lensa",1150000,3,5,"pasang"],
+    ["SOF-001","Softlens Bening Bulanan","Acuvue","softlens",185000,30,8,"box"],
+    ["SOF-002","Softlens Warna Cokelat","FreshLook","softlens",225000,0,8,"box"],
+    ["AKS-001","Hard Case Kacamata Premium","SIMO","aksesori",75000,50,10,"pcs"],
+    ["AKS-002","Cairan Pembersih Lensa 60ml","SIMO","aksesori",45000,36,10,"botol"],
+    ["AKS-003","Tali Kacamata Sport","SIMO","aksesori",35000,22,10,"pcs"],
+  ].map((p,i)=>({id:i+1,sku:p[0],name:p[1],brand:p[2],cat:p[3],price:p[4],stock:p[5],min:p[6],unit:p[7]}));
+  const P = id => { const p=products.find(x=>x.id===id); return {productId:p.id,name:p.name,cat:p.cat,price:p.price}; };
+  const rx = (a,b,c,d,e,f,g,h,pd)=>({od:{sph:a,cyl:b,axis:c,add:d},os:{sph:e,cyl:f,axis:g,add:h},pd});
+  const T = (n,cust,dOff,pOff,items,disc,paid,method,status,r,note)=>({
+    id:n, code:"TRX-"+todayISO().replaceAll("-","")+"-"+String(n).padStart(3,"0"),
+    customerId:cust, date:offsetISO(dOff), pickup:offsetISO(pOff), items, discount:disc,
+    paid, method, status, rx:r, note:note||""});
+  const transactions = [
+    T(1,2,0,3,[P(2),P(7)],0,500000,"Tunai","diproses",rx(-2.25,-0.5,90,0,-2.5,-0.75,85,0,63),"Lensa anti radiasi"),
+    T(2,1,0,3,[P(1),P(8),P(13)],100000,547500,"Transfer","diterima",rx(-1.5,0,0,1.25,-1.75,-0.25,100,1.25,62),"Progressive, frame hitam"),
+    T(3,3,-1,2,[P(4),P(6)],0,925000,"QRIS","selesai",rx(-3,0,0,0,-2.75,0,0,0,64),""),
+    T(4,6,-2,1,[P(3),P(9)],150000,1000000,"Kartu Debit","diproses",rx(-0.75,-1,45,0,-1,-0.5,60,0,61),"Photochromic"),
+    T(5,4,-3,0,[P(2),P(6)],0,587500,"Tunai","diproses",rx(-4.25,-0.75,170,0,-4,0,0,0,65),""),
+    T(6,5,-5,-2,[P(1),P(7)],0,1000000,"Transfer","selesai",rx(-2,0,0,0,-2.25,-0.5,95,0,63),""),
+    T(7,7,-6,-3,[P(11),P(14)],0,230000,"QRIS","diambil",rx(-1.25,0,0,0,-1.25,0,0,0,62),"Softlens bulanan"),
+    T(8,8,-9,-6,[P(5),P(6),P(13)],50000,800000,"Tunai","diambil",rx(-0.5,0,0,0,-0.75,0,0,0,58),"Untuk anak, frame warna biru"),
+    T(9,3,-14,-11,[P(10)],0,1150000,"Transfer","diambil",rx(-6.5,-1.25,10,0,-6.75,-1,15,0,64),"Ganti lensa saja"),
+    T(10,6,-20,-17,[P(12)],0,0,"Tunai","batal",rx(-1,0,0,0,-1,0,0,0,61),"Dibatalkan pelanggan"),
+  ];
+  return {customers,products,transactions,seq:11};
+}
+
+/* ================= State ================= */
+const LS_KEY="simo-simulator-v1", LS_LOGIN="simo-simulator-login";
+let state;
+try{ state = JSON.parse(localStorage.getItem(LS_KEY)) || seed(); }
+catch(e){ state = seed(); }
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+save();
+const custById = id => state.customers.find(c=>c.id===id);
+const prodById = id => state.products.find(p=>p.id===id);
+const txTotal = t => Math.max(0, t.items.reduce((s,i)=>s+i.price,0) - (t.discount||0));
+const txRemain = t => Math.max(0, txTotal(t) - (t.paid||0));
+function payBadge(t){
+  if(t.status==="batal") return '<span class="badge b-batal">Batal</span>';
+  if(txRemain(t)<=0) return '<span class="badge b-lunas">Lunas</span>';
+  if((t.paid||0)>0) return '<span class="badge b-dp">DP / Sebagian</span>';
+  return '<span class="badge b-belum">Belum Bayar</span>';
+}
+const statusBadge = t => `<span class="badge b-${t.status}">${STATUS[t.status]}</span>`;
+
+/* ================= Navigation ================= */
+let currentView="dashboard", txFilter={q:"",status:""}, custQ="", prodFilter={q:"",cat:""};
+function go(view){
+  currentView=view;
+  document.querySelectorAll("#mainNav button").forEach(b=>
+    b.classList.toggle("active", b.dataset.view===view || (view==="newTx"&&b.dataset.view==="transactions")));
+  $("#sidebar").classList.remove("open");
+  ({dashboard:renderDashboard,transactions:renderTransactions,newTx:renderNewTx,
+    customers:renderCustomers,products:renderProducts,reports:renderReports}[view]||renderDashboard)();
+  window.scrollTo({top:0});
+}
+document.querySelectorAll("#mainNav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.view)));
+function globalSearchGo(){ txFilter={q:$("#globalSearch").value.trim(),status:""}; go("transactions"); }
+function head(pre,title,sub,extra=""){
+  return `<div class="head-row"><div><p class="page-pretitle">${pre}</p>
+    <h2 class="page-title">${title}</h2><p class="page-sub">${sub}</p></div><div>${extra}</div></div>`;
+}
+
+/* ================= Dashboard ================= */
+function renderDashboard(){
+  const today=todayISO(), month=today.slice(0,7);
+  const valid=state.transactions.filter(t=>t.status!=="batal");
+  const sum=(arr)=>arr.reduce((s,t)=>s+txTotal(t),0);
+  const salesToday=sum(valid.filter(t=>t.date===today));
+  const salesMonth=sum(valid.filter(t=>t.date.startsWith(month)));
+  const low=state.products.filter(p=>p.stock<=p.min);
+  const notPicked=valid.filter(t=>["diterima","diproses","selesai"].includes(t.status));
+  const receivable=valid.reduce((s,t)=>s+txRemain(t),0);
+  const days=[...Array(7)].map((_,i)=>offsetISO(i-6));
+  const daySales=days.map(d=>sum(valid.filter(t=>t.date===d)));
+  const maxDay=Math.max(...daySales,1);
+  const recent=[...state.transactions].sort((a,b)=>b.id-a.id).slice(0,6);
+  const due=[...notPicked].sort((a,b)=>a.pickup.localeCompare(b.pickup)).slice(0,5);
+  const stat=(lbl,val,ico)=>`<div class="card stat"><div class="lbl">${lbl}<span class="ico">${ico}</span></div><div class="val">${val}</div></div>`;
+  $("#view").innerHTML = `
+    ${head(new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"}),
+      "Dashboard SIMO","Ringkasan penjualan, stok, dan pesanan optik Anda hari ini.",
+      `<button class="btn btn-primary" onclick="go('newTx')">＋ Transaksi Baru</button>`)}
+    <div class="alert alert-ok">👋 Selamat datang di <b>simulator SIMO</b> — semua menu bisa diklik dan dicoba. Perubahan tersimpan di browser ini.</div>
+    <div class="grid stats">
+      ${stat("Penjualan Hari Ini",rp(salesToday),"💰")}
+      ${stat("Penjualan Bulan Ini",rp(salesMonth),"📈")}
+      ${stat("Total Transaksi",valid.length,"🧾")}
+      ${stat("Pelanggan",state.customers.length,"👥")}
+      ${stat("Produk Aktif",state.products.length,"👓")}
+      ${stat("Stok Menipis",low.length,"⚠️")}
+      ${stat("Belum Diambil",notPicked.length,"🕐")}
+      ${stat("Sisa Tagihan",rp(receivable),"💳")}
+    </div>
+    <div class="grid cols-2" style="margin-top:16px">
+      <div>
+        <div class="card"><div class="card-h">Penjualan 7 Hari Terakhir</div><div class="card-b">
+          <div class="chart">${days.map((d,i)=>`
+            <div class="bar-col"><div class="bar-val">${daySales[i]?rp(daySales[i]).replace("Rp",""):""}</div>
+              <div class="bar" style="height:${Math.max(3,daySales[i]/maxDay*72)}%"></div>
+              <div class="bar-lbl">${new Date(d+"T00:00:00").toLocaleDateString("id-ID",{weekday:"short",day:"numeric",month:"numeric"})}</div>
+            </div>`).join("")}</div>
+        </div></div>
+        <div class="card" style="margin-top:16px"><div class="card-h">Transaksi Terbaru
+          <button class="btn btn-sm" onclick="go('transactions')">Lihat Semua</button></div>
+          <div class="tbl-wrap"><table><thead><tr><th>Kode</th><th>Pelanggan</th><th>Tanggal</th><th>Total</th><th>Status</th><th>Bayar</th></tr></thead>
+          <tbody>${recent.map(t=>`<tr class="clickable" onclick="txDetail(${t.id})">
+            <td class="bold" style="color:var(--indigo-dark)">${esc(t.code)}</td>
+            <td>${esc(custById(t.customerId)?.name||"-")}</td><td>${fmtDate(t.date)}</td>
+            <td class="bold">${rp(txTotal(t))}</td><td>${statusBadge(t)}</td><td>${payBadge(t)}</td></tr>`).join("")}
+          </tbody></table></div></div>
+      </div>
+      <div>
+        <div class="card"><div class="card-h">Pesanan Harus Diambil</div>
+          ${due.length?due.map(t=>`<div class="list-item"><div>
+              <b>${esc(custById(t.customerId)?.name||"-")}</b>
+              <div class="muted small">${esc(t.code)} · Ambil ${fmtDate(t.pickup)} · Sisa ${rp(txRemain(t))}</div></div>
+            ${statusBadge(t)}</div>`).join(""):'<div class="empty">Tidak ada pesanan menunggu 🎉</div>'}
+        </div>
+        <div class="card" style="margin-top:16px"><div class="card-h">Stok Menipis
+          <button class="btn btn-sm" onclick="go('products')">Produk</button></div>
+          ${low.length?low.map(p=>`<div class="list-item"><div><b>${esc(p.name)}</b>
+              <div class="muted small">${esc(p.sku)} · ${CATS[p.cat]}</div></div>
+            <span class="badge b-low">${p.stock} ${esc(p.unit)}</span></div>`).join("")
+            :'<div class="empty">Semua stok aman ✅</div>'}
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ================= Transactions ================= */
+function renderTransactions(){
+  const q=txFilter.q.toLowerCase();
+  const rows=[...state.transactions].sort((a,b)=>b.id-a.id).filter(t=>{
+    const c=custById(t.customerId);
+    const hit=!q||t.code.toLowerCase().includes(q)||(c&&c.name.toLowerCase().includes(q))||(c&&c.phone.includes(q));
+    return hit && (!txFilter.status||t.status===txFilter.status);
+  });
+  $("#view").innerHTML = `
+    ${head("Pesanan kacamata","Transaksi","Klik transaksi untuk detail, ubah status, dan pelunasan.",
+      `<button class="btn btn-primary" onclick="go('newTx')">＋ Transaksi Baru</button>`)}
+    <div class="toolbar">
+      <input class="inp grow" id="txQ" placeholder="Cari kode, nama pelanggan, no HP…" value="${esc(txFilter.q)}">
+      <select class="inp" id="txStatus" style="width:auto">
+        <option value="">Semua Status</option>
+        ${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${txFilter.status===k?"selected":""}>${v}</option>`).join("")}
+      </select>
+    </div>
+    <div class="card"><div class="tbl-wrap"><table>
+      <thead><tr><th>Kode</th><th>Pelanggan</th><th>Tanggal</th><th>Ambil</th><th>Total</th><th>Dibayar</th><th>Sisa</th><th>Status</th><th>Bayar</th></tr></thead>
+      <tbody>${rows.length?rows.map(t=>`<tr class="clickable" onclick="txDetail(${t.id})">
+        <td class="bold" style="color:var(--indigo-dark)">${esc(t.code)}</td>
+        <td>${esc(custById(t.customerId)?.name||"-")}</td><td>${fmtDate(t.date)}</td><td>${fmtDate(t.pickup)}</td>
+        <td class="bold">${rp(txTotal(t))}</td><td>${rp(t.paid)}</td>
+        <td class="${txRemain(t)>0?'bold':''}" ${txRemain(t)>0?'style="color:var(--red)"':''}>${rp(txRemain(t))}</td>
+        <td>${statusBadge(t)}</td><td>${payBadge(t)}</td></tr>`).join("")
+        :'<tr><td colspan="9"><div class="empty">Tidak ada transaksi yang cocok.</div></td></tr>'}
+      </tbody></table></div></div>`;
+  $("#txQ").addEventListener("input",e=>{txFilter.q=e.target.value;const v=e.target.value,p=e.target.selectionStart;
+    renderTransactions();const el=$("#txQ");el.focus();el.setSelectionRange(p,p);});
+  $("#txStatus").addEventListener("change",e=>{txFilter.status=e.target.value;renderTransactions();});
+}
+function rxText(r){
+  const f=v=>(v>0?"+":"")+Number(v||0).toFixed(2);
+  return `OD ${f(r.od.sph)} / ${f(r.od.cyl)} × ${r.od.axis||0} ADD ${f(r.od.add)} · `+
+         `OS ${f(r.os.sph)} / ${f(r.os.cyl)} × ${r.os.axis||0} ADD ${f(r.os.add)} · PD ${r.pd||"-"} mm`;
+}
+function txDetail(id){
+  const t=state.transactions.find(x=>x.id===id); if(!t) return;
+  const c=custById(t.customerId);
+  openModal(`
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div><h3>${esc(t.code)}</h3><div class="muted small">${fmtDate(t.date)} · Ambil ${fmtDate(t.pickup)}</div></div>
+      <div style="display:flex;gap:8px">${statusBadge(t)} ${payBadge(t)}</div>
+    </div>
+    <dl class="kv">
+      <dt>Pelanggan</dt><dd>${esc(c?.name||"-")} <span class="muted">(${esc(c?.phone||"")})</span></dd>
+      <dt>Item</dt><dd>${t.items.map(i=>`${esc(i.name)} — ${rp(i.price)}`).join("<br>")}</dd>
+      <dt>Resep</dt><dd>${esc(rxText(t.rx))}</dd>
+      <dt>Diskon</dt><dd>${rp(t.discount)}</dd>
+      <dt>Total</dt><dd>${rp(txTotal(t))}</dd>
+      <dt>Dibayar (${esc(t.method)})</dt><dd>${rp(t.paid)}</dd>
+      <dt>Sisa Tagihan</dt><dd style="color:${txRemain(t)>0?'var(--red)':'var(--green)'}">${rp(txRemain(t))}</dd>
+      ${t.note?`<dt>Catatan</dt><dd>${esc(t.note)}</dd>`:""}
+    </dl>
+    <div class="form-grid" style="grid-template-columns:1fr 1fr">
+      <div class="field"><label>Status Pengerjaan</label>
+        <select class="inp" id="mStatus">${Object.entries(STATUS).map(([k,v])=>
+          `<option value="${k}" ${t.status===k?"selected":""}>${v}</option>`).join("")}</select></div>
+      <div class="field"><label>Tambah Pembayaran (Rp)</label>
+        <input class="inp" id="mPay" type="number" min="0" step="1000" placeholder="0" ${txRemain(t)<=0?"disabled":""}></div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
+      <button class="btn btn-primary" onclick="saveTxDetail(${t.id})">Simpan Perubahan</button>
+      ${txRemain(t)>0?`<button class="btn" onclick="payOff(${t.id})">Lunasi ${rp(txRemain(t))}</button>`:""}
+      <button class="btn btn-ghost" onclick="closeModal()">Tutup</button>
+    </div>`);
+}
+function saveTxDetail(id){
+  const t=state.transactions.find(x=>x.id===id);
+  const newStatus=$("#mStatus").value, pay=Number($("#mPay").value||0);
+  if(newStatus==="batal" && t.status!=="batal"){
+    t.items.forEach(i=>{const p=prodById(i.productId); if(p) p.stock++;});
+    toast("Transaksi dibatalkan, stok dikembalikan 📦");
+  } else if(t.status==="batal" && newStatus!=="batal"){
+    t.items.forEach(i=>{const p=prodById(i.productId); if(p) p.stock=Math.max(0,p.stock-1);});
+  }
+  t.status=newStatus;
+  if(pay>0){ t.paid=Math.min(txTotal(t), t.paid+pay); toast("Pembayaran "+rp(pay)+" diterima 💰"); }
+  else if(newStatus!=="batal") toast("Status diperbarui: "+STATUS[newStatus]+" ✅");
+  save(); closeModal(); go(currentView==="dashboard"?"dashboard":"transactions");
+}
+function payOff(id){
+  const t=state.transactions.find(x=>x.id===id);
+  t.paid=txTotal(t); save(); closeModal(); toast("Transaksi "+t.code+" lunas 🎉");
+  go(currentView==="dashboard"?"dashboard":"transactions");
+}
+
+/* ================= New transaction ================= */
+function productOptions(cat){
+  return `<option value="">— Tidak pakai —</option>` + state.products
+    .filter(p=>p.cat===cat && p.stock>0)
+    .map(p=>`<option value="${p.id}">${esc(p.name)} · ${rp(p.price)} (stok ${p.stock})</option>`).join("");
+}
+function renderNewTx(){
+  const rxRow=(eye,label)=>`<tr><td class="bold">${label}</td>
+    ${["sph","cyl","axis","add"].map(f=>`<td><input class="inp" id="rx_${eye}_${f}" type="number" step="${f==="axis"?"1":"0.25"}" placeholder="0.00"></td>`).join("")}</tr>`;
+  $("#view").innerHTML = `
+    ${head("Pesanan kacamata baru","Buat Transaksi","Pilih pelanggan, frame/lensa, isi resep, lalu pembayaran. Total & sisa dihitung langsung.")}
+    <div id="txErr"></div>
+    <div class="grid cols-2">
+      <div>
+        <div class="card"><div class="card-h">👤 Pelanggan &amp; Jadwal</div><div class="card-b">
+          <div class="form-grid">
+            <div class="field"><label>Pelanggan <span class="req">*</span></label>
+              <select class="inp" id="fCustomer"><option value="">— Pilih pelanggan —</option>
+              ${state.customers.map(c=>`<option value="${c.id}">${esc(c.name)} · ${esc(c.phone)}</option>`).join("")}</select>
+              <div class="small muted" style="margin-top:6px">Belum terdaftar? <a href="#" onclick="go('customers');return false">Tambah pelanggan</a> dulu.</div></div>
+            <div class="field"><label>Tanggal Transaksi <span class="req">*</span></label>
+              <input class="inp" id="fDate" type="date" value="${todayISO()}"></div>
+            <div class="field"><label>Tanggal Selesai / Ambil</label>
+              <input class="inp" id="fPickup" type="date" value="${offsetISO(3)}"></div>
+          </div></div></div>
+        <div class="card" style="margin-top:16px"><div class="card-h">👓 Frame, Lensa &amp; Aksesori</div><div class="card-b">
+          <div class="form-grid">
+            <div class="field"><label>Frame</label><select class="inp itemSel" id="fFrame">${productOptions("frame")}</select></div>
+            <div class="field"><label>Lensa / Softlens</label>
+              <select class="inp itemSel" id="fLens"><option value="">— Tidak pakai —</option>
+              ${state.products.filter(p=>["lensa","softlens"].includes(p.cat)&&p.stock>0)
+                .map(p=>`<option value="${p.id}">${esc(p.name)} · ${rp(p.price)} (stok ${p.stock})</option>`).join("")}</select></div>
+            <div class="field"><label>Aksesori (opsional)</label><select class="inp itemSel" id="fAcc">${productOptions("aksesori")}</select></div>
+          </div>
+          <p class="muted small" style="margin:0">Minimal satu item harus dipilih. Hanya produk dengan stok &gt; 0 yang ditampilkan; stok berkurang saat disimpan.</p>
+        </div></div>
+        <div class="card" style="margin-top:16px"><div class="card-h">📋 Resep Kacamata</div><div class="card-b">
+          <div class="tbl-wrap"><table class="rx-table"><thead><tr><th></th><th>SPH</th><th>CYL</th><th>AXIS</th><th>ADD</th></tr></thead>
+          <tbody>${rxRow("od","OD (Kanan)")}${rxRow("os","OS (Kiri)")}</tbody></table></div>
+          <div class="form-grid" style="margin-top:14px">
+            <div class="field"><label>PD (mm)</label><input class="inp" id="fPd" type="number" step="0.5" placeholder="62"></div>
+            <div class="field span2"><label>Catatan</label>
+              <input class="inp" id="fNote" placeholder="Mis. lensa anti radiasi, frame warna hitam…"></div>
+          </div></div></div>
+      </div>
+      <div><div class="card" style="position:sticky;top:86px"><div class="card-h">💳 Pembayaran</div><div class="card-b">
+        <div class="sum-row"><span class="muted">Subtotal</span><b id="sumSub">Rp0</b></div>
+        <div class="field" style="margin-top:8px"><label>Diskon (Rp)</label>
+          <input class="inp" id="fDiscount" type="number" min="0" step="1000" value="0"></div>
+        <div class="sum-row total"><span>Total</span><span id="sumTotal">Rp0</span></div>
+        <div class="field" style="margin-top:12px"><label>Uang Dibayar / DP (Rp)</label>
+          <input class="inp" id="fPaid" type="number" min="0" step="1000" value="0"></div>
+        <div class="field"><label>Metode Bayar</label>
+          <select class="inp" id="fMethod"><option>Tunai</option><option>Transfer</option><option>QRIS</option><option>Kartu Debit</option><option>Kartu Kredit</option></select></div>
+        <div class="sum-row"><span class="muted">Sisa Tagihan</span><b id="sumRemain" style="color:var(--red)">Rp0</b></div>
+        <button class="btn btn-primary btn-block" style="margin-top:14px" onclick="saveNewTx()">Simpan Transaksi</button>
+        <button class="btn btn-block" style="margin-top:9px" onclick="go('transactions')">Batal</button>
+      </div></div></div>
+    </div>`;
+  const calc=()=>{
+    const sub=["fFrame","fLens","fAcc"].reduce((s,id)=>{
+      const p=prodById(Number($("#"+id).value)); return s+(p?p.price:0);},0);
+    const disc=Number($("#fDiscount").value||0), paid=Number($("#fPaid").value||0);
+    const total=Math.max(0,sub-disc);
+    $("#sumSub").textContent=rp(sub); $("#sumTotal").textContent=rp(total);
+    $("#sumRemain").textContent=rp(Math.max(0,total-paid));
+  };
+  document.querySelectorAll(".itemSel,#fDiscount,#fPaid").forEach(el=>el.addEventListener("input",calc));
+  calc();
+}
+function saveNewTx(){
+  const err=m=>{$("#txErr").innerHTML=`<div class="alert alert-err">${m}</div>`;window.scrollTo({top:0,behavior:"smooth"});};
+  const customerId=Number($("#fCustomer").value);
+  if(!customerId) return err("Pilih pelanggan terlebih dahulu.");
+  const items=["fFrame","fLens","fAcc"].map(id=>prodById(Number($("#"+id).value))).filter(Boolean)
+    .map(p=>({productId:p.id,name:p.name,cat:p.cat,price:p.price}));
+  if(!items.length) return err("Pilih minimal satu item (frame, lensa/softlens, atau aksesori).");
+  const num=id=>Number($("#"+id).value||0);
+  const eye=e=>({sph:num(`rx_${e}_sph`),cyl:num(`rx_${e}_cyl`),axis:num(`rx_${e}_axis`),add:num(`rx_${e}_add`)});
+  const t={ id:state.seq, code:"TRX-"+todayISO().replaceAll("-","")+"-"+String(state.seq).padStart(3,"0"),
+    customerId, date:$("#fDate").value||todayISO(), pickup:$("#fPickup").value||offsetISO(3),
+    items, discount:num("fDiscount"), paid:0, method:$("#fMethod").value, status:"diterima",
+    rx:{od:eye("od"),os:eye("os"),pd:num("fPd")}, note:$("#fNote").value.trim() };
+  t.paid=Math.min(txTotal(t), num("fPaid"));
+  items.forEach(i=>{const p=prodById(i.productId); if(p) p.stock=Math.max(0,p.stock-1);});
+  state.transactions.push(t); state.seq++; save();
+  toast("Transaksi "+t.code+" tersimpan 🎉 Stok sudah berkurang.");
+  txFilter={q:"",status:""}; go("transactions");
+}
+
+/* ================= Customers ================= */
+function renderCustomers(){
+  const q=custQ.toLowerCase();
+  const rows=state.customers.filter(c=>!q||c.name.toLowerCase().includes(q)||c.phone.includes(q)||c.email.toLowerCase().includes(q));
+  $("#view").innerHTML = `
+    ${head("Data pasien","Pelanggan","Daftar pelanggan optik beserta riwayat transaksinya.",
+      `<button class="btn btn-primary" onclick="addCustomer()">＋ Pelanggan Baru</button>`)}
+    <div class="toolbar"><input class="inp grow" id="custQ" placeholder="Cari nama, no HP, email…" value="${esc(custQ)}"></div>
+    <div class="card"><div class="tbl-wrap"><table>
+      <thead><tr><th>Nama</th><th>No HP / WA</th><th>Email</th><th>Alamat</th><th>Transaksi</th></tr></thead>
+      <tbody>${rows.length?rows.map(c=>`<tr><td class="bold">${esc(c.name)}</td><td>${esc(c.phone)}</td>
+        <td>${esc(c.email)}</td><td class="muted">${esc(c.address)}</td>
+        <td><span class="badge b-cat">${state.transactions.filter(t=>t.customerId===c.id&&t.status!=="batal").length}×</span></td></tr>`).join("")
+        :'<tr><td colspan="5"><div class="empty">Pelanggan tidak ditemukan.</div></td></tr>'}
+      </tbody></table></div></div>`;
+  $("#custQ").addEventListener("input",e=>{custQ=e.target.value;const p=e.target.selectionStart;
+    renderCustomers();const el=$("#custQ");el.focus();el.setSelectionRange(p,p);});
+}
+function addCustomer(){
+  openModal(`<h3>Pelanggan Baru</h3><p class="muted small">Isi data pelanggan optik.</p>
+    <div class="field"><label>Nama <span class="req">*</span></label><input class="inp" id="cName" placeholder="Nama lengkap"></div>
+    <div class="form-grid" style="grid-template-columns:1fr 1fr">
+      <div class="field"><label>No HP / WA <span class="req">*</span></label><input class="inp" id="cPhone" placeholder="08xx-xxxx-xxxx"></div>
+      <div class="field"><label>Email</label><input class="inp" id="cEmail" type="email" placeholder="nama@email.com"></div>
+    </div>
+    <div class="field"><label>Alamat</label><input class="inp" id="cAddr" placeholder="Alamat singkat"></div>
+    <div style="display:flex;gap:10px"><button class="btn btn-primary" onclick="saveCustomer()">Simpan Pelanggan</button>
+    <button class="btn btn-ghost" onclick="closeModal()">Batal</button></div>`);
+  $("#cName").focus();
+}
+function saveCustomer(){
+  const name=$("#cName").value.trim(), phone=$("#cPhone").value.trim();
+  if(!name||!phone) return toast("Nama dan no HP wajib diisi ⚠️");
+  state.customers.push({id:Math.max(0,...state.customers.map(c=>c.id))+1,name,phone,
+    email:$("#cEmail").value.trim(),address:$("#cAddr").value.trim()});
+  save(); closeModal(); toast("Pelanggan "+name+" ditambahkan ✅"); renderCustomers();
+}
+
+/* ================= Products ================= */
+function renderProducts(){
+  const q=prodFilter.q.toLowerCase();
+  const rows=state.products.filter(p=>
+    (!q||p.name.toLowerCase().includes(q)||p.sku.toLowerCase().includes(q)||p.brand.toLowerCase().includes(q)) &&
+    (!prodFilter.cat||p.cat===prodFilter.cat));
+  $("#view").innerHTML = `
+    ${head("Inventaris","Produk &amp; Stok","Frame, lensa, softlens, dan aksesori beserta stoknya.",
+      `<button class="btn btn-primary" onclick="addProduct()">＋ Produk Baru</button>`)}
+    <div class="toolbar">
+      <input class="inp grow" id="prodQ" placeholder="Cari nama, SKU, merek…" value="${esc(prodFilter.q)}">
+      <select class="inp" id="prodCat" style="width:auto"><option value="">Semua Kategori</option>
+        ${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${prodFilter.cat===k?"selected":""}>${v}</option>`).join("")}
+      </select></div>
+    <div class="card"><div class="tbl-wrap"><table>
+      <thead><tr><th>SKU</th><th>Produk</th><th>Kategori</th><th>Harga Jual</th><th>Stok</th><th>Status</th></tr></thead>
+      <tbody>${rows.length?rows.map(p=>`<tr><td class="muted">${esc(p.sku)}</td>
+        <td><b>${esc(p.name)}</b><div class="muted small">${esc(p.brand)}</div></td>
+        <td><span class="badge b-cat">${CATS[p.cat]}</span></td><td class="bold">${rp(p.price)}</td>
+        <td>${p.stock} ${esc(p.unit)}</td>
+        <td>${p.stock<=0?'<span class="badge b-low">Habis</span>':p.stock<=p.min?'<span class="badge b-low">Menipis</span>':'<span class="badge b-ok">Aman</span>'}</td></tr>`).join("")
+        :'<tr><td colspan="6"><div class="empty">Produk tidak ditemukan.</div></td></tr>'}
+      </tbody></table></div></div>`;
+  $("#prodQ").addEventListener("input",e=>{prodFilter.q=e.target.value;const p=e.target.selectionStart;
+    renderProducts();const el=$("#prodQ");el.focus();el.setSelectionRange(p,p);});
+  $("#prodCat").addEventListener("change",e=>{prodFilter.cat=e.target.value;renderProducts();});
+}
+function addProduct(){
+  openModal(`<h3>Produk Baru</h3><p class="muted small">Tambahkan frame, lensa, softlens, atau aksesori.</p>
+    <div class="field"><label>Nama Produk <span class="req">*</span></label><input class="inp" id="pName" placeholder="Mis. Frame Acetate Black"></div>
+    <div class="form-grid" style="grid-template-columns:1fr 1fr">
+      <div class="field"><label>Merek</label><input class="inp" id="pBrand" placeholder="Merek"></div>
+      <div class="field"><label>Kategori</label><select class="inp" id="pCat">
+        ${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div>
+      <div class="field"><label>Harga Jual (Rp) <span class="req">*</span></label><input class="inp" id="pPrice" type="number" min="0" step="1000" placeholder="500000"></div>
+      <div class="field"><label>Stok Awal</label><input class="inp" id="pStock" type="number" min="0" value="10"></div>
+    </div>
+    <div style="display:flex;gap:10px"><button class="btn btn-primary" onclick="saveProduct()">Simpan Produk</button>
+    <button class="btn btn-ghost" onclick="closeModal()">Batal</button></div>`);
+  $("#pName").focus();
+}
+function saveProduct(){
+  const name=$("#pName").value.trim(), price=Number($("#pPrice").value||0), cat=$("#pCat").value;
+  if(!name||price<=0) return toast("Nama dan harga jual wajib diisi ⚠️");
+  const prefix={frame:"FRM",lensa:"LEN",softlens:"SOF",aksesori:"AKS"}[cat];
+  const n=state.products.filter(p=>p.cat===cat).length+1;
+  state.products.push({id:Math.max(0,...state.products.map(p=>p.id))+1,
+    sku:prefix+"-"+String(n).padStart(3,"0"),name,brand:$("#pBrand").value.trim()||"-",
+    cat,price,stock:Number($("#pStock").value||0),min:3,unit:cat==="lensa"?"pasang":cat==="softlens"?"box":"pcs"});
+  save(); closeModal(); toast("Produk "+name+" ditambahkan ✅"); renderProducts();
+}
+
+/* ================= Reports ================= */
+function renderReports(){
+  const valid=state.transactions.filter(t=>t.status!=="batal");
+  const omzet=valid.reduce((s,t)=>s+txTotal(t),0);
+  const paid=valid.reduce((s,t)=>s+Math.min(t.paid,txTotal(t)),0);
+  const remain=valid.reduce((s,t)=>s+txRemain(t),0);
+  const discount=valid.reduce((s,t)=>s+(t.discount||0),0);
+  const byStatus=Object.keys(STATUS).map(k=>({k,n:state.transactions.filter(t=>t.status===k).length}));
+  const count={};
+  valid.forEach(t=>t.items.forEach(i=>{count[i.name]=(count[i.name]||0)+1;}));
+  const top=Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const stat=(lbl,val,ico)=>`<div class="card stat"><div class="lbl">${lbl}<span class="ico">${ico}</span></div><div class="val">${val}</div></div>`;
+  $("#view").innerHTML = `
+    ${head("Ringkasan penjualan","Laporan","Omzet, pembayaran, dan produk terlaris dari data demo.")}
+    <div class="grid stats">
+      ${stat("Total Omzet",rp(omzet),"💰")}${stat("Sudah Dibayar",rp(paid),"✅")}
+      ${stat("Sisa Tagihan",rp(remain),"💳")}${stat("Total Diskon",rp(discount),"🏷️")}
+    </div>
+    <div class="grid cols-eq" style="margin-top:16px">
+      <div class="card"><div class="card-h">Transaksi per Status</div>
+        ${byStatus.map(s=>`<div class="list-item"><span>${statusBadge({status:s.k})}</span><b>${s.n} transaksi</b></div>`).join("")}
+      </div>
+      <div class="card"><div class="card-h">Produk Terlaris</div>
+        ${top.length?top.map(([name,n],i)=>`<div class="list-item"><span><b>${i+1}.</b> ${esc(name)}</span>
+          <span class="badge b-cat">${n}× terjual</span></div>`).join(""):'<div class="empty">Belum ada penjualan.</div>'}
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px"><div class="card-b" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+      <div style="flex:1;min-width:220px"><b>Unduh data transaksi</b>
+        <div class="muted small">Export CSV seperti di aplikasi Laravel aslinya (siap dibuka di Excel).</div></div>
+      <button class="btn btn-primary" onclick="exportCSV()">⬇ Export CSV</button>
+    </div></div>`;
+}
+function exportCSV(){
+  const rows=[["Kode","Pelanggan","Tanggal","Ambil","Total","Dibayar","Sisa","Status","Metode"]];
+  state.transactions.forEach(t=>rows.push([t.code,custById(t.customerId)?.name||"",t.date,t.pickup,
+    txTotal(t),t.paid,txRemain(t),STATUS[t.status],t.method]));
+  const csv="\ufeff"+rows.map(r=>r.map(x=>`"${String(x).replaceAll('"','""')}"`).join(";")).join("\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download="simo-transaksi.csv"; a.click(); URL.revokeObjectURL(a.href);
+  toast("CSV transaksi diunduh ⬇");
+}
+
+/* ================= Modal / auth / misc ================= */
+function openModal(html){
+  $("#modalRoot").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()">
+    <div class="modal">${html}</div></div>`;
+}
+function closeModal(){ $("#modalRoot").innerHTML=""; }
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeModal(); });
+function showApp(){
+  $("#loginView").classList.add("hidden"); $("#appView").classList.remove("hidden"); go("dashboard");
+}
+function logout(){ localStorage.removeItem(LS_LOGIN);
+  $("#appView").classList.add("hidden"); $("#loginView").classList.remove("hidden"); }
+function resetDemo(){
+  if(!confirm("Reset demo ke data awal? Semua perubahan simulasi akan hilang.")) return;
+  state=seed(); save(); txFilter={q:"",status:""}; custQ=""; prodFilter={q:"",cat:""};
+  go("dashboard"); toast("Demo direset ke data awal ↺");
+}
+$("#loginForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const email=$("#loginEmail").value.trim().toLowerCase(), pass=$("#loginPass").value;
+  if(email==="admin@simo.test" && pass==="password"){
+    localStorage.setItem(LS_LOGIN,"1"); $("#loginErr").classList.add("hidden"); showApp();
+    toast("Selamat datang kembali di SIMO 👋");
+  } else {
+    const el=$("#loginErr"); el.textContent="Email atau kata sandi salah. Pakai akun demo: admin@simo.test / password";
+    el.classList.remove("hidden");
+  }
+});
+if(localStorage.getItem(LS_LOGIN)==="1") showApp();
+</script>
+</body>
+</html>
