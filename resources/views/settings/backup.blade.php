@@ -1,11 +1,11 @@
 @extends('layouts.app')@section('title','Backup')
 @section('content')
 <div class="page-header"><div class="page-pretitle">Pengaturan</div><h2 class="page-title">Backup & Restore Data</h2>
-<div class="text-secondary mt-1">Unduh seluruh data utama sebagai file JSON, atau pulihkan dari file backup SIMO.</div></div>
+<div class="text-secondary mt-1">Cadangkan / pulihkan data.</div></div>
 <div class="row row-cards">
 <div class="col-lg-6"><div class="card h-100"><div class="card-header"><h3 class="card-title"><i class="ti ti-database-export me-2"></i>Backup (Download JSON)</h3></div>
 <div class="card-body">
-<p class="text-secondary">Berisi pelanggan, kategori, supplier, produk, transaksi + item + pembayaran, stok opname, dan pengaturan.</p>
+<p class="text-secondary">Seluruh data utama aplikasi.</p>
 <div class="row g-2 mb-3">@foreach($counts as $label=>$n)
 <div class="col-4"><div class="border rounded p-2 text-center"><div class="fw-bold fs-3">{{ $n }}</div><div class="text-secondary small">{{ $label }}</div></div></div>
 @endforeach</div>

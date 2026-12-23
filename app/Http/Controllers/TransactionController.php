@@ -119,11 +119,13 @@ class TransactionController extends Controller {
         if ($initialPayment && (float) ($initialPayment->change_amount ?? 0) > 0) {
             $message .= ' Kembalian pelanggan '.rupiah($initialPayment->change_amount).'.';
         }
-        return redirect()->route('transactions.show', $transaction)->with('success', $message);
+        return redirect()->route('transactions.show', $transaction)->with('success', $message)
+            ->with('auto_print_tx', $transaction->id);
     }
     public function show(Transaction $transaction) {
         $transaction->load(['customer','items.product','payments.user','user']);
-        return view('transactions.show', compact('transaction'));
+        $settings = Setting::allValues();
+        return view('transactions.show', compact('transaction','settings'));
     }
     public function print(Transaction $transaction) {
         $transaction->load(['customer','items','payments.user']);
@@ -183,7 +185,7 @@ class TransactionController extends Controller {
         if ((float) ($payment->change_amount ?? 0) > 0) {
             $message .= ' Kembalian pelanggan '.rupiah($payment->change_amount).'.';
         }
-        return back()->with('success', $message);
+        return back()->with('success', $message)->with('auto_print_tx', $transaction->id);
     }
     /** Deskripsi log sistem dengan detail pembayaran kasir. */
     private static function paymentLogDescription(Payment $payment, Transaction $transaction): string {

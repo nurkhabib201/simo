@@ -1,7 +1,7 @@
 @extends('layouts.app')@section('title','Pengaturan Struk')
 @section('content')
 <div class="page-header"><div class="page-pretitle">Pengaturan</div><h2 class="page-title">Pengaturan Struk / Nota</h2>
-<div class="text-secondary mt-1">Logo, teks header/footer, dan lebar kertas untuk cetak nota pelanggan.</div></div>
+<div class="text-secondary mt-1">Logo & teks nota.</div></div>
 <div class="row row-cards"><div class="col-lg-7">
 <div class="card"><form method="post" action="{{ route('settings.receipt.update') }}" enctype="multipart/form-data">@csrf @method('PUT')
 <div class="card-body"><div class="row g-3">

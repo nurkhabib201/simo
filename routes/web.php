@@ -99,6 +99,9 @@ Route::middleware('auth')->group(function () {
         Route::put('/settings/profile', [SettingController::class,'updateProfile'])->name('settings.profile.update');
         Route::get('/settings/receipt', [SettingController::class,'receipt'])->name('settings.receipt');
         Route::put('/settings/receipt', [SettingController::class,'updateReceipt'])->name('settings.receipt.update');
+        Route::get('/settings/printer', [SettingController::class,'printer'])->name('settings.printer');
+        Route::put('/settings/printer', [SettingController::class,'updatePrinter'])->name('settings.printer.update');
+        Route::post('/settings/printer/test-log', [SettingController::class,'printerTestLog'])->name('settings.printer.test-log');
         Route::resource('/settings/users', UserManagementController::class)
             ->names('settings.users')->except(['show']);
         // Karyawan: jabatan, jadwal kerja, evaluasi & kinerja (khusus admin).

@@ -368,6 +368,90 @@ img{max-width:100%}
   .chart{height:180px;gap:6px}
   .pay-sec{padding:14px}
 }
+
+/* ---------- HP ringkas: keterangan pendek, tombol & padding ramping ---------- */
+@media(max-width:768px){
+  body{font-size:14px}
+  .hide-mobile{display:none!important}
+  .content{padding:12px 12px 16px}
+  .topbar{padding:8px 10px;gap:8px}
+  .hamburger,.bell-btn{width:36px;height:36px;border-radius:9px;font-size:16px}
+  .avatar{width:32px;height:32px;border-radius:9px}
+  .topbar .search input{height:38px;padding:8px 10px 8px 34px}
+  .head-row{gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:flex-start}
+  .head-row>div:last-child{width:auto;flex:0 0 auto}
+  .head-row .btn{width:auto;min-height:36px;padding:7px 11px;font-size:13px;white-space:nowrap}
+  .page-pretitle{font-size:11px}
+  .page-title{font-size:20px;margin:1px 0 2px}
+  .page-sub{font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
+  .btn{min-height:36px;padding:7px 11px;font-size:13.5px;border-radius:9px;gap:5px}
+  .btn-sm{min-height:32px;padding:5px 9px;font-size:12.5px}
+  .btn-block{padding:10px!important;font-size:15px!important;min-height:44px}
+  .demo-account{padding:9px 12px!important;font-size:13.5px;min-height:40px}
+  .card{border-radius:14px}
+  .card-h{padding:10px 12px;gap:8px;font-size:14px}
+  .card-b{padding:12px}
+  .grid{gap:10px}
+  .stats{gap:10px}
+  .stat{padding:10px 12px}
+  .stat .lbl{font-size:11.5px}
+  .stat .val{font-size:17px;margin-top:3px}
+  .stat .ico{width:28px;height:28px;font-size:14px;flex:0 0 28px;border-radius:8px}
+  .toolbar{gap:8px;margin-bottom:10px}
+  .toolbar select.inp{flex:1 1 140px;min-width:0}
+  .field{margin-bottom:10px}
+  .field label{font-size:13px;margin-bottom:4px}
+  .inp{height:40px;padding:8px 11px;font-size:16px;border-radius:9px}
+  textarea.inp{height:auto}
+  .form-grid{gap:10px}
+  table{font-size:13px}
+  th{padding:7px 10px;font-size:10.5px}
+  td{padding:8px 10px}
+  .badge{font-size:11px;padding:2px 8px}
+  .alert{padding:9px 11px;font-size:13px;margin-bottom:10px;border-radius:10px}
+  .alert .btn{display:inline-flex;width:auto;min-height:34px;margin:6px 0 0 8px!important;padding:6px 10px}
+  .list-item{padding:9px 12px;gap:8px}
+  .empty{padding:22px 14px}
+  .chart{height:140px}
+  .tabs{gap:6px;margin:10px 0}
+  .tabs .tab-btn{flex:0 1 auto;padding:6px 11px;font-size:13px;min-height:34px}
+  .preset-row{gap:6px;margin-bottom:10px}
+  .preset-row .btn{flex:0 1 auto;min-height:34px;padding:6px 10px;font-size:13px}
+  .preset-row .inp{flex:1 1 130px;height:36px}
+  .pay-total-box{padding:10px 12px;margin:10px 0;border-radius:12px}
+  .pay-total-box .pay-total-val{font-size:26px}
+  .pay-tabs{gap:6px;margin:10px 0}
+  .pay-tab{min-height:52px;padding:8px 4px;font-size:13px;border-radius:10px}
+  .pay-tab .pay-tab-ico{font-size:17px}
+  .pay-sec{padding:11px;margin-bottom:10px;border-radius:12px}
+  .pay-quick{gap:6px;margin:8px 0 2px}
+  .pay-quick .btn{min-height:38px;padding:7px 9px;font-size:13px}
+  .pay-change-box{padding:10px;margin-top:10px}
+  .pay-change-box .pay-change-val{font-size:24px}
+  .pay-summary{padding:9px 11px;font-size:13px;line-height:1.5;margin-bottom:10px}
+  .pay-hint{padding:7px 10px;margin-bottom:10px;font-size:12px}
+  .sum-row{padding:5px 0;font-size:13.5px}
+  .sum-row.total{padding-top:9px;font-size:15px}
+  .modal-bg{padding:8px}
+  .modal{padding:14px;border-radius:14px}
+  .modal h3{font-size:17px}
+  .kv{gap:5px 10px;font-size:13px;margin:10px 0;grid-template-columns:100px minmax(0,1fr)}
+  .combo-opt{padding:8px 10px}
+  .nav button{padding:8px 10px;font-size:14px}
+  .nav .acc-item{padding:7px 10px 7px 16px;font-size:13.5px}
+  .sidebar .brand{padding:2px 16px 12px;font-size:19px}
+  .side-foot{padding:10px}
+  .side-card{padding:10px}
+  .login-wrap{padding:12px}
+  .login-card{padding:20px 16px;border-radius:18px}
+  .login-card h1{font-size:24px;margin:8px 0 2px}
+  .login-card .sub{margin-bottom:14px;font-size:13.5px}
+  .login-card .brand-mark{width:44px;height:44px;border-radius:12px}
+  .footer{padding:6px 12px 18px;font-size:11.5px}
+  .tl-item{padding:10px 0 10px 20px}
+  .sched-row{gap:8px;padding:8px 0}
+}
+@media(max-width:420px){.page-sub{max-width:calc(100vw - 24px)}.toast{width:auto;white-space:normal}}
 </style>
 </head>
 <body>
@@ -391,7 +475,7 @@ img{max-width:100%}
     </form>
     <div style="margin-top:20px">
       <p class="muted small" style="text-align:center;margin:0 0 10px">
-        Akun demo — klik untuk mengisi email &amp; kata sandi otomatis:</p>
+        Akun demo — klik untuk isi otomatis:</p>
       <button type="button" class="btn btn-block demo-account" data-demo-email="admin@simo.test"
         onclick="fillDemoAccount('admin@simo.test')"
         style="justify-content:flex-start;text-align:left;margin-bottom:10px;padding:12px 16px">
@@ -408,7 +492,7 @@ img{max-width:100%}
       </button>
     </div>
     <p class="muted small" style="text-align:center;margin:18px 0 0">
-      Ini simulator interaktif — data tersimpan di browser kamu, bukan server asli.
+      Simulator — data tersimpan di browser.
     </p>
   </div>
 </div>
@@ -466,6 +550,7 @@ img{max-width:100%}
         <div class="acc-panel"><div class="acc-panel-inner">
           <button class="acc-item" data-view="profile">Profil Usaha</button>
           <button class="acc-item" data-view="receipt">Pengaturan Struk</button>
+          <button class="acc-item" data-view="printer">Printer Bluetooth</button>
           <button class="acc-item" data-view="users">User Management</button>
           <button class="acc-item" data-view="update">Update Aplikasi</button>
           <button class="acc-item" data-view="backup">Backup</button>
@@ -508,6 +593,7 @@ img{max-width:100%}
 <div id="modalRoot"></div>
 <div class="toast" id="toast"></div>
 
+<script src="simo-printer.js"></script>
 <script>
 "use strict";
 /* ================= Helpers ================= */
@@ -554,6 +640,10 @@ function defaultProfile(){
   return {name:"Optik SIMO Sejahtera",owner:"Sakur",address:"Jl. Merdeka No. 88, Jakarta",
     phone:"021-5550-1234",whatsapp:"0812-3456-7890",email:"halo@optiksimo.id",
     hours:"Senin–Sabtu 09.00–20.00",npwp:""};
+}
+function defaultPrinter(){
+  return {enabled:false,paperWidth:"80",autoPrint:false,copies:1,autoCut:true,
+    cashDrawer:false,printerName:"",printerId:""};
 }
 function defaultReceipt(){
   return {logo:"",header:"Terima kasih sudah mempercayakan kacamata Anda kepada kami",
@@ -694,7 +784,7 @@ function seed(){
   ];
   return {version:2,users:defaultUsers(),customers,categories:cats,suppliers:defaultSuppliers(),products,transactions,
     opnames,eyeExaminations:defaultEyeExaminations(customers),employeeEvaluations:defaultEvaluations(),
-    profile:defaultProfile(),receipt:defaultReceipt(),
+    profile:defaultProfile(),receipt:defaultReceipt(),printer:defaultPrinter(),
     logs:[{id:1,time:nowISO(),type:"Sistem",desc:"Data demo SIMO dimuat"}],
     lastBackup:null,seq:11,seqCust:9,seqCat:5,seqSup:5,seqProd:16,seqOpname:4,seqLog:2,seqPay:paySeq,seqUser:3,seqExam:6,seqEval:3};
 }
@@ -782,6 +872,7 @@ function normalizeState(raw){
     txCount:Number(e.txCount)||0,omzet:Number(e.omzet)||0}));
   s.profile=Object.assign(defaultProfile(),s.profile||{});
   s.receipt=Object.assign(defaultReceipt(),s.receipt||{});
+  s.printer=Object.assign(defaultPrinter(),s.printer||{});
   if(!Array.isArray(s.logs)) s.logs=[];
   if(s.lastBackup===undefined) s.lastBackup=null;
   const next=(arr)=>Math.max(0,...arr.map(x=>x.id||0))+1;
@@ -1126,10 +1217,10 @@ let currentView="dashboard", txFilter={q:"",status:""}, custQ="",
     prodFilter={q:"",cat:"",sup:""}, catQ="", supQ="", logFilter={q:"",type:""};
 const VIEW_GROUP={transactions:"transactions",newTx:"transactions",
   customers:"master",categories:"master",products:"master",suppliers:"master",opname:"master",exams:"master",
-  profile:"settings",receipt:"settings",users:"settings",update:"settings",backup:"settings",logs:"settings",reports:"reports"};
+  profile:"settings",receipt:"settings",printer:"settings",users:"settings",update:"settings",backup:"settings",logs:"settings",reports:"reports"};
 const RENDERERS=()=>({dashboard:renderDashboard,transactions:renderTransactions,newTx:renderNewTx,
   customers:renderCustomers,categories:renderCategories,products:renderProducts,suppliers:renderSuppliers,
-  opname:renderOpname,exams:renderExams,profile:renderProfile,receipt:renderReceiptSettings,users:renderUsers,
+  opname:renderOpname,exams:renderExams,profile:renderProfile,receipt:renderReceiptSettings,printer:renderPrinterSettings,users:renderUsers,
   update:renderUpdate,backup:renderBackup,logs:renderLogs,reports:renderReports,
   todayReport:renderTodayReport});
 /* Kasir melayani transaksi + melihat Laporan Hari Ini saja: dashboard sederhana,
@@ -1227,18 +1318,16 @@ function renderDashboard(){
   const readyPickup=valid.filter(t=>t.status==="selesai").length;
   $("#view").innerHTML = `
     ${head(new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"}),
-      "Dashboard SIMO",admin?"Ringkasan penjualan, stok, dan pesanan optik Anda hari ini."
-        :"Halo, Kasir 👋 Layani transaksi pelanggan dari sini: buat transaksi, terima pembayaran, cek pesanan yang harus diambil, dan lihat laporan penjualan hari ini.",
+      "Dashboard SIMO",admin?"Ringkasan optik hari ini."
+        :"Halo, Kasir 👋 Transaksi & pesanan hari ini.",
       admin?`<button class="btn btn-primary" onclick="go('newTx')">＋ Transaksi Baru</button>`
         :`<span style="display:flex;gap:10px;flex-wrap:wrap">
            <button class="btn" onclick="go('todayReport')">📅 Laporan Hari Ini</button>
            <button class="btn btn-primary" onclick="go('newTx')">＋ Transaksi Baru</button></span>`)}
-    ${admin&&low.length?`<div class="alert alert-warn" id="lowStockBanner">⚠️ <b>Alert stok:</b> ${low.length} produk stoknya kurang dari ${LOW_STOCK}
-      (${low.map(p=>esc(p.name)+" ("+p.stock+")").join(", ")}). Segera isi lagi lewat Stok Opname.
-      <button class="btn btn-primary btn-sm" style="margin-left:10px" onclick="goOpname(${low[0].id})">Isi Stok Sekarang</button></div>`
-      :admin?`<div class="alert alert-ok">👋 Selamat datang di <b>simulator SIMO</b> — semua menu bisa diklik dan dicoba. Perubahan tersimpan di browser ini.</div>`
-      :`<div class="alert alert-ok">🧑‍🎓 Mode <b>Kasir</b>: Anda melayani transaksi dan bisa melihat <b>Laporan Hari Ini</b> saja.
-        Edit stok, refund, pembatalan nota, Master Data, Laporan Keuangan lengkap, dan Pengaturan khusus Admin RO 🔒</div>`}
+    ${admin&&low.length?`<div class="alert alert-warn" id="lowStockBanner">⚠️ <b>${low.length} produk stok &lt; ${LOW_STOCK}</b> — isi lewat Stok Opname.
+      <button class="btn btn-primary btn-sm" style="margin-left:10px" onclick="goOpname(${low[0].id})">Isi Stok</button></div>`
+      :admin?`<div class="alert alert-ok">👋 Simulator SIMO — perubahan tersimpan di browser.</div>`
+      :`<div class="alert alert-ok">🧑‍🎓 Mode <b>Kasir</b> — transaksi & Laporan Hari Ini.</div>`}
     <div class="grid stats">
       ${admin?`
       ${stat("Penjualan Hari Ini",rp(salesToday),"💰")}
@@ -1312,8 +1401,8 @@ function renderTransactions(){
   });
   $("#view").innerHTML = `
     ${head("Pesanan kacamata","Transaksi",isAdmin()
-        ?"Klik transaksi untuk detail nota, refund, ubah status, dan pelunasan."
-        :"Klik transaksi untuk detail nota, ubah status pengerjaan/pengambilan, pelunasan, dan cetak struk. Refund/pembatalan nota khusus Admin RO.",
+        ?"Detail nota, refund & pelunasan."
+        :"Detail nota, status, pelunasan & cetak struk.",
       `<button class="btn btn-primary" onclick="go('newTx')">＋ Transaksi Baru</button>`)}
     <div class="toolbar">
       <input class="inp grow" id="txQ" placeholder="Cari kode, nama pelanggan, no HP…" value="${esc(txFilter.q)}">
@@ -1393,7 +1482,11 @@ function txDetail(id){
       <div>
         <div class="bold" style="margin-bottom:8px">Nota / Struk</div>
         ${receiptHTML(t)}
-        <button class="btn btn-block" style="margin-top:12px" onclick="printReceipt(${t.id})">🖨️ Cetak Struk</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn" style="flex:1" onclick="printReceipt(${t.id})">🖨️ Cetak Struk</button>
+          <button class="btn btn-primary" style="flex:1" onclick="printReceiptBluetooth(${t.id})">📶 Cetak Bluetooth</button>
+        </div>
+        <div class="small muted" id="btPrintStatus" style="margin-top:6px;text-align:center"></div>
         <div class="small muted" style="margin-top:8px;text-align:center">Tampilan mengikuti Pengaturan Struk &amp; Profil Usaha.</div>
       </div>
     </div>`, true);
@@ -1434,7 +1527,7 @@ function payFromDetail(id){
       ?"Masukkan uang diterima dulu, atau tekan Uang Pas ⚠️"
       :"Masukkan nominal dibayar dulu ⚠️");
   const entry=applyPayment(t,collected);
-  save(); refreshView(); txDetail(id);
+  save(); refreshView(); txDetail(id); maybeAutoPrint(t);
   toast(txRemain(t)<=0
     ?"Pembayaran "+rp(entry.amount)+" via "+paymentLabel(entry)+" — nota LUNAS 🎉"
     :"Pembayaran "+rp(entry.amount)+" via "+paymentLabel(entry)+" tercatat, sisa "+rp(txRemain(t))+" 💰");
@@ -1695,7 +1788,7 @@ function renderNewTx(){
   const rxRow=(eye,label)=>`<tr><td class="bold">${label}</td>
     ${["sph","cyl","axis","add"].map(f=>`<td><input class="inp" id="rx_${eye}_${f}" type="number" step="${f==="axis"?"1":"0.25"}" placeholder="0.00"></td>`).join("")}</tr>`;
   $("#view").innerHTML = `
-    ${head("Pesanan kacamata baru","Buat Transaksi","Pilih pelanggan, frame/lensa, isi resep, lalu pembayaran. Total & sisa dihitung langsung.")}
+    ${head("Pesanan kacamata baru","Buat Transaksi","Pelanggan, produk, resep, lalu bayar.")}
     <div id="txErr"></div>
     <div class="grid cols-2">
       <div>
@@ -1730,7 +1823,7 @@ function renderNewTx(){
             <div class="field"><label>Lensa / Softlens</label>${comboHTML("fLens","Ketik nama / merek / SKU lensa…","itemSel")}</div>
             <div class="field"><label>Aksesori (opsional)</label>${comboHTML("fAcc","Ketik nama / merek / SKU aksesori…","itemSel")}</div>
           </div>
-          <p class="muted small" style="margin:0">Ketik untuk mencari, klik / Enter untuk memilih, tombol &times; untuk mengosongkan. Minimal satu item harus dipilih. Produk stok habis ditandai dan tidak bisa dipilih; stok berkurang saat disimpan.</p>
+          <p class="muted small" style="margin:0">Ketik nama/SKU, lalu pilih. Stok habis tidak bisa dipilih.</p>
         </div></div>
         <div class="card" style="margin-top:16px"><div class="card-h">📋 Resep Kacamata
           <button type="button" class="btn btn-sm" onclick="useLastPrescription()">↩ Pakai Resep Terakhir</button></div><div class="card-b">
@@ -1803,7 +1896,7 @@ function saveNewTx(){
     (entry&&entry.change>0?" Kembalian "+rp(entry.change)+".":"")+
     (txRemain(t)>0?" Sisa tagihan "+rp(txRemain(t))+".":" LUNAS.")+
     " Stok sudah berkurang.");
-  txFilter={q:"",status:""}; go("transactions");
+  txFilter={q:"",status:""}; go("transactions"); maybeAutoPrint(t);
 }
 
 
@@ -1918,7 +2011,7 @@ function renderExams(){
       return !q||(c&&c.name.toLowerCase().includes(q))||(c&&c.phone.includes(q))||
         (e.complaint||"").toLowerCase().includes(q)||(e.examiner||"").toLowerCase().includes(q);});
   $("#view").innerHTML=`
-    ${head("Master Data","Rekam Medis","Pemeriksaan mata digital per pelanggan: keluhan, visus, resep OD/OS, rekomendasi &amp; jadwal kontrol. Khusus Admin RO — kasir tidak bisa mengakses/mengedit.",
+    ${head("Master Data","Rekam Medis","Riwayat pemeriksaan mata pelanggan.",
       `<button class="btn btn-primary" onclick="examModal()">＋ Rekam Medis Baru</button>`)}
     <div class="toolbar"><input class="inp grow" id="examQ" placeholder="Cari nama pelanggan, no HP, keluhan, pemeriksa…" value="${esc(examQ)}"></div>
     <div class="card"><div class="tbl-wrap"><table>
@@ -2036,7 +2129,7 @@ function renderCustomers(){
   const q=custQ.toLowerCase();
   const rows=state.customers.filter(c=>!q||c.name.toLowerCase().includes(q)||c.phone.includes(q)||(c.email||"").toLowerCase().includes(q));
   $("#view").innerHTML = `
-    ${head("Master Data","Pelanggan","Klik Detail untuk timeline pemeriksaan (rekam medis + resep) dan riwayat pembelian pelanggan.",
+    ${head("Master Data","Pelanggan","Data & riwayat pelanggan.",
       `<button class="btn btn-primary" onclick="customerModal()">＋ Pelanggan Baru</button>`)}
     <div class="toolbar"><input class="inp grow" id="custQ" placeholder="Cari nama, no HP, email…" value="${esc(custQ)}"></div>
     <div class="card"><div class="tbl-wrap"><table>
@@ -2094,7 +2187,7 @@ function renderCategories(){
   const q=catQ.toLowerCase();
   const rows=state.categories.filter(c=>!q||c.name.toLowerCase().includes(q)||(c.desc||"").toLowerCase().includes(q));
   $("#view").innerHTML = `
-    ${head("Master Data","Kategori","Kategori produk yang dipakai di Produk &amp; Stok sebagai pilihan dan filter.",
+    ${head("Master Data","Kategori","Kategori untuk produk.",
       `<button class="btn btn-primary" onclick="categoryModal()">＋ Kategori Baru</button>`)}
     <div class="toolbar"><input class="inp grow" id="catQ" placeholder="Cari kategori…" value="${esc(catQ)}"></div>
     <div class="card"><div class="tbl-wrap"><table>
@@ -2154,7 +2247,7 @@ function renderSuppliers(){
   const rows=state.suppliers.filter(s=>!q||s.name.toLowerCase().includes(q)||
     (s.contact||"").toLowerCase().includes(q)||(s.city||"").toLowerCase().includes(q)||(s.phone||"").includes(q));
   $("#view").innerHTML = `
-    ${head("Master Data","Supplier","Pemasok frame, lensa, softlens, dan aksesori optik.",
+    ${head("Master Data","Supplier","Pemasok produk optik.",
       `<button class="btn btn-primary" onclick="supplierModal()">＋ Supplier Baru</button>`)}
     <div class="toolbar"><input class="inp grow" id="supQ" placeholder="Cari nama supplier, kontak, kota, telepon…" value="${esc(supQ)}"></div>
     <div class="card"><div class="tbl-wrap"><table>
@@ -2228,7 +2321,7 @@ function renderProducts(){
   const low=lowStockProducts();
   $("#view").innerHTML = `
     ${head("Master Data","Produk &amp; Stok",
-        "Kategori &amp; supplier dari master data, harga beli, harga jual, dan margin. Stok hanya diubah lewat Stok Opname.",
+        "Harga, margin & stok produk.",
       `<button class="btn btn-primary" onclick="productModal()">＋ Produk Baru</button>`)}
     ${low.length?`<div class="alert alert-warn">⚠️ <b>${low.length} produk stoknya kurang dari ${LOW_STOCK}</b> — ditandai badge merah di tabel. Klik <b>Isi Stok</b> untuk mengisi lewat Stok Opname.</div>`:""}
     <div class="toolbar">
@@ -2355,7 +2448,7 @@ function renderOpname(){
   const sel=prodById(selectedId);
   const history=[...state.opnames].sort((a,b)=>b.id-a.id);
   $("#view").innerHTML = `
-    ${head("Master Data","Stok Opname","Satu-satunya jalur mengubah stok manual: hitung stok fisik, selisih tercatat di riwayat.")}
+    ${head("Master Data","Stok Opname","Ubah stok lewat hitung fisik.")}
     <div class="grid cols-2">
       <div class="card"><div class="card-h">📦 Buat Stok Opname</div><div class="card-b">
         <div class="field"><label>Produk <span class="req">*</span></label>
@@ -2446,7 +2539,7 @@ function renderProfile(){
   const field=(id,label,val,ph,type="text")=>`<div class="field"><label>${label}</label>
     <input class="inp" id="${id}" type="${type}" placeholder="${ph}" value="${esc(val||"")}"></div>`;
   $("#view").innerHTML = `
-    ${head("Pengaturan","Profil Usaha","Identitas optik Anda — dipakai di nota/struk transaksi.")}
+    ${head("Pengaturan","Profil Usaha","Identitas optik untuk nota.")}
     <div class="card"><div class="card-h">🏪 Data Usaha</div><div class="card-b">
       <div class="form-grid" style="grid-template-columns:1fr 1fr">
         ${field("pfName","Nama Usaha / Optik *",p.name,"Mis. Optik SIMO Sejahtera")}
@@ -2530,6 +2623,125 @@ function printReceipt(id){
     </style></head><body>${receiptHTML(t)}<script>window.print()<\/script></body></html>`);
   w.document.close();
 }
+
+/* ================= Printer Bluetooth (Pengaturan) ================= */
+function printerSettings(){ return window.SimoPrinter?SimoPrinter.getSettings(state.printer):Object.assign(defaultPrinter(),state.printer||{}); }
+function btStatusText(){
+  if(!window.SimoPrinter) return "Modul printer belum termuat.";
+  return SimoPrinter.status().label;
+}
+function renderPrinterSettings(){
+  if(denyAdminView("Printer Bluetooth")) return;
+  const s=printerSettings();
+  const chk=(id,label,val)=>`<label class="check-row"><input type="checkbox" id="${id}" ${val?"checked":""}> ${label}</label>`;
+  $("#view").innerHTML=`
+    ${head("Pengaturan","Printer Bluetooth","Cetak nota ke printer thermal Bluetooth.")}
+    <div class="grid cols-eq">
+      <div class="card"><div class="card-h">📶 Koneksi Printer</div><div class="card-b">
+        <div class="alert ${window.SimoPrinter&&SimoPrinter.supported()?"alert-ok":"alert-warn"}" id="btStatus">${esc(btStatusText())}</div>
+        ${s.printerName?`<div class="small muted" style="margin-bottom:10px">Printer terakhir: <b>${esc(s.printerName)}</b></div>`:""}
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="connectPrinter()">Hubungkan Printer</button>
+          <button class="btn" onclick="testPrintPrinter()">Tes Cetak</button>
+          <button class="btn btn-ghost" onclick="disconnectPrinter()">Putuskan</button>
+        </div>
+        <p class="muted small hide-mobile" style="margin-bottom:0">Butuh Chrome Android/desktop (HTTPS). Safari iOS belum mendukung Web Bluetooth — gunakan Cetak Struk biasa.</p>
+      </div></div>
+      <div class="card"><div class="card-h">⚙️ Setting Cetak</div><div class="card-b">
+        <div class="check-list">
+          ${chk("prEnabled","Aktifkan printer Bluetooth",s.enabled)}
+          ${chk("prAutoPrint","Cetak otomatis setelah pembayaran",s.autoPrint)}
+          ${chk("prAutoCut","Auto cut (potong kertas)",s.autoCut)}
+          ${chk("prCashDrawer","Buka cash drawer saat cetak",s.cashDrawer)}
+        </div>
+        <div class="form-grid" style="grid-template-columns:1fr 1fr;margin-top:12px">
+          <div class="field"><label>Lebar Kertas</label>
+            <select class="inp" id="prPaper">
+              <option value="58" ${s.paperWidth==="58"?"selected":""}>58 mm</option>
+              <option value="80" ${s.paperWidth==="80"?"selected":""}>80 mm</option>
+            </select></div>
+          <div class="field"><label>Jumlah Salinan</label>
+            <input class="inp" id="prCopies" type="number" min="1" max="5" value="${s.copies}"></div>
+        </div>
+        <button class="btn btn-primary" onclick="savePrinterSettings()">Simpan Setting Printer</button>
+      </div></div>
+    </div>`;
+  if(window.SimoPrinter) SimoPrinter.onStatus(st=>{const el=$("#btStatus"); if(el) el.textContent=st.label;});
+}
+function savePrinterSettings(){
+  if(!requireAdmin("Setting printer")) return;
+  const cur=printerSettings();
+  state.printer={enabled:$("#prEnabled").checked,paperWidth:$("#prPaper").value,
+    autoPrint:$("#prAutoPrint").checked,copies:Math.min(5,Math.max(1,Number($("#prCopies").value)||1)),
+    autoCut:$("#prAutoCut").checked,cashDrawer:$("#prCashDrawer").checked,
+    printerName:cur.printerName||"",printerId:cur.printerId||""};
+  if(window.SimoPrinter) SimoPrinter.saveLocal(state.printer);
+  addLog("Pengaturan",`Ubah setting printer Bluetooth: ${state.printer.enabled?"aktif":"nonaktif"}, kertas ${state.printer.paperWidth}mm, salinan ${state.printer.copies}, auto-print ${state.printer.autoPrint?"ya":"tidak"}, auto-cut ${state.printer.autoCut?"ya":"tidak"}, cash drawer ${state.printer.cashDrawer?"ya":"tidak"}.`);
+  save(); toast("Setting printer disimpan ✅"); renderPrinterSettings();
+}
+async function connectPrinter(){
+  if(!window.SimoPrinter) return toast("Modul printer belum termuat ⚠️");
+  try{
+    const r=await SimoPrinter.connect();
+    state.printer=Object.assign(printerSettings(),{printerName:r.name,printerId:r.id});
+    save(); toast("Printer terhubung: "+r.name+" 📶"); renderPrinterSettings();
+  }catch(e){ toast(e.message||"Gagal menghubungkan printer ⚠️"); }
+}
+function disconnectPrinter(){
+  if(window.SimoPrinter) SimoPrinter.disconnect();
+  toast("Printer diputuskan."); renderPrinterSettings();
+}
+async function testPrintPrinter(){
+  if(!requireAdmin("Tes cetak printer")) return;
+  if(!window.SimoPrinter) return toast("Modul printer belum termuat ⚠️");
+  try{
+    if(!SimoPrinter.connected()) await SimoPrinter.connect();
+    await SimoPrinter.testPrint(state.printer,state.profile.name);
+    addLog("Pengaturan","Tes cetak printer Bluetooth berhasil.");
+    save(); toast("Tes cetak terkirim ke printer 🖨️");
+  }catch(e){ toast(e.message||"Tes cetak gagal ⚠️"); }
+  renderPrinterSettings();
+}
+function receiptDataForPrinter(t){
+  const c=custById(t.customerId), p=state.profile, r=state.receipt;
+  return {business:p.name||"Optik",address:r.showAddress?p.address:"",
+    phone:r.showPhone?[p.phone,p.whatsapp].filter(Boolean).join(" · "):"",header:r.header||"",
+    code:t.code,date:fmtDate(t.date),customer:c?.name||"-",pickup:fmtDate(t.pickup),
+    items:t.items.map(i=>({name:i.name,priceText:rp(i.price),refunded:!!i.refunded})),
+    subtotalText:rp(txSubtotal(t)),discountText:(t.discount||0)>0?rp(t.discount):"",
+    refundText:txRefundTotal(t)>0?rp(txRefundTotal(t)):"",totalText:rp(txTotal(t)),
+    payments:(t.payments||[]).map(e=>({label:paymentLabel(e),amountText:rp(e.amount),
+      refLabel:e.method==="EDC Bank"?"Approval/Trace":"No. Ref",ref:e.ref||"",
+      cardText:(e.cardType||e.cardLast4)?((e.cardType||"")+(e.cardLast4?" ****"+e.cardLast4:"")):"",
+      cashText:(e.cashReceived!==null&&e.cashReceived!==undefined)?rp(e.cashReceived):"",
+      changeText:rp(e.change||0)})),
+    paidText:rp(t.paid),remainingText:txRemain(t)>0?rp(txRemain(t)):"",
+    excessText:txExcess(t)>0?rp(txExcess(t)):"",cancelled:t.status==="batal",
+    rxText:rxText(t.rx),footer:r.footer||""};
+}
+async function printReceiptBluetooth(id){
+  const t=state.transactions.find(x=>x.id===id); if(!t) return;
+  const s=printerSettings();
+  if(!window.SimoPrinter||!SimoPrinter.supported())
+    return toast("Browser ini tidak mendukung Web Bluetooth — pakai Cetak Struk biasa (Chrome Android/desktop untuk Bluetooth) ⚠️");
+  if(!s.enabled)
+    return toast(isAdmin()?"Printer Bluetooth belum diaktifkan — buka Pengaturan → Printer Bluetooth ⚠️"
+      :"Printer Bluetooth belum diaktifkan Admin ⚠️");
+  try{
+    if(!SimoPrinter.connected()) await SimoPrinter.connect();
+    state.printer=Object.assign(s,{printerName:SimoPrinter.getSettings().printerName,printerId:SimoPrinter.getSettings().printerId});
+    await SimoPrinter.printReceipt(receiptDataForPrinter(t),state.printer);
+    addLog("Transaksi",`Cetak nota ${t.code} via printer Bluetooth (${state.printer.copies} salinan).`);
+    save(); toast("Nota "+t.code+" terkirim ke printer 📶");
+  }catch(e){ toast(e.message||"Cetak Bluetooth gagal ⚠️"); }
+}
+async function maybeAutoPrint(t){
+  const s=printerSettings();
+  if(!s.enabled||!s.autoPrint||!window.SimoPrinter) return;
+  if(!SimoPrinter.connected()){ toast("Cetak otomatis: printer belum terhubung — hubungkan di Pengaturan → Printer Bluetooth 📶"); return; }
+  try{ await SimoPrinter.printReceipt(receiptDataForPrinter(t),state.printer); toast("Nota tercetak otomatis 📶"); }
+  catch(e){ toast("Cetak otomatis gagal: "+(e.message||e)+" ⚠️"); }
+}
 let pendingLogo=null; /* null = tidak diubah, "" = dihapus, dataURL = logo baru */
 function renderReceiptSettings(){
   if(denyAdminView("Pengaturan Struk")) return;
@@ -2537,7 +2749,7 @@ function renderReceiptSettings(){
   pendingLogo=null;
   const sample=[...state.transactions].reverse().find(t=>t.status!=="batal")||state.transactions[0];
   $("#view").innerHTML = `
-    ${head("Pengaturan","Pengaturan Struk","Logo, header, footer, dan lebar kertas nota. Preview berubah langsung.")}
+    ${head("Pengaturan","Pengaturan Struk","Logo & teks nota.")}
     <div class="grid cols-2">
       <div class="card"><div class="card-h">🧾 Tampilan Struk</div><div class="card-b">
         <div class="field"><label>Logo Usaha</label>
@@ -2638,14 +2850,14 @@ function renderUsers(){
   const period=todayISO().slice(0,7), [mFrom,mTo]=monthRange(period);
   const evals=[...state.employeeEvaluations].sort((a,b)=>b.id-a.id);
   $("#view").innerHTML = `
-    ${head("Pengaturan","Manajemen Karyawan &amp; User","Akun login, jabatan, jadwal shift mingguan, target, dan evaluasi kinerja karyawan. Khusus Admin RO — kasir tidak bisa melihat/mengubah halaman ini.",
+    ${head("Pengaturan","Manajemen Karyawan &amp; User","Akun, jadwal & kinerja karyawan.",
       `<button class="btn btn-primary" onclick="userModal()">＋ Karyawan / User Baru</button>`)}
     <div class="grid cols-eq" style="margin-bottom:18px">
       <div class="card"><div class="card-b"><b>👑 Admin — Petugas RO</b>
-        <div class="muted small" style="margin-top:6px">Akses penuh: transaksi, master data, rekam medis, stok opname, refund,
+        <div class="muted small hide-mobile" style="margin-top:6px">Akses penuh: transaksi, master data, rekam medis, stok opname, refund,
         laporan keuangan, dan semua Pengaturan (profil, struk, karyawan, update, backup, log).</div></div></div>
       <div class="card"><div class="card-b"><b>🧑‍🎓 Kasir — Anak Magang SMK / Mahasiswa</b>
-        <div class="muted small" style="margin-top:6px">Melayani transaksi + Laporan Hari Ini saja: dashboard sederhana,
+        <div class="muted small hide-mobile" style="margin-top:6px">Melayani transaksi + Laporan Hari Ini saja: dashboard sederhana,
         buat transaksi (pelanggan baru bisa tambah-cepat nama + no HP dari form, resep terakhir boleh dipakai),
         terima pembayaran/pelunasan, ubah status pengerjaan/pengambilan, cetak nota, dan melihat laporan
         penjualan tanggal hari ini (tanpa bisa memilih tanggal lain). <b>Tidak bisa</b> edit stok/stok opname,
@@ -2861,7 +3073,7 @@ function renderUpdate(){
   if(denyAdminView("Update Aplikasi")) return;
   const savedSha=localStorage.getItem(LS_UPDATE_SHA)||"";
   $("#view").innerHTML = `
-    ${head("Pengaturan","Update Aplikasi","Cek dan pasang versi terbaru SIMO dari GitHub — tinggal klik, data di browser ini tidak terhapus.")}
+    ${head("Pengaturan","Update Aplikasi","Versi terbaru dari GitHub.")}
     <div class="card"><div class="card-h">🔄 Versi Aplikasi</div><div class="card-b">
       <dl class="kv">
         <dt>Versi simulator</dt><dd>SIMO v${esc(SIMO_VERSION)}</dd>
@@ -2874,7 +3086,7 @@ function renderUpdate(){
         <button class="btn btn-primary" id="btnCheckUpdate" onclick="checkUpdate()">🔍 Cek Update</button>
         <button class="btn" id="btnDoUpdate" onclick="doUpdate()">⬆ Update Sekarang</button>
       </div>
-      <p class="muted small" style="margin-bottom:0">Update Sekarang memuat ulang aplikasi versi terbaru dari server
+      <p class="muted small hide-mobile" style="margin-bottom:0">Update Sekarang memuat ulang aplikasi versi terbaru dari server
       (melewati cache browser). Data transaksi, master data, user, dan pengaturan yang tersimpan di browser ini
       <b>tidak dihapus</b>. Butuh koneksi internet untuk mengecek &amp; memuat versi terbaru.</p>
     </div></div>`;
@@ -2948,10 +3160,10 @@ function doUpdate(){
 function renderBackup(){
   if(denyAdminView("Backup")) return;
   $("#view").innerHTML = `
-    ${head("Pengaturan","Backup","Download seluruh data simulator sebagai JSON, atau pulihkan dari file backup.")}
+    ${head("Pengaturan","Backup","Cadangkan / pulihkan data.")}
     <div class="grid cols-eq">
       <div class="card"><div class="card-h">⬇ Backup Data</div><div class="card-b">
-        <p class="muted" style="margin-top:0">File JSON berisi user &amp; role, jabatan, jadwal &amp; evaluasi karyawan, pelanggan,
+        <p class="muted hide-mobile" style="margin-top:0">File JSON berisi user &amp; role, jabatan, jadwal &amp; evaluasi karyawan, pelanggan,
         rekam medis, kategori, produk, supplier, transaksi, stok opname, profil usaha, pengaturan struk, dan log sistem.</p>
         <dl class="kv">
           <dt>Backup terakhir</dt><dd id="lastBackupInfo">${state.lastBackup?fmtDateTime(state.lastBackup):"Belum pernah backup"}</dd>
@@ -2962,7 +3174,7 @@ function renderBackup(){
         <button class="btn btn-primary" onclick="downloadBackup()">Download Backup JSON</button>
       </div></div>
       <div class="card"><div class="card-h">⬆ Restore / Import</div><div class="card-b">
-        <p class="muted" style="margin-top:0">Pilih file backup JSON SIMO. Data saat ini akan <b>diganti</b> isi backup
+        <p class="muted hide-mobile" style="margin-top:0">Pilih file backup JSON SIMO. Data saat ini akan <b>diganti</b> isi backup
         (ada konfirmasi dulu). Backup versi lama otomatis dimigrasi.</p>
         <label class="btn" style="cursor:pointer">Pilih File Backup JSON
           <input type="file" id="restoreFile" accept=".json,application/json" class="hidden"></label>
@@ -3027,7 +3239,7 @@ function renderLogs(){
     (!logFilter.type||l.type===logFilter.type) &&
     (!q||l.desc.toLowerCase().includes(q)||l.type.toLowerCase().includes(q))).slice(0,300);
   $("#view").innerHTML = `
-    ${head("Pengaturan","Log Sistem","Semua aktivitas tercatat otomatis: login, master data, transaksi, pembayaran, refund, opname, pengaturan, backup.")}
+    ${head("Pengaturan","Log Sistem","Riwayat aktivitas sistem.")}
     <div class="toolbar">
       <input class="inp grow" id="logQ" placeholder="Cari keterangan log…" value="${esc(logFilter.q)}">
       <select class="inp" id="logType" style="width:auto"><option value="">Semua Jenis</option>
@@ -3101,8 +3313,8 @@ function renderTodayReport(requestedDate){
   const stat=(lbl,val,ico)=>`<div class="card stat"><div class="lbl">${lbl}<span class="ico">${ico}</span></div><div class="val">${val}</div></div>`;
   $("#view").innerHTML = `
     ${head("Laporan penjualan","Laporan Hari Ini",isAdmin()
-        ?"Penjualan, penerimaan, DP, dan sisa tagihan khusus tanggal hari ini. Untuk periode lain gunakan Laporan Keuangan."
-        :"Penjualan, penerimaan, DP, dan sisa tagihan khusus tanggal hari ini saja.",
+        ?"Penjualan & penerimaan hari ini."
+        :"Penjualan & penerimaan hari ini.",
       `<span style="display:flex;gap:10px;flex-wrap:wrap">
          ${isAdmin()?`<button class="btn" onclick="go('reports')">Laporan Keuangan</button>`:""}
          <button class="btn btn-primary" onclick="go('newTx')">＋ Transaksi Baru</button></span>`)}
@@ -3232,7 +3444,7 @@ function renderReports(){
   const presetBtn=(key,label)=>`<button class="btn ${finFilter.preset===key?"active":""}" onclick="setFinPreset('${key}')">${label}</button>`;
   const maxTrend=Math.max(...f.trend.map(x=>x.net),1);
   $("#view").innerHTML = `
-    ${head("Keuangan optik","Laporan Keuangan","Penjualan bersih, HPP, laba kotor, refund, dan penerimaan per metode/bank per periode. Khusus Admin RO.")}
+    ${head("Keuangan optik","Laporan Keuangan","Penjualan, HPP & laba per periode.")}
     <div class="preset-row" role="group" aria-label="Preset periode laporan">
       ${presetBtn("harian","Harian")}${presetBtn("mingguan","Mingguan (7 hari)")}${presetBtn("bulanan","Bulanan")}
       <input class="inp" id="finFrom" type="date" value="${finFilter.preset==="custom"?finFilter.from:from}" aria-label="Tanggal mulai">

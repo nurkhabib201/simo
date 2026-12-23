@@ -1,7 +1,7 @@
 @extends('layouts.app')@section('title','Profil Usaha')
 @section('content')
 <div class="page-header"><div class="page-pretitle">Pengaturan</div><h2 class="page-title">Profil Usaha</h2>
-<div class="text-secondary mt-1">Data usaha ini tampil di nota/struk pelanggan.</div></div>
+<div class="text-secondary mt-1">Tampil di nota pelanggan.</div></div>
 <div class="card"><form method="post" action="{{ route('settings.profile.update') }}">@csrf @method('PUT')
 <div class="card-body"><div class="row g-3">
 <div class="col-md-6"><label class="form-label required">Nama Usaha</label><input name="business_name" value="{{ old('business_name',$settings['business_name']) }}" class="form-control @error('business_name') is-invalid @enderror" required placeholder="SIMO Optikal">@error('business_name')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>

@@ -33,7 +33,7 @@
 @empty<tr><td colspan="4"><div class="empty">Belum ada penerimaan pada periode ini.</div></td></tr>@endforelse
 </tbody><tfoot><tr><th colspan="2">Total Penerimaan</th><th>{{ number_format($byMethodBank->sum('frekuensi'),0,',','.') }}x</th><th class="money text-end">{{ rupiah($byMethodBank->sum('total_nilai')) }}</th></tr></tfoot></table></div></div>
 <div class="card mb-3"><div class="card-header"><h3 class="card-title"><i class="ti ti-cash me-2"></i>Penerimaan per Metode Pembayaran</h3></div>
-<div class="card-body pb-0 text-secondary small">Berdasarkan tanggal pembayaran pada periode filter di atas. Nota batal tidak dihitung; pembayaran lama metode Kartu digabung ke EDC Bank. QRIS/EDC adalah pencatatan mesin bank.</div>
+<div class="card-body pb-0 text-secondary small hide-mobile">Berdasarkan tanggal pembayaran pada periode filter di atas. Nota batal tidak dihitung; pembayaran lama metode Kartu digabung ke EDC Bank. QRIS/EDC adalah pencatatan mesin bank.</div>
 <div class="table-responsive"><table class="table card-table"><thead><tr><th>Metode</th><th>Frekuensi</th><th class="text-end">Jumlah Diterima</th></tr></thead><tbody>
 @foreach($byMethod as $r)<tr><td class="fw-semibold">{{ $r->label }}</td><td>{{ number_format($r->frekuensi,0,',','.') }}x</td><td class="money text-end">{{ rupiah($r->total_nilai) }}</td></tr>@endforeach
 </tbody><tfoot><tr><th>Total Penerimaan</th><th>{{ number_format($byMethod->sum('frekuensi'),0,',','.') }}x</th><th class="money text-end">{{ rupiah($byMethodTotal) }}</th></tr></tfoot></table></div></div>

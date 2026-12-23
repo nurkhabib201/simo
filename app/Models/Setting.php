@@ -24,6 +24,15 @@ class Setting extends Model {
         'receipt_show_address' => '1',
         'receipt_show_phone' => '1',
         'receipt_paper_width' => '80',
+        // Printer Bluetooth thermal (ESC/POS via Web Bluetooth)
+        'printer_enabled' => '0',
+        'printer_paper_width' => '80',
+        'printer_auto_print' => '0',
+        'printer_copies' => '1',
+        'printer_auto_cut' => '1',
+        'printer_cash_drawer' => '0',
+        'printer_name' => '',
+        'printer_id' => '',
         // Backup
         'last_backup_at' => '',
         'last_backup_by' => '',

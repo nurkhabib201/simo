@@ -168,3 +168,61 @@ img,canvas{max-width:100%}
 }
 .d-grid>*{min-width:0}
 .demo-account{white-space:normal;overflow-wrap:anywhere}
+
+/* === HP ringkas: keterangan pendek, tombol & padding ramping === */
+@media(max-width:768px){
+  body{font-size:14px}
+  .hide-mobile{display:none!important}
+  .simo-container{padding-left:.75rem;padding-right:.75rem}
+  .page-wrapper .page-header{margin:.75rem 0 .85rem}
+  .page-header .page-title{font-size:1.25rem}
+  .page-pretitle{font-size:.75rem}
+  .page-header .row{row-gap:.5rem}
+  .row{--tblr-gutter-x:.75rem;--tblr-gutter-y:.75rem}
+  .topbar .gap-3{gap:.5rem!important}
+  .topbar .py-2{padding-top:.45rem!important;padding-bottom:.45rem!important}
+  .burger-btn,.bell-btn{width:36px;height:36px;font-size:17px;border-radius:9px}
+  .btn{min-height:36px;padding:.4rem .7rem;font-size:.875rem;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:.35rem}
+  .btn-sm{min-height:32px;padding:.28rem .55rem;font-size:.8rem}
+  .btn-lg{min-height:44px;padding:.55rem 1rem;font-size:1rem}
+  .card{border-radius:14px}
+  .card-header{padding:.65rem .85rem}
+  .card-body{padding:.85rem}
+  .stat-card{padding:.8rem .85rem}
+  .stat-label{font-size:.72rem}
+  .stat-value{font-size:1.15rem!important}
+  .stat-icon{width:32px;height:32px;font-size:16px;border-radius:9px}
+  .form-control,.form-select{height:40px;padding:.45rem .7rem;font-size:16px;border-radius:9px}
+  textarea.form-control{height:auto}
+  .form-label{font-size:.85rem;margin-bottom:.3rem}
+  .mb-3{margin-bottom:.75rem!important}
+  .mb-4{margin-bottom:1rem!important}
+  .mt-4{margin-top:1rem!important}
+  .gap-3{gap:.75rem!important}
+  .table{font-size:.85rem}
+  .table thead th,.table tbody td{padding:.45rem .6rem}
+  .badge{font-size:.68rem;padding:.28em .55em}
+  .alert{padding:.6rem .75rem;font-size:.875rem;border-radius:11px}
+  .pay-total-box{padding:.75rem}
+  .pay-total-value{font-size:1.6rem}
+  .pay-tabs{gap:.4rem;margin-bottom:.75rem}
+  .pay-tab{padding:.55rem .25rem;font-size:.8rem;border-radius:10px}
+  .pay-tab i{font-size:1.1rem}
+  .pay-quick{gap:.4rem;margin-bottom:.75rem}
+  .pay-quick .btn{padding:.45rem .5rem}
+  .pay-change-box{padding:.65rem .8rem;margin-bottom:.75rem}
+  .pay-change-value{font-size:1.35rem}
+  .pay-hint{font-size:.8rem;line-height:1.4;margin-bottom:.75rem}
+  .pay-summary{padding:.65rem .8rem;font-size:.85rem;line-height:1.5}
+  .cashier-pay .form-control-lg{font-size:1.05rem;padding:.55rem .75rem;height:44px}
+  .combo-option{padding:.5rem .65rem}
+  .modal-body{padding:.85rem}
+  .modal-header,.modal-footer{padding:.7rem .85rem}
+  .login-wrap{padding:.75rem}
+  .login-card{padding:1.25rem 1rem;border-radius:18px}
+  .brand-mark-lg{width:44px;height:44px;border-radius:12px}
+  .navbar-vertical .nav-link{padding:.45rem .65rem;margin:1px 8px}
+  .nav-group-toggle{padding:.45rem .65rem;margin:1px 8px}
+  .empty{padding:1.5rem .75rem}
+  .text-secondary.small{font-size:.78rem;line-height:1.35}
+}

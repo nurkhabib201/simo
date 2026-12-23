@@ -1,7 +1,7 @@
 @extends('layouts.app')@section('title','Transaksi Baru')
 @section('content')
 <div class="page-header"><div class="page-pretitle">Pesanan kacamata baru</div><h2 class="page-title">Buat Transaksi</h2>
-<div class="text-secondary mt-1">Pilih pelanggan, frame/lensa, isi resep, lalu pembayaran. Total & sisa dihitung otomatis di server; stok berkurang saat disimpan.</div></div>
+<div class="text-secondary mt-1">Pelanggan, produk, resep, lalu bayar.</div></div>
 <form method="post" action="{{ route('transactions.store') }}" id="trxForm">@csrf
 <div class="row row-cards"><div class="col-lg-8">
 <div class="card mb-3"><div class="card-header"><h3 class="card-title"><i class="ti ti-user me-2"></i>Pelanggan & Jadwal</h3></div><div class="card-body"><div class="row g-3">
@@ -53,7 +53,7 @@
     ])->all(),
 ])
 </div>@endforeach
-<div class="col-12 text-secondary small">Ketik untuk mencari frame/lensa/aksesori, klik atau Enter untuk memilih, tombol &times; untuk mengosongkan. Minimal satu item harus dipilih. Produk stok habis ditandai dan tidak bisa dipilih.</div>
+<div class="col-12 text-secondary small hide-mobile">Ketik untuk mencari frame/lensa/aksesori, klik atau Enter untuk memilih, tombol &times; untuk mengosongkan. Minimal satu item harus dipilih. Produk stok habis ditandai dan tidak bisa dipilih.</div>
 </div></div></div>
 <div class="card mb-3"><div class="card-header"><h3 class="card-title"><i class="ti ti-eye me-2"></i>Resep Kacamata</h3></div><div class="card-body">
 <div class="table-responsive"><table class="table rx-table align-middle"><thead><tr><th></th><th>SPH</th><th>CYL</th><th>AXIS</th><th>ADD</th></tr></thead><tbody>

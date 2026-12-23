@@ -50,6 +50,7 @@
           ['label' => 'Pengaturan', 'icon' => 'ti-settings', 'admin' => true, 'items' => [
             ['settings.profile', 'Profil Usaha', 'ti-building-store', ['settings.profile']],
             ['settings.receipt', 'Pengaturan Struk', 'ti-receipt-2', ['settings.receipt']],
+            ['settings.printer', 'Printer Bluetooth', 'ti-bluetooth', ['settings.printer']],
             ['settings.users.index', 'User Management', 'ti-users-group', ['settings.users.*']],
             ['settings.employees.index', 'Karyawan', 'ti-id-badge-2', ['settings.employees.*']],
             ['settings.update', 'Update Aplikasi', 'ti-cloud-download', ['settings.update']],

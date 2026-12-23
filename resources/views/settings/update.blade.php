@@ -1,7 +1,7 @@
 @extends('layouts.app')@section('title','Update Aplikasi')
 @section('content')
 <div class="page-header"><div class="page-pretitle">Pengaturan</div><h2 class="page-title">Update Aplikasi</h2>
-<div class="text-secondary mt-1">Cek dan pasang versi terbaru SIMO dari GitHub <strong>{{ $repo }}</strong>. Khusus Admin (petugas RO).</div></div>
+<div class="text-secondary mt-1">Versi terbaru dari GitHub <strong>{{ $repo }}</strong>. Khusus Admin (petugas RO).</div></div>
 
 @if(session('update_output'))
 <div class="card mb-3"><div class="card-header"><h3 class="card-title">Hasil Update</h3></div>

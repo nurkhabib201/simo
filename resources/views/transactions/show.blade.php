@@ -4,6 +4,7 @@
 <h2 class="page-title">{{ $transaction->code }}</h2>
 <div class="text-secondary">{{ $transaction->customer?->name }} · {{ $transaction->customer?->phone ?: '-' }} · {{ tgl_id($transaction->transaction_date,true) }}</div></div>
 <div class="col-auto d-flex gap-2 flex-wrap"><a href="{{ route('transactions.print',$transaction) }}" target="_blank" class="btn btn-outline-primary"><i class="ti ti-printer"></i> Cetak Nota</a>
+<button type="button" class="btn btn-primary" id="btnPrintBluetooth"><i class="ti ti-bluetooth"></i> Cetak Bluetooth</button>
 <a href="{{ route('transactions.index') }}" class="btn btn-outline-secondary">Kembali</a></div></div></div>
 <div class="row row-cards"><div class="col-lg-8">
 <div class="card mb-3"><div class="card-header"><h3 class="card-title">Item Pesanan</h3>
@@ -112,3 +113,71 @@ Stok produk akan kembali +{{ $item->qty }} dan total nota dihitung ulang.</p>
 @endif
 @endforeach
 @endsection
+
+@push('scripts')
+<script src="{{ asset('js/simo-printer.js') }}"></script>
+<script>
+(function(){
+  var settings={enabled:@json(($settings['printer_enabled']??'0')=='1'),
+    paperWidth:@json($settings['printer_paper_width']??'80'),
+    autoPrint:@json(($settings['printer_auto_print']??'0')=='1'),
+    copies:@json((int)($settings['printer_copies']??1)),
+    autoCut:@json(($settings['printer_auto_cut']??'1')=='1'),
+    cashDrawer:@json(($settings['printer_cash_drawer']??'0')=='1'),
+    printerName:@json($settings['printer_name']??''),printerId:@json($settings['printer_id']??'')};
+  @php
+    $printerData=[
+      'business'=>$settings['business_name'] ?: 'SIMO Optikal',
+      'address'=>($settings['receipt_show_address']??'1')=='1' ? $settings['business_address'] : '',
+      'phone'=>($settings['receipt_show_phone']??'1')=='1' ? trim(($settings['business_phone']??'').' '.($settings['business_whatsapp']??'')) : '',
+      'header'=>$settings['receipt_header']??'','code'=>$transaction->code,
+      'date'=>tgl_id($transaction->transaction_date,true),
+      'customer'=>$transaction->customer?->name,'pickup'=>tgl_id($transaction->pickup_date,true),
+      'items'=>$transaction->items->map(fn($i)=>['name'=>$i->product_name,'priceText'=>rupiah($i->subtotal),'refunded'=>(bool)$i->is_refunded])->all(),
+      'subtotalText'=>rupiah($transaction->subtotal),
+      'discountText'=>$transaction->discount>0?rupiah($transaction->discount):'',
+      'totalText'=>rupiah($transaction->total),
+      'payments'=>$transaction->payments->map(fn($pay)=>[
+        'label'=>$pay->summary_label,'amountText'=>rupiah($pay->amount),
+        'refLabel'=>$pay->payment_method==='edc'?'Approval/Trace':'No. Ref',
+        'ref'=>$pay->reference_number??'',
+        'cardText'=>trim(($pay->card_type??'').($pay->card_last4?' ****'.$pay->card_last4:'')),
+        'cashText'=>$pay->cash_received!==null?rupiah($pay->cash_received):'',
+        'changeText'=>rupiah($pay->change_amount??0)])->all(),
+      'paidText'=>rupiah($transaction->paid_amount),
+      'remainingText'=>$transaction->remaining>0?rupiah($transaction->remaining):'',
+      'excessText'=>$transaction->overpaid>0?rupiah($transaction->overpaid):'',
+      'cancelled'=>$transaction->status==='batal',
+      'rxText'=>'OD SPH '.($transaction->od_sph??'-').' CYL '.($transaction->od_cyl??'-').' AXIS '.($transaction->od_axis??'-')
+        .' | OS SPH '.($transaction->os_sph??'-').' CYL '.($transaction->os_cyl??'-').' AXIS '.($transaction->os_axis??'-')
+        .' | PD '.($transaction->pd??'-'),
+      'footer'=>$settings['receipt_footer']??''];
+  @endphp
+  var data=@json($printerData);
+  async function printBluetooth(){
+    if(!window.SimoPrinter||!SimoPrinter.supported()){
+      alert('Browser ini tidak mendukung Web Bluetooth. Gunakan Chrome Android/desktop, atau Cetak Nota biasa.');return;
+    }
+    var s=SimoPrinter.getSettings(settings);
+    if(!s.enabled){alert('Printer Bluetooth belum diaktifkan Admin di Pengaturan > Printer Bluetooth.');return;}
+    try{
+      if(!SimoPrinter.connected()) await SimoPrinter.connect();
+      await SimoPrinter.printReceipt(data,settings);
+      alert('Nota terkirim ke printer Bluetooth.');
+    }catch(e){alert(e.message||'Cetak Bluetooth gagal.');}
+  }
+  var btn=document.getElementById('btnPrintBluetooth');
+  if(btn) btn.addEventListener('click',printBluetooth);
+  @if(session('auto_print_tx')==$transaction->id)
+  // Cetak otomatis setelah pembayaran (bila aktif & printer sudah terhubung)
+  (async function(){
+    if(!window.SimoPrinter) return;
+    var s=SimoPrinter.getSettings(settings);
+    if(s.enabled&&s.autoPrint&&SimoPrinter.connected()){
+      try{await SimoPrinter.printReceipt(data,settings);}catch(e){console.warn('Auto-print gagal',e);}
+    }
+  })();
+  @endif
+})();
+</script>
+@endpush

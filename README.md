@@ -187,7 +187,11 @@ Konfigurasi database di `docker-compose.yml`: database `simo`, user `simo`, pass
 - **Data demo** realistis Indonesia: 8 pelanggan, 4 kategori, 3 supplier, 15 produk (berelasi kategori+supplier), 10 transaksi berbagai status/tanggal dengan pembayaran demo bervariasi (tunai uang pas &
   berkembalian, QRIS Bank Jateng bernomor transaksi, EDC Bank Jateng dengan approval/kartu,
   transfer berreferensi; seeder idempoten), dan pengaturan profil/struk default.
-- UI Tabler + CSS kustom Linear/Apple, responsif mobile, format Rupiah & tanggal Bahasa Indonesia,
+- **Printer Bluetooth thermal** di Pengaturan (khusus Admin mengubah setting; kasir boleh mencetak):
+  aktif/nonaktif, kertas 58/80mm, cetak otomatis setelah pembayaran, jumlah salinan, auto cut,
+  cash drawer, hubungkan/tes cetak via Web Bluetooth (Chrome Android/desktop, ESC/POS),
+  tombol Cetak Bluetooth di detail transaksi; browser tanpa Web Bluetooth (Safari iOS) memakai cetak biasa.
+- UI Tabler + CSS kustom Linear/Apple, responsif & ringkas di HP (keterangan pendek, tombol ramping), format Rupiah & tanggal Bahasa Indonesia,
   validasi form Bahasa Indonesia, flash message, dan empty state.
 
 ## Struktur Penting

@@ -66,4 +66,42 @@ class SettingController extends Controller {
         ActivityLog::record('pengaturan', 'Memperbarui pengaturan struk (header/footer/logo/lebar kertas '.$values['receipt_paper_width'].'mm).');
         return back()->with('success','Pengaturan struk berhasil disimpan.');
     }
+    public function printer() {
+        return view('settings.printer', ['settings'=>Setting::allValues()]);
+    }
+    public function updatePrinter(Request $request) {
+        $data = $request->validate([
+            'printer_paper_width'=>['required', Rule::in(['58','80'])],
+            'printer_copies'=>'required|integer|min:1|max:5',
+            'printer_name'=>'nullable|string|max:150',
+            'printer_id'=>'nullable|string|max:255',
+        ], [
+            'printer_paper_width.in'=>'Lebar kertas printer harus 58mm atau 80mm.',
+            'printer_copies.min'=>'Jumlah salinan minimal 1.',
+            'printer_copies.max'=>'Jumlah salinan maksimal 5.',
+        ]);
+        $values = [
+            'printer_enabled'=>$request->boolean('printer_enabled') ? '1' : '0',
+            'printer_paper_width'=>$data['printer_paper_width'],
+            'printer_auto_print'=>$request->boolean('printer_auto_print') ? '1' : '0',
+            'printer_copies'=>(string) $data['printer_copies'],
+            'printer_auto_cut'=>$request->boolean('printer_auto_cut') ? '1' : '0',
+            'printer_cash_drawer'=>$request->boolean('printer_cash_drawer') ? '1' : '0',
+            'printer_name'=>$data['printer_name'] ?? '',
+            'printer_id'=>$data['printer_id'] ?? '',
+        ];
+        Setting::setValues($values);
+        ActivityLog::record('pengaturan', 'Memperbarui setting printer Bluetooth ('
+            .($values['printer_enabled']==='1'?'aktif':'nonaktif').', kertas '.$values['printer_paper_width']
+            .'mm, salinan '.$values['printer_copies'].', auto-print '
+            .($values['printer_auto_print']==='1'?'ya':'tidak').').');
+        return back()->with('success','Setting printer Bluetooth berhasil disimpan.');
+    }
+    /** Catat tes cetak printer Bluetooth ke log sistem (dipanggil JS setelah tes berhasil). */
+    public function printerTestLog(Request $request) {
+        $data = $request->validate(['printer_name'=>'nullable|string|max:150']);
+        ActivityLog::record('pengaturan', 'Tes cetak printer Bluetooth berhasil'
+            .(!empty($data['printer_name']) ? ' ('.$data['printer_name'].')' : '').'.');
+        return response()->json(['ok'=>true]);
+    }
 }

@@ -1,7 +1,7 @@
 @extends('layouts.app')@section('title','Karyawan')
 @section('content')
 <div class="page-header"><div class="page-pretitle">Pengaturan</div><h2 class="page-title">Karyawan</h2>
-<div class="text-secondary mt-1">Jabatan, jadwal kerja, evaluasi, dan kinerja karyawan. Kinerja periode {{ tgl_id($from) }} — {{ tgl_id($to) }}.</div></div>
+<div class="text-secondary mt-1">Jadwal & kinerja karyawan. Periode {{ tgl_id($from) }} — {{ tgl_id($to) }}.</div></div>
 <div class="card mb-3"><div class="card-body"><form method="get" class="row g-3 align-items-end toolbar-form">
 <div class="col-md-3"><label class="form-label">Dari Tanggal</label><input type="date" name="from" value="{{ $from }}" class="form-control"></div>
 <div class="col-md-3"><label class="form-label">Sampai Tanggal</label><input type="date" name="to" value="{{ $to }}" class="form-control"></div>

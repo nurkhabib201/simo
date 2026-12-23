@@ -15,7 +15,7 @@
 </div>
 
 <div class="card mb-3"><div class="card-header"><h3 class="card-title"><i class="ti ti-cash me-2"></i>Penerimaan Hari Ini per Metode</h3></div>
-<div class="card-body pb-0 text-secondary small">Berdasarkan tanggal pembayaran hari ini, termasuk pelunasan transaksi sebelumnya yang dibayar hari ini. QRIS/EDC adalah pencatatan mesin bank.</div>
+<div class="card-body pb-0 text-secondary small hide-mobile">Berdasarkan tanggal pembayaran hari ini, termasuk pelunasan transaksi sebelumnya yang dibayar hari ini. QRIS/EDC adalah pencatatan mesin bank.</div>
 <div class="table-responsive"><table class="table card-table"><thead><tr><th>Metode</th><th>Frekuensi</th><th class="text-end">Jumlah Diterima</th></tr></thead><tbody>
 @foreach($byMethod as $r)<tr><td class="fw-semibold">{{ $r->label }}</td><td>{{ number_format($r->frekuensi,0,',','.') }}x</td><td class="money text-end">{{ rupiah($r->total_nilai) }}</td></tr>@endforeach
 </tbody><tfoot><tr><th>Total Penerimaan Hari Ini</th><th>{{ number_format($byMethod->sum('frekuensi'),0,',','.') }}x</th><th class="money text-end">{{ rupiah($receiptsTotal) }}</th></tr></tfoot></table></div></div>

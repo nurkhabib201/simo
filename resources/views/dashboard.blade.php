@@ -2,7 +2,7 @@
 @section('content')
 <div class="page-header d-print-none"><div class="row align-items-center"><div class="col">
 <div class="page-pretitle">{{ tgl_id(now(), true) }}</div><h2 class="page-title">Dashboard SIMO</h2>
-<div class="text-secondary mt-1">{{ $isAdmin ? 'Ringkasan penjualan, stok, dan pesanan optik Anda hari ini.' : 'Melayani transaksi, pembayaran, dan pengambilan pesanan hari ini.' }}</div></div>
+<div class="text-secondary mt-1">{{ $isAdmin ? 'Ringkasan optik hari ini.' : 'Transaksi & pesanan hari ini.' }}</div></div>
 <div class="col-auto"><a href="{{ route('transactions.create') }}" class="btn btn-primary"><i class="ti ti-plus"></i> Transaksi Baru</a></div></div></div>
 @if($lowStock->isNotEmpty())
 <div class="alert alert-warning"><div class="d-flex flex-wrap align-items-center gap-2">
