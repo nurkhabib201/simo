@@ -431,6 +431,10 @@ img{max-width:100%}
         </div></div>
       </div>
 
+      <!-- Laporan penjualan hari ini saja: boleh untuk kasir (tanpa pilihan
+           tanggal, tanpa data keuangan lengkap) dan juga bisa dilihat Admin. -->
+      <button data-view="todayReport"><span class="ico">📅</span> Laporan Hari Ini</button>
+
       <div class="acc-group" data-group="master" data-admin-only>
         <button type="button" class="acc-head" aria-expanded="false" onclick="toggleAccordion(this)">
           <span class="ico">🗂️</span><span class="acc-label">Master Data</span><span class="acc-chevron">▾</span>
@@ -1126,12 +1130,15 @@ const VIEW_GROUP={transactions:"transactions",newTx:"transactions",
 const RENDERERS=()=>({dashboard:renderDashboard,transactions:renderTransactions,newTx:renderNewTx,
   customers:renderCustomers,categories:renderCategories,products:renderProducts,suppliers:renderSuppliers,
   opname:renderOpname,exams:renderExams,profile:renderProfile,receipt:renderReceiptSettings,users:renderUsers,
-  update:renderUpdate,backup:renderBackup,logs:renderLogs,reports:renderReports});
-/* Kasir HANYA melayani transaksi: dashboard sederhana, daftar/detail transaksi,
-   buat transaksi (+ tambah-cepat pelanggan di form), terima pembayaran/pelunasan,
-   cetak nota, ubah status pengerjaan/pengambilan. Master Data, Laporan, dan
-   Pengaturan khusus Admin RO — mencegah fraud edit stok/refund/batal nota. */
-const KASIR_VIEWS=["dashboard","transactions","newTx"];
+  update:renderUpdate,backup:renderBackup,logs:renderLogs,reports:renderReports,
+  todayReport:renderTodayReport});
+/* Kasir melayani transaksi + melihat Laporan Hari Ini saja: dashboard sederhana,
+   daftar/detail transaksi, buat transaksi (+ tambah-cepat pelanggan di form),
+   terima pembayaran/pelunasan, cetak nota, ubah status pengerjaan/pengambilan,
+   dan laporan penjualan tanggal hari ini (tanpa pilihan tanggal & tanpa data
+   keuangan lengkap). Master Data, Laporan Keuangan, dan Pengaturan khusus
+   Admin RO — mencegah fraud edit stok/refund/batal nota. */
+const KASIR_VIEWS=["dashboard","transactions","newTx","todayReport"];
 const canAccessView=view=>isAdmin()||KASIR_VIEWS.includes(view);
 function setAccordion(openGroup){
   document.querySelectorAll(".acc-group").forEach(g=>{
@@ -1221,13 +1228,17 @@ function renderDashboard(){
   $("#view").innerHTML = `
     ${head(new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"}),
       "Dashboard SIMO",admin?"Ringkasan penjualan, stok, dan pesanan optik Anda hari ini."
-        :"Halo, Kasir 👋 Layani transaksi pelanggan dari sini: buat transaksi, terima pembayaran, dan cek pesanan yang harus diambil.",
-      `<button class="btn btn-primary" onclick="go('newTx')">＋ Transaksi Baru</button>`)}
+        :"Halo, Kasir 👋 Layani transaksi pelanggan dari sini: buat transaksi, terima pembayaran, cek pesanan yang harus diambil, dan lihat laporan penjualan hari ini.",
+      admin?`<button class="btn btn-primary" onclick="go('newTx')">＋ Transaksi Baru</button>`
+        :`<span style="display:flex;gap:10px;flex-wrap:wrap">
+           <button class="btn" onclick="go('todayReport')">📅 Laporan Hari Ini</button>
+           <button class="btn btn-primary" onclick="go('newTx')">＋ Transaksi Baru</button></span>`)}
     ${admin&&low.length?`<div class="alert alert-warn" id="lowStockBanner">⚠️ <b>Alert stok:</b> ${low.length} produk stoknya kurang dari ${LOW_STOCK}
       (${low.map(p=>esc(p.name)+" ("+p.stock+")").join(", ")}). Segera isi lagi lewat Stok Opname.
       <button class="btn btn-primary btn-sm" style="margin-left:10px" onclick="goOpname(${low[0].id})">Isi Stok Sekarang</button></div>`
       :admin?`<div class="alert alert-ok">👋 Selamat datang di <b>simulator SIMO</b> — semua menu bisa diklik dan dicoba. Perubahan tersimpan di browser ini.</div>`
-      :`<div class="alert alert-ok">🧑‍🎓 Mode <b>Kasir</b>: Anda hanya melayani transaksi. Edit stok, refund, pembatalan nota, Master Data, Laporan, dan Pengaturan khusus Admin RO 🔒</div>`}
+      :`<div class="alert alert-ok">🧑‍🎓 Mode <b>Kasir</b>: Anda melayani transaksi dan bisa melihat <b>Laporan Hari Ini</b> saja.
+        Edit stok, refund, pembatalan nota, Master Data, Laporan Keuangan lengkap, dan Pengaturan khusus Admin RO 🔒</div>`}
     <div class="grid stats">
       ${admin?`
       ${stat("Penjualan Hari Ini",rp(salesToday),"💰")}
@@ -2601,11 +2612,11 @@ function saveReceiptSettings(){
 
 /* ================= User Management (Pengaturan, khusus Admin RO) =================
    Role: admin = petugas RO (akses penuh);
-         kasir = anak magang SMK/mahasiswa HANYA melayani transaksi (dashboard
+         kasir = anak magang SMK/mahasiswa melayani transaksi (dashboard
                  sederhana, buat transaksi + tambah-cepat pelanggan, pembayaran/
-                 pelunasan, status pengerjaan/pengambilan, cetak nota). Tanpa
-                 edit stok/opname, refund/batal nota, Master Data, Laporan,
-                 Pengaturan — mencegah fraud. */
+                 pelunasan, status pengerjaan/pengambilan, cetak nota) + Laporan
+                 Hari Ini saja. Tanpa edit stok/opname, refund/batal nota,
+                 Master Data, Laporan Keuangan, Pengaturan — mencegah fraud. */
 const activeAdmins=()=>state.users.filter(u=>u.role==="admin"&&u.active);
 const scheduleSummary=u=>{
   const work=(u.schedule||[]).filter(d=>!d.off), off=(u.schedule||[]).filter(d=>d.off);
@@ -2634,9 +2645,10 @@ function renderUsers(){
         <div class="muted small" style="margin-top:6px">Akses penuh: transaksi, master data, rekam medis, stok opname, refund,
         laporan keuangan, dan semua Pengaturan (profil, struk, karyawan, update, backup, log).</div></div></div>
       <div class="card"><div class="card-b"><b>🧑‍🎓 Kasir — Anak Magang SMK / Mahasiswa</b>
-        <div class="muted small" style="margin-top:6px">Hanya melayani transaksi: dashboard sederhana,
+        <div class="muted small" style="margin-top:6px">Melayani transaksi + Laporan Hari Ini saja: dashboard sederhana,
         buat transaksi (pelanggan baru bisa tambah-cepat nama + no HP dari form, resep terakhir boleh dipakai),
-        terima pembayaran/pelunasan, ubah status pengerjaan/pengambilan, cetak nota. <b>Tidak bisa</b> edit stok/stok opname,
+        terima pembayaran/pelunasan, ubah status pengerjaan/pengambilan, cetak nota, dan melihat laporan
+        penjualan tanggal hari ini (tanpa bisa memilih tanggal lain). <b>Tidak bisa</b> edit stok/stok opname,
         refund/batal nota, ubah harga/diskon, Master Data, Rekam Medis, Laporan Keuangan, jadwal/evaluasi karyawan,
         dan Pengaturan — mencegah fraud.</div></div></div>
     </div>
@@ -3032,6 +3044,118 @@ function renderLogs(){
 }
 
 /* ================= Reports ================= */
+/* ================= Laporan Hari Ini (kasir & Admin) =================
+   Kasir tetap diberi laporan penjualan HARI ITU SAJA: total penjualan,
+   jumlah transaksi, penerimaan per metode/bank, DP & sisa tagihan, dan
+   daftar transaksi hari ini. Tidak ada pilihan tanggal dan tidak ada data
+   keuangan lengkap di halaman ini — itu tetap khusus Admin RO di menu
+   Laporan. Tanggal yang diminta lewat argumen fungsi sengaja DIABAIKAN:
+   laporan ini selalu dipaksa ke tanggal hari ini. */
+function todayReportData(requestedDate){
+  const date=todayISO(); /* requestedDate tidak pernah dipakai */
+  const txs=state.transactions.filter(t=>t.date===date).sort((a,b)=>b.id-a.id);
+  const valid=txs.filter(t=>t.status!=="batal");
+  /* Penerimaan = pembayaran yang TERCATAT hari ini (untuk tutup kas),
+     termasuk pelunasan nota sebelumnya; nota batal tidak dihitung.
+     Penjualan/daftar/DP/sisa di bawah hanya dari transaksi hari ini. */
+  const payEntries=state.transactions.filter(t=>t.status!=="batal")
+    .flatMap(t=>(t.payments||[])
+      .filter(e=>(e.time||"").slice(0,10)===date)
+      .map(e=>({entry:e,fromTodayTx:t.date===date})));
+  const received=payEntries.reduce((sum,x)=>sum+x.entry.amount,0);
+  const byMethod=PAY_METHODS.map(m=>{
+    const entries=payEntries.filter(x=>payGroup(x.entry.method)===m);
+    return {m,n:entries.length,total:entries.reduce((sum,x)=>sum+x.entry.amount,0)};
+  });
+  const provMap={};
+  payEntries.forEach(x=>{const k=paymentLabel(x.entry);
+    provMap[k]=provMap[k]||{label:k,n:0,total:0};
+    provMap[k].n++; provMap[k].total+=x.entry.amount;});
+  const byProvider=Object.values(provMap).sort((a,b)=>b.total-a.total);
+  const dpTxs=valid.filter(t=>(t.paid||0)>0&&txRemain(t)>0);
+  return {date,forced:!!requestedDate&&requestedDate!==date,txs,valid,
+    txCount:valid.length,cancelledCount:txs.length-valid.length,
+    totalSales:valid.reduce((sum,t)=>sum+txTotal(t),0),
+    received,payCount:payEntries.length,byMethod,byProvider,
+    receivedFromTodayTx:payEntries.filter(x=>x.fromTodayTx)
+      .reduce((sum,x)=>sum+x.entry.amount,0),
+    receivedFromPrevTx:payEntries.filter(x=>!x.fromTodayTx)
+      .reduce((sum,x)=>sum+x.entry.amount,0),
+    paidTotal:valid.reduce((sum,t)=>sum+(t.paid||0),0),
+    paidCount:valid.filter(t=>(t.paid||0)>0).length,
+    dpTotal:dpTxs.reduce((sum,t)=>sum+(t.paid||0),0),dpCount:dpTxs.length,
+    remainTotal:valid.reduce((sum,t)=>sum+txRemain(t),0),
+    remainCount:valid.filter(t=>txRemain(t)>0).length,
+    lunasCount:valid.filter(t=>txRemain(t)<=0&&(t.paid||0)>0).length,
+    unpaidCount:valid.filter(t=>!(t.paid>0)&&txRemain(t)>0).length,
+    excessTotal:valid.reduce((sum,t)=>sum+txExcess(t),0)};
+}
+function renderTodayReport(requestedDate){
+  const today=todayISO();
+  if(requestedDate&&requestedDate!==today)
+    toast(isAdmin()
+      ?"Laporan Hari Ini hanya menampilkan tanggal hari ini — untuk tanggal lain gunakan Laporan Keuangan 📅"
+      :"Akses ditolak: kasir hanya bisa melihat laporan hari ini, tidak bisa memilih tanggal lain 🔒");
+  const f=todayReportData(today);
+  const methodIco={"Tunai":"💵","QRIS":"📱","EDC Bank":"💳","Transfer":"🏦"};
+  const stat=(lbl,val,ico)=>`<div class="card stat"><div class="lbl">${lbl}<span class="ico">${ico}</span></div><div class="val">${val}</div></div>`;
+  $("#view").innerHTML = `
+    ${head("Laporan penjualan","Laporan Hari Ini",isAdmin()
+        ?"Penjualan, penerimaan, DP, dan sisa tagihan khusus tanggal hari ini. Untuk periode lain gunakan Laporan Keuangan."
+        :"Penjualan, penerimaan, DP, dan sisa tagihan khusus tanggal hari ini saja.",
+      `<span style="display:flex;gap:10px;flex-wrap:wrap">
+         ${isAdmin()?`<button class="btn" onclick="go('reports')">Laporan Keuangan</button>`:""}
+         <button class="btn btn-primary" onclick="go('newTx')">＋ Transaksi Baru</button></span>`)}
+    <div class="alert alert-ok">📅 Tanggal: <b>${new Date().toLocaleDateString("id-ID",
+      {weekday:"long",day:"numeric",month:"long",year:"numeric"})}</b> ·
+      ${f.txCount} transaksi aktif hari ini${f.cancelledCount
+        ?` · ${f.cancelledCount} nota batal/refund tidak dihitung dalam total`:""}.
+      Halaman ini hanya menampilkan tanggal hari ini.</div>
+    <div class="grid stats">
+      ${stat("Total Penjualan Hari Ini",rp(f.totalSales),"💰")}
+      ${stat("Jumlah Transaksi",f.txCount,"🧾")}
+      ${stat("Penerimaan Hari Ini",rp(f.received),"💳")}
+      ${stat("Sisa Tagihan Hari Ini",rp(f.remainTotal),"⏳")}
+    </div>
+    <div class="grid cols-eq" style="margin-top:16px">
+      <div class="card"><div class="card-h">💳 Penerimaan per Metode / Bank
+        <span class="muted small">Total ${rp(f.received)} dari ${f.payCount}× pembayaran tercatat hari ini · nota batal tidak dihitung</span></div>
+        ${f.byMethod.map(x=>`<div class="list-item"><span>${methodIco[x.m]} <b>${esc(x.m)}</b>
+            <span class="muted small">· ${x.n}× pembayaran${f.received?" · "+Math.round(x.total/f.received*100)+"%":""}</span></span>
+          <b>${rp(x.total)}</b></div>`).join("")}
+        ${f.byProvider.length?`<div class="card-h" style="border-top:1px solid var(--border)">Rincian Penyedia / Bank</div>
+        ${f.byProvider.map(x=>`<div class="list-item"><span><b>${esc(x.label)}</b>
+            <span class="muted small">· ${x.n}×</span></span><b>${rp(x.total)}</b></div>`).join("")}`:""}
+        ${f.receivedFromPrevTx>0?`<div class="list-item muted small"><span>Dari transaksi hari ini ${rp(f.receivedFromTodayTx)}
+          · pelunasan nota sebelumnya ${rp(f.receivedFromPrevTx)}</span></div>`:""}
+      </div>
+      <div class="card"><div class="card-h">🧾 DP &amp; Sisa Tagihan Transaksi Hari Ini</div>
+        <div class="list-item"><span>Total DP / dibayar <span class="muted small">· ${f.paidCount} transaksi sudah bayar</span></span>
+          <b>${rp(f.paidTotal)}</b></div>
+        <div class="list-item"><span>DP belum lunas <span class="muted small">· ${f.dpCount} transaksi</span></span>
+          <b>${rp(f.dpTotal)}</b></div>
+        <div class="list-item"><span>Sisa tagihan <span class="muted small">· ${f.remainCount} transaksi</span></span>
+          <b style="color:${f.remainTotal>0?"var(--red)":"var(--green)"}">${rp(f.remainTotal)}</b></div>
+        <div class="list-item"><span>Lunas</span><b>${f.lunasCount} transaksi</b></div>
+        <div class="list-item"><span>Belum bayar</span><b>${f.unpaidCount} transaksi</b></div>
+        ${f.excessTotal>0?`<div class="list-item"><span>Kelebihan bayar <span class="muted small">· kembalikan ke pelanggan</span></span>
+          <b style="color:var(--red)">${rp(f.excessTotal)}</b></div>`:""}
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px"><div class="card-h">📋 Daftar Transaksi Hari Ini
+      <span class="muted small">${f.txs.length} nota · klik untuk detail</span></div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Kode</th><th>Pelanggan</th><th>Total</th><th>DP / Dibayar</th><th>Sisa</th><th>Status</th><th>Bayar</th></tr></thead>
+        <tbody>${f.txs.length?f.txs.map(t=>`<tr class="clickable" onclick="txDetail(${t.id})">
+          <td class="bold" style="color:var(--indigo-dark)">${esc(t.code)}</td>
+          <td>${esc(custById(t.customerId)?.name||"-")}</td>
+          <td class="bold">${rp(txTotal(t))}</td><td>${rp(t.paid)}</td>
+          <td class="${txRemain(t)>0?"bold":""}" ${txRemain(t)>0?'style="color:var(--red)"':""}>${rp(txRemain(t))}</td>
+          <td>${statusBadge(t)}</td><td>${payBadge(t)}</td></tr>`).join("")
+          :'<tr><td colspan="7"><div class="empty">Belum ada transaksi hari ini.</div></td></tr>'}
+        </tbody></table></div></div>`;
+}
+
 /* ================= Laporan Keuangan (khusus Admin RO) =================
    Penjualan bersih = total nota aktif (setelah diskon & refund item).
    HPP = harga beli item aktif terjual (refund dikecualikan).
@@ -3046,14 +3170,20 @@ function finRange(){
     return finFilter.from<=finFilter.to?[finFilter.from,finFilter.to]:[finFilter.to,finFilter.from];
   return [today.slice(0,8)+"01",today]; /* bulanan: tgl 1 s.d. hari ini */
 }
-function setFinPreset(preset){ finFilter.preset=preset; renderReports(); }
+function setFinPreset(preset){
+  if(!requireAdmin("Laporan Keuangan")) return;
+  finFilter.preset=preset; renderReports();
+}
 function applyFinCustom(){
+  if(!requireAdmin("Laporan Keuangan")) return;
   finFilter.from=$("#finFrom").value; finFilter.to=$("#finTo").value;
   if(!finFilter.from||!finFilter.to) return toast("Isi tanggal mulai & selesai dulu ⚠️");
   finFilter.preset="custom"; renderReports();
 }
 const itemCost=i=>Number(i.costPrice ?? prodById(i.productId)?.costPrice ?? 0);
 function financeSummary(from,to){
+  /* Data keuangan lengkap hanya untuk Admin RO — kasir cukup Laporan Hari Ini. */
+  if(!requireAdmin("Laporan Keuangan")) return null;
   const inRange=d=>d&&d>=from&&d<=to;
   const txs=state.transactions.filter(t=>inRange(t.date));
   const valid=txs.filter(t=>t.status!=="batal");

@@ -37,15 +37,16 @@ class RoleUserManagementTest extends TestCase {
     }
     public function test_kasir_limited_access_and_admin_full(): void {
         $kasir = $this->kasir();
-        // Kasir HANYA dashboard + transaksi.
-        foreach (['/dashboard','/transactions','/transactions/create'] as $url) {
+        // Kasir HANYA dashboard + transaksi + laporan penjualan hari ini.
+        foreach (['/dashboard','/transactions','/transactions/create','/reports/today'] as $url) {
             $this->actingAs($kasir)->get($url)->assertOk();
         }
         $customer = Customer::create(['name'=>'Uji','phone'=>'0812']);
         $product = $this->makeFrame();
         foreach (['/customers','/customers/create',"/customers/{$customer->id}","/customers/{$customer->id}/edit",
                   '/products','/products/create',"/products/{$product->id}","/products/{$product->id}/edit",
-                  '/categories','/suppliers','/stock-opnames','/stock-opnames/create','/reports','/reports/export-csv',
+                  '/categories','/suppliers','/stock-opnames','/stock-opnames/create','/reports','/reports/finance',
+                  '/reports/export-csv','/reports/export-finance-csv',
                   '/settings/profile','/settings/receipt','/settings/users','/settings/update',
                   '/settings/backup','/settings/backup/download','/settings/activity-logs'] as $url) {
             $this->actingAs($kasir)->get($url)->assertForbidden();
@@ -78,14 +79,18 @@ class RoleUserManagementTest extends TestCase {
         $this->actingAs($kasir)->put('/settings/profile', ['business_name'=>'Diganti'])->assertForbidden();
         $this->actingAs($kasir)->put('/settings/receipt', [])->assertForbidden();
         $this->actingAs($kasir)->post('/settings/backup/restore', [])->assertForbidden();
-        // Menu kasir: hanya Dashboard + Transaksi, tanpa Master Data/Laporan/Pengaturan.
+        // Menu kasir: Dashboard + Transaksi + Laporan Hari Ini saja, tanpa
+        // Master Data/laporan lengkap/Pengaturan.
         // Dashboard kasir sederhana: tanpa omzet/grafik/tombol isi stok.
         $this->actingAs($kasir)->get('/dashboard')->assertOk()
             ->assertSee('>Dashboard<', false)->assertSee('>Transaksi<', false)
+            ->assertSee('>Laporan<', false)->assertSee('Laporan Hari Ini')
             ->assertDontSee('>Master Data<', false)->assertDontSee('<span class="nav-link-title">Pelanggan</span>', false)
             ->assertDontSee('Produk &amp; Stok', false)
             ->assertDontSee('User Management')->assertDontSee('Update Aplikasi')
-            ->assertDontSee('>Pengaturan<', false)->assertDontSee('>Laporan<', false)
+            ->assertDontSee('>Pengaturan<', false)
+            ->assertDontSee('Ringkasan Laporan')->assertDontSee('Laporan Keuangan')
+            ->assertDontSee('Export CSV')
             ->assertDontSee('Penjualan Hari Ini')->assertDontSee('Penjualan Bulan Ini')
             ->assertDontSee('Penjualan 7 Hari Terakhir')->assertDontSee('Sisa Tagihan')
             ->assertDontSee('Isi Stok');

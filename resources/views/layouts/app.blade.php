@@ -29,8 +29,10 @@
             ['transactions.index', 'Daftar Transaksi', 'ti-list', ['transactions.index', 'transactions.show']],
             ['transactions.create', 'Buat Transaksi Baru', 'ti-plus', ['transactions.create']],
           ]],
-          // Kasir (magang) HANYA Dashboard + Transaksi. Master Data, Laporan &
-          // Pengaturan khusus Admin (petugas RO). Urutan: Laporan, lalu Pengaturan.
+          // Kasir (magang) HANYA Dashboard + Transaksi + Laporan Hari Ini.
+          // Master Data, laporan lengkap/keuangan & Pengaturan khusus Admin
+          // (petugas RO) — item admin di grup Laporan disembunyikan untuk
+          // kasir lewat penanda true di elemen ke-5. Urutan: Laporan, lalu Pengaturan.
           ['label' => 'Master Data', 'icon' => 'ti-database', 'admin' => true, 'items' => [
             ['customers.index', 'Pelanggan', 'ti-users', ['customers.*']],
             ['eye-examinations.index', 'Rekam Medis', 'ti-eye', ['eye-examinations.*']],
@@ -39,10 +41,11 @@
             ['suppliers.index', 'Supplier', 'ti-truck', ['suppliers.*']],
             ['stock-opnames.index', 'Stok Opname', 'ti-clipboard-check', ['stock-opnames.*']],
           ]],
-          ['label' => 'Laporan', 'icon' => 'ti-chart-bar', 'admin' => true, 'items' => [
-            ['reports.index', 'Ringkasan Laporan', 'ti-chart-bar', ['reports.index']],
-            ['reports.finance', 'Laporan Keuangan', 'ti-report-money', ['reports.finance']],
-            ['reports.export', 'Export CSV', 'ti-file-spreadsheet', ['reports.export']],
+          ['label' => 'Laporan', 'icon' => 'ti-chart-bar', 'items' => [
+            ['reports.today', 'Laporan Hari Ini', 'ti-calendar-stats', ['reports.today']],
+            ['reports.index', 'Ringkasan Laporan', 'ti-chart-bar', ['reports.index'], true],
+            ['reports.finance', 'Laporan Keuangan', 'ti-report-money', ['reports.finance'], true],
+            ['reports.export', 'Export CSV', 'ti-file-spreadsheet', ['reports.export'], true],
           ]],
           ['label' => 'Pengaturan', 'icon' => 'ti-settings', 'admin' => true, 'items' => [
             ['settings.profile', 'Profil Usaha', 'ti-building-store', ['settings.profile']],

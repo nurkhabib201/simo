@@ -27,11 +27,13 @@ Route::middleware('guest')->group(function () {
  * Role:
  * - Admin (petugas RO): akses penuh.
  * - Kasir (magang SMK/mahasiswa): HANYA melayani transaksi — dashboard
- *   sederhana, buat/lihat transaksi, terima pembayaran, cetak nota, dan
- *   ubah status pengerjaan (selain batal). Master data (pelanggan, produk
- *   & stok, kategori, supplier, opname), refund/batal, hapus, laporan, dan
- *   pengaturan khusus admin (403) agar kasir tidak bisa memanipulasi stok
- *   atau uang (anti-fraud). Pelanggan baru ditambah cepat dari form transaksi.
+ *   sederhana, buat/lihat transaksi, terima pembayaran, cetak nota, ubah
+ *   status pengerjaan (selain batal), dan laporan penjualan HARI INI saja
+ *   (tanggal dipaksa server, tanpa HPP/laba). Master data (pelanggan,
+ *   produk & stok, kategori, supplier, opname), refund/batal, hapus,
+ *   laporan lengkap/keuangan + export, dan pengaturan khusus admin (403)
+ *   agar kasir tidak bisa memanipulasi stok atau uang (anti-fraud).
+ *   Pelanggan baru ditambah cepat dari form transaksi.
  */
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class,'logout'])->name('logout');
@@ -50,6 +52,11 @@ Route::middleware('auth')->group(function () {
     // (hanya baca resep), rekam medisnya sendiri khusus admin di bawah.
     Route::get('/customers/{customer}/latest-prescription', [EyeExaminationController::class,'latestPrescription'])
         ->whereNumber('customer')->name('customers.latest-prescription');
+
+    // Laporan penjualan hari ini: kasir + admin. Tanggal dipaksa hari ini
+    // di server (parameter tanggal apa pun diabaikan) dan tanpa data
+    // HPP/laba/margin/harga beli. Laporan lengkap tetap khusus admin.
+    Route::get('/reports/today', [ReportController::class,'today'])->name('reports.today');
 
     // Khusus Admin (petugas RO)
     Route::middleware('admin')->group(function () {

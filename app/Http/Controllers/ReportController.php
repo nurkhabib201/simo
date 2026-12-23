@@ -8,6 +8,63 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 class ReportController extends Controller {
+    /**
+     * Laporan penjualan hari ini untuk kasir + admin.
+     *
+     * Tanggal SELALU hari ini menurut server: parameter tanggal apa pun
+     * (?date=, ?from=, ?to=, ?preset=) sengaja tidak dibaca, jadi kasir
+     * tidak bisa mengintip penjualan hari lain. Data yang dikirim ke view
+     * hanya penjualan/penerimaan — tanpa HPP, laba, margin, atau harga
+     * beli (item transaksi tidak dimuat sama sekali).
+     * - Penjualan/DP/sisa/daftar: transaksi non-batal bertanggal hari ini.
+     * - Penerimaan per metode/bank: pembayaran tercatat hari ini
+     *   (paid_at), sama seperti laporan keuangan; termasuk pelunasan
+     *   transaksi sebelumnya yang dibayar hari ini.
+     */
+    public function today() {
+        $date = Carbon::today();
+        $today = $date->toDateString();
+        $base = Transaction::where('status','!=','batal')->whereDate('transaction_date',$today);
+        $summary = [
+            'count' => (clone $base)->count(),
+            'total_sales' => (float) (clone $base)->sum('total'),
+            'paid' => (float) (clone $base)->sum('paid_amount'),
+            'remaining' => (float) (clone $base)->sum('remaining'),
+            'dp_count' => (clone $base)->where('payment_status','sebagian')->count(),
+            'dp_amount' => (float) (clone $base)->where('payment_status','sebagian')->sum('paid_amount'),
+        ];
+        // Hanya kolom penjualan yang aman untuk kasir; tanpa item/HPP.
+        $transactions = (clone $base)
+            ->with('customer:id,name')
+            ->select('id','code','customer_id','transaction_date','pickup_date','status',
+                'payment_status','payment_method','total','paid_amount','remaining')
+            ->latest('id')->get()
+            ->map(fn ($t) => (object) [
+                'id' => $t->id, 'code' => $t->code,
+                'customer_name' => $t->customer?->name ?? '-',
+                'status' => $t->status, 'payment_status' => $t->payment_status,
+                'payment_method' => $t->payment_method,
+                'total' => (float) $t->total, 'paid_amount' => (float) $t->paid_amount,
+                'remaining' => (float) $t->remaining,
+                'pickup_date' => $t->pickup_date,
+            ]);
+        $byMethodBank = FinanceReport::receiptsByMethodBank($today, $today);
+        // Selalu tampilkan Tunai/QRIS/EDC Bank/Transfer walau masih Rp0;
+        // metode lama 'kartu' sudah digabung ke EDC oleh receiptsByMethodBank.
+        $byMethod = collect(Payment::METHODS)->map(fn ($label, $key) => (object) [
+            'method' => $key, 'label' => $label,
+            'frekuensi' => (int) $byMethodBank->where('method',$key)->sum('frekuensi'),
+            'total_nilai' => (float) $byMethodBank->where('method',$key)->sum('total_nilai'),
+        ]);
+        $lainnya = $byMethodBank->where('method','lainnya');
+        if ($lainnya->isNotEmpty()) {
+            $byMethod->push((object) ['method'=>'lainnya','label'=>'Lainnya / Tanpa Metode',
+                'frekuensi'=>(int) $lainnya->sum('frekuensi'),
+                'total_nilai'=>(float) $lainnya->sum('total_nilai')]);
+        }
+        $receiptsTotal = (float) $byMethod->sum('total_nilai');
+        return view('reports.today', compact('date','summary','transactions','byMethod','byMethodBank','receiptsTotal'));
+    }
     public function index(Request $request) {
         [$from, $to, $preset] = $this->range($request);
         $base = Transaction::where('status','!=','batal')->whereDate('transaction_date','>=',$from)->whereDate('transaction_date','<=',$to);
