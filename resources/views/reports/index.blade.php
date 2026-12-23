@@ -3,7 +3,7 @@
 <div class="page-header"><div class="row align-items-center"><div class="col"><div class="page-pretitle">Ringkasan penjualan</div><h2 class="page-title">Laporan</h2>
 <div class="text-secondary">Periode {{ tgl_id($from) }} — {{ tgl_id($to) }} (transaksi batal tidak dihitung sebagai penjualan).</div></div>
 <div class="col-auto"><a class="btn btn-success" href="{{ route('reports.export',['from'=>$from,'to'=>$to]) }}"><i class="ti ti-file-spreadsheet"></i> Export CSV</a></div></div></div>
-<div class="card mb-3"><div class="card-body"><form method="get" class="row g-2 align-items-end">
+<div class="card mb-4"><div class="card-body p-4"><form method="get" class="row g-3 align-items-end toolbar-form">
 <div class="col-md-3"><label class="form-label">Dari Tanggal</label><input type="date" name="from" value="{{ $from }}" class="form-control"></div>
 <div class="col-md-3"><label class="form-label">Sampai Tanggal</label><input type="date" name="to" value="{{ $to }}" class="form-control"></div>
 <div class="col-auto"><button class="btn btn-primary"><i class="ti ti-filter"></i> Tampilkan</button>

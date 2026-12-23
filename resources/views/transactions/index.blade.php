@@ -2,7 +2,7 @@
 @section('content')
 <div class="page-header"><div class="row align-items-center"><div class="col"><div class="page-pretitle">Pesanan kacamata</div><h2 class="page-title">Transaksi</h2></div>
 <div class="col-auto"><a href="{{ route('transactions.create') }}" class="btn btn-primary"><i class="ti ti-plus"></i> Transaksi Baru</a></div></div></div>
-<div class="card"><div class="card-header"><form method="get" class="row g-2 w-100">
+<div class="card"><div class="card-header"><form method="get" class="row g-3 w-100 toolbar-form">
 <div class="col-md-4"><div class="input-icon"><span class="input-icon-addon"><i class="ti ti-search"></i></span><input class="form-control" name="q" value="{{ $q }}" placeholder="Kode, pelanggan, no HP…"></div></div>
 <div class="col-md-3"><select name="status" class="form-select"><option value="">Semua Status Pengerjaan</option>
 @foreach(\App\Models\Transaction::STATUSES as $k=>$v)<option value="{{ $k }}" @selected($status===$k)>{{ $v }}</option>@endforeach</select></div>

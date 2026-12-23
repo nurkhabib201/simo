@@ -44,3 +44,41 @@ background:radial-gradient(900px 500px at 15% 0%,rgba(94,106,210,.18),transparen
 .pagination .page-link{border-radius:9px!important;margin:0 2px;border-color:var(--simo-border)}
 @media(max-width:991.98px){.stat-value{font-size:1.3rem}.page-header .page-title{font-size:1.35rem}}
 @media print{.no-print{display:none!important}body{background:#fff}}
+
+/* === Samakan dengan simulator: accordion, burger, full width, spacing longgar === */
+.simo-container{max-width:none;width:100%;padding-left:1.25rem;padding-right:1.25rem}
+@media(min-width:992px){.simo-container{padding-left:2rem;padding-right:2rem}}
+.page-body{margin-top:0}
+.page-wrapper .page-header{margin:1.75rem 0 1.75rem}
+.page-header .row{row-gap:1rem}
+.card-header{padding:1rem 1.25rem}
+.toolbar-form .col-auto{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}
+.burger-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;flex:0 0 auto;border:1px solid var(--simo-border);border-radius:10px;background:#fff;color:var(--simo-text);font-size:20px;cursor:pointer;transition:all .15s ease}
+.burger-btn:hover{background:rgba(94,106,210,.08);color:var(--simo-indigo-dark)}
+/* Sidebar: kendalikan sendiri, lepas dari navbar-expand-lg Tabler */
+.simo-sidebar{position:fixed;top:0;left:0;bottom:0;width:260px;z-index:1040;overflow-y:auto;overflow-x:hidden;transition:transform .25s ease;padding:0}
+.simo-sidebar .sidebar-inner{display:flex;flex-direction:column;min-height:100%;padding:.75rem 0 0}
+.simo-sidebar .navbar-brand{padding:.5rem 1.25rem 1rem;margin:0}
+.page-wrapper{margin-left:260px;min-width:0;transition:margin-left .25s ease}
+body.sidebar-collapsed .simo-sidebar{transform:translateX(-100%)}
+body.sidebar-collapsed .page-wrapper{margin-left:0}
+.sidebar-scrim{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:1035}
+.sidebar-scrim[hidden]{display:none}
+/* Accordion grup */
+.sidebar-nav{padding:0 .25rem}
+.nav-group{margin-bottom:.25rem}
+.nav-group-toggle{display:flex;align-items:center;gap:.5rem;width:calc(100% - 20px);margin:2px 10px;padding:.55rem .75rem;border:0;border-radius:10px;background:transparent;color:#3f4450;font-weight:600;text-align:left;cursor:pointer;transition:all .15s ease}
+.nav-group-toggle:hover{background:rgba(94,106,210,.08);color:var(--simo-indigo-dark)}
+.nav-group-label{flex:1}
+.nav-group-chevron{transition:transform .2s ease;color:var(--simo-muted)}
+.nav-group.open .nav-group-chevron{transform:rotate(180deg)}
+.nav-group-items{display:none;padding:.15rem 0 .4rem}
+.nav-group.open .nav-group-items{display:block}
+.nav-group-items .nav-link{margin-left:22px;font-size:.925rem}
+@media(max-width:991.98px){
+  .simo-sidebar{width:min(280px,85vw);transform:translateX(-100%);box-shadow:0 24px 60px rgba(16,24,42,.25)}
+  body.sidebar-open .simo-sidebar{transform:translateX(0)}
+  .page-wrapper{margin-left:0}
+  .page-wrapper .page-header{margin:1.25rem 0 1.5rem}
+}
+@media print{.simo-sidebar,.sidebar-scrim,.burger-btn{display:none!important}.page-wrapper{margin-left:0}}

@@ -2,7 +2,7 @@
 @section('content')
 <div class="page-header"><div class="row align-items-center"><div class="col"><div class="page-pretitle">Frame, lensa, softlens, aksesori</div><h2 class="page-title">Produk & Stok</h2></div>
 <div class="col-auto"><a href="{{ route('products.create') }}" class="btn btn-primary"><i class="ti ti-plus"></i> Tambah Produk</a></div></div></div>
-<div class="card"><div class="card-header"><form method="get" class="row g-2 w-100"><div class="col-md-5"><div class="input-icon"><span class="input-icon-addon"><i class="ti ti-search"></i></span>
+<div class="card"><div class="card-header"><form method="get" class="row g-3 w-100 toolbar-form"><div class="col-md-5"><div class="input-icon"><span class="input-icon-addon"><i class="ti ti-search"></i></span>
 <input class="form-control" name="q" value="{{ $q }}" placeholder="Cari nama, SKU, merek…"></div></div>
 <div class="col-md-3"><select name="category" class="form-select"><option value="">Semua Kategori</option>
 @foreach(\App\Models\Product::CATEGORIES as $k=>$v)<option value="{{ $k }}" @selected($category===$k)>{{ $v }}</option>@endforeach</select></div>
