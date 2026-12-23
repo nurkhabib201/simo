@@ -82,9 +82,9 @@ input,select,textarea{font-family:inherit;font-size:14px;color:var(--text)}
   background:rgba(246,247,249,.82);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
   border-bottom:1px solid var(--border)}
 .topbar .search{flex:1;max-width:560px;position:relative}
-.topbar .search input{width:100%;padding:10px 14px 10px 38px;border:1px solid var(--border);border-radius:12px;background:#fff;outline:none}
+.topbar .search input{width:100%;padding:10px 38px 10px 14px;border:1px solid var(--border);border-radius:12px;background:#fff;outline:none}
 .topbar .search input:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(94,106,210,.18)}
-.topbar .search span{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.topbar .search span{position:absolute;right:13px;pointer-events:none;top:50%;transform:translateY(-50%);color:var(--muted)}
 .user-chip{margin-left:auto;display:flex;align-items:center;gap:10px}
 .avatar{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--indigo),var(--violet));
   color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
@@ -155,9 +155,9 @@ tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:rgba(94,10
 /* Combobox ketik-cari (searchable select) */
 .combo{position:relative}
 .combo-control{position:relative}
-.combo-ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;font-size:14px}
-.combo-input{padding-left:36px;padding-right:38px}
-.combo-clear{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:999px;background:rgba(15,23,42,.07);color:#3f4450;font-size:17px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.combo-ico{position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;font-size:14px;z-index:2}
+.combo-input{padding-left:12px;padding-right:66px}
+.combo-clear{position:absolute;right:34px;z-index:2;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:999px;background:rgba(15,23,42,.07);color:#3f4450;font-size:17px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .combo-clear:hover{background:rgba(214,57,57,.14);color:#c92a2a}
 .combo-clear.hidden{display:none}
 .combo-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:1200;max-height:320px;overflow-y:auto;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 18px 44px rgba(16,24,40,.18);padding:6px}
@@ -378,7 +378,7 @@ img{max-width:100%}
   .stat .val{font-size:18px;overflow-wrap:anywhere}
   .stat .lbl{font-size:12px;gap:6px}
   .user-chip .avatar{display:none} /* beri ruang search + tombol Keluar */
-  .topbar .search input{padding:10px 10px 10px 34px}
+  .topbar .search input{padding:8px 34px 8px 10px}
   .grid{gap:14px}
   .chart{height:180px;gap:6px}
   .pay-sec{padding:14px}
@@ -392,7 +392,7 @@ img{max-width:100%}
   .topbar{padding:8px 10px;gap:8px}
   .hamburger,.bell-btn{width:36px;height:36px;border-radius:9px;font-size:16px}
   .avatar{width:32px;height:32px;border-radius:9px}
-  .topbar .search input{height:38px;padding:8px 10px 8px 34px}
+  .topbar .search input{height:34px;padding:6px 32px 6px 10px}
   .head-row{gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:flex-start}
   .head-row>div:last-child{width:auto;flex:0 0 auto}
   .head-row .btn{width:auto;min-height:36px;padding:7px 11px;font-size:13px;white-space:nowrap}
@@ -467,6 +467,74 @@ img{max-width:100%}
   .sched-row{gap:8px;padding:8px 0}
 }
 @media(max-width:420px){.page-sub{max-width:calc(100vw - 24px)}.toast{width:auto;white-space:normal}}
+
+/* ---------- HP LEBIH ringkas lagi + icon cari di kanan ---------- */
+@media(max-width:768px){
+  body{font-size:13px;line-height:1.4}
+  .page-sub{display:none!important} /* keterangan halaman disembunyikan di HP */
+  .pay-hint{display:none!important}
+  .card-b>p.muted.small,.modal>p.muted.small,.login-card .sub,.footer{display:none!important}
+  .content{padding:8px 9px 12px}
+  .topbar{padding:6px 8px;gap:6px}
+  .hamburger,.bell-btn{width:32px;height:32px;border-radius:8px;font-size:15px}
+  .avatar{width:28px;height:28px}
+  .user-chip{gap:6px}.user-chip .who small{display:none}
+  .head-row{gap:6px;margin-bottom:8px}
+  .page-pretitle{font-size:10px}
+  .page-title{font-size:17px;margin:0}
+  .btn{min-height:33px;padding:5px 9px;font-size:12.5px;border-radius:8px}
+  .btn-sm{min-height:29px;padding:4px 8px;font-size:12px}
+  .btn-block{padding:8px!important;font-size:14px!important;min-height:40px}
+  .head-row .btn{min-height:32px;padding:5px 9px;font-size:12.5px}
+  .demo-account{padding:7px 10px!important;font-size:13px;min-height:36px}
+  .card{border-radius:12px}
+  .card-h{padding:8px 10px;font-size:13px;gap:6px}
+  .card-b{padding:10px}
+  .grid{gap:8px}.stats{gap:8px}
+  .stat{padding:8px 10px}.stat .lbl{font-size:11px}.stat .val{font-size:15px;margin-top:2px}
+  .stat .ico{width:24px;height:24px;font-size:12px;flex:0 0 24px;border-radius:7px}
+  .toolbar{gap:6px;margin-bottom:8px}
+  .field{margin-bottom:8px}.field label{font-size:12.5px;margin-bottom:3px}
+  .inp{height:38px;padding:6px 10px;font-size:16px;border-radius:8px}
+  textarea.inp{height:auto}
+  .combo-input{padding-right:62px}
+  .combo-opt{padding:7px 9px}.combo-opt-sub{font-size:11.5px}
+  .form-grid{gap:8px}
+  table{font-size:12px}th{padding:5px 8px;font-size:10px}td{padding:6px 8px}
+  .badge{font-size:10.5px;padding:1px 7px}
+  .alert{padding:7px 9px;font-size:12.5px;margin-bottom:8px}
+  .list-item{padding:7px 10px}
+  .empty{padding:16px 10px}
+  .chart{height:110px}
+  .tabs{gap:5px;margin:8px 0}.tabs .tab-btn{padding:5px 9px;font-size:12.5px;min-height:30px}
+  .preset-row{gap:5px;margin-bottom:8px}
+  .preset-row .btn{min-height:30px;padding:5px 8px;font-size:12.5px}
+  .preset-row .inp{height:33px}
+  .pay-total-box{padding:8px 10px;margin:8px 0}
+  .pay-total-box .pay-total-lbl{font-size:11px}
+  .pay-total-box .pay-total-val{font-size:22px}
+  .pay-tabs{gap:5px;margin:8px 0}
+  .pay-tab{min-height:44px;padding:6px 3px;font-size:12.5px}
+  .pay-tab .pay-tab-ico{font-size:15px}
+  .pay-sec{padding:9px;margin-bottom:8px}
+  .pay-quick{gap:5px}.pay-quick .btn{min-height:33px;padding:5px 8px;font-size:12.5px}
+  .pay-change-box{padding:8px;margin-top:8px}
+  .pay-change-box .pay-change-val{font-size:20px}
+  .pay-summary{padding:7px 9px;font-size:12.5px;line-height:1.45;margin-bottom:8px}
+  .sum-row{padding:4px 0;font-size:13px}.sum-row.total{padding-top:7px;font-size:14px}
+  .modal-bg{padding:6px}.modal{padding:11px;border-radius:12px}.modal h3{font-size:15.5px}
+  .kv{gap:4px 8px;font-size:12.5px;margin:8px 0;grid-template-columns:92px minmax(0,1fr)}
+  .nav button{padding:7px 9px;font-size:13.5px}
+  .nav .acc-item{padding:6px 9px 6px 14px;font-size:13px}
+  .sidebar .brand{padding:2px 14px 10px;font-size:17px}
+  .login-wrap{padding:8px}.login-card{padding:16px 13px;border-radius:16px}
+  .login-card h1{font-size:21px}
+  .small{font-size:11.5px}
+  .tl-item{padding:8px 0 8px 18px}
+  .sched-row{gap:6px;padding:6px 0}
+  .receipt{padding:12px 10px 14px}
+  .toast{padding:8px 12px;font-size:12.5px;border-radius:10px;bottom:14px}
+}
 </style>
 </head>
 <body>
@@ -1845,7 +1913,7 @@ function renderNewTx(){
         </div></div>
         <div class="card" style="margin-top:16px"><div class="card-h">📋 Resep Kacamata
           <button type="button" class="btn btn-sm" onclick="useLastPrescription()">↩ Pakai Resep Terakhir</button></div><div class="card-b">
-          <div class="small muted" id="lastRxInfo" style="margin-bottom:12px">Pilih pelanggan, lalu klik <b>Pakai Resep Terakhir</b> untuk mengisi resep dari rekam medis / transaksi terakhir pelanggan. Kasir boleh memakai resep ini saat transaksi, tetapi tidak bisa mengedit rekam medis.</div>
+          <div class="small muted" id="lastRxInfo" style="margin-bottom:12px">Pilih pelanggan untuk resep terakhir.</div>
           <div class="tbl-wrap"><table class="rx-table"><thead><tr><th></th><th>SPH</th><th>CYL</th><th>AXIS</th><th>ADD</th></tr></thead>
           <tbody>${rxRow("od","OD (Kanan)")}${rxRow("os","OS (Kiri)")}</tbody></table></div>
           <div class="form-grid" style="margin-top:14px">
