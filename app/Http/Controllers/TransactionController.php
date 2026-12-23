@@ -128,7 +128,7 @@ class TransactionController extends Controller {
         return view('transactions.show', compact('transaction','settings'));
     }
     public function print(Transaction $transaction) {
-        $transaction->load(['customer','items','payments.user']);
+        $transaction->load(['customer','items','payments.user','user']);
         $settings = Setting::allValues();
         return view('transactions.print', compact('transaction','settings'));
     }

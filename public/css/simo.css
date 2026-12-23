@@ -92,9 +92,21 @@ body.sidebar-collapsed .page-wrapper{margin-left:0}
 .bell-badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#d63939;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;border:2px solid #fff}
 .bell-menu{width:min(380px,92vw);max-height:70vh;overflow-y:auto}
 .bell-item{display:flex;align-items:center;gap:.75rem;white-space:normal}
-.receipt-preview{margin:0 auto;background:#fff;border:1px dashed rgba(15,23,42,.25);border-radius:8px;padding:18px 14px;font-size:13px;box-shadow:0 8px 24px rgba(16,24,40,.08)}
+.receipt-preview{margin:0 auto;background:#fff;color:#111;border:1px solid rgba(15,23,42,.18);border-radius:4px;padding:16px 14px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.5;box-shadow:0 8px 24px rgba(16,24,40,.08);max-width:100%}
 .receipt-preview .rp-center{text-align:center}
-.receipt-preview .rp-logo{max-height:64px;max-width:160px;object-fit:contain}
+.receipt-preview .rp-name{text-align:center;font-weight:800;font-size:17px;text-transform:uppercase}
+.receipt-preview .rp-sub{text-align:center;font-size:11px;color:#333;overflow-wrap:anywhere}
+.receipt-preview .rp-logo{display:block;margin:0 auto 6px;max-height:72px;max-width:62%;object-fit:contain}
+.receipt-preview .rp-sep{border-top:1.5px dashed rgba(15,23,42,.55);margin:8px 0}
+.receipt-preview .rp-sep-eq{border-top:3px double rgba(15,23,42,.75);margin:8px 0}
+.receipt-preview .rp-row{display:flex;justify-content:space-between;gap:12px}
+.receipt-preview .rp-row span:last-child{text-align:right;white-space:nowrap}
+.receipt-preview .rp-total{font-size:15px;font-weight:800}
+.receipt-preview .rp-stamp{text-align:center;font-weight:800;font-size:15px;letter-spacing:.06em;border:2px solid currentColor;border-radius:6px;padding:3px 8px;margin:4px 0;color:#067647}
+.receipt-preview .rp-rx{width:100%;border-collapse:collapse;font-size:11.5px}
+.receipt-preview .rp-rx th,.receipt-preview .rp-rx td{text-align:right;padding:1px 2px}
+.receipt-preview .rp-rx th:first-child,.receipt-preview .rp-rx td:first-child{text-align:left}
+.receipt-preview .rp-footer{text-align:center;font-size:11.5px;overflow-wrap:anywhere}
 .receipt-preview table{width:100%}
 .receipt-preview td{padding:2px 0;vertical-align:top}
 .item-refunded{opacity:.65}

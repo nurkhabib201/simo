@@ -78,10 +78,13 @@
   }
 
   /* ---------- ESC/POS ---------- */
+  var DEFAULT_FOOTER = "Barang yang sudah dibeli tidak bisa dikembalikan, kecuali ada perjanjian/garansi. Terima kasih.";
   function cols(width) { return String(width) === "58" ? 32 : 48; }
+  function paperPx(width) { return String(width) === "58" ? 384 : 576; }
   function clean(t) {
     return String(t == null ? "" : t)
       .replace(/[–—]/g, "-").replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
+      .replace(/[×]/g, "x").replace(/[·•]/g, "-")
       .replace(/[^\x20-\x7E]/g, ""); // thermal ASCII aman
   }
   function wrap(text, width) {
@@ -109,11 +112,13 @@
       return " ".repeat(Math.max(0, Math.floor((width - l.length) / 2))) + l;
     });
   }
+  function pad(t, n) { t = clean(t); return t.length >= n ? t.slice(0, n) : t + " ".repeat(n - t.length); }
+  function padL(t, n) { t = clean(t); return t.length >= n ? t.slice(0, n) : " ".repeat(n - t.length) + t; }
   var enc = new TextEncoder();
   function bytes() {
     var parts = [];
     return {
-      raw: function (arr) { parts.push(new Uint8Array(arr)); return this; },
+      raw: function (arr) { parts.push(arr instanceof Uint8Array ? arr : new Uint8Array(arr)); return this; },
       text: function (t) { parts.push(enc.encode(clean(t))); return this; },
       line: function (t) { return this.text(t + "\n"); },
       lines: function (arr) { var self = this; arr.forEach(function (l) { self.line(l); }); return this; },
@@ -125,36 +130,111 @@
       }
     };
   }
-  /* data: {business,address,phone,header,code,date,customer,pickup,items:[{name,priceText,refunded}],
-     subtotalText,discountText,refundText,totalText,payments:[{label,amountText,refLabel,ref,cardText,cashText,changeText}],
-     paidText,remainingText,excessText,cancelled,rxText,footer} */
+
+  /* Logo -> raster monochrome ESC/POS (GS v 0).
+     Lebar maks ~75% lebar kertas (58mm=384px, 80mm=576px), tinggi maks 180px.
+     Gagal konversi (CORS/format) -> null, nota tetap tercetak tanpa logo. */
+  function rasterFromPixels(rgba, w, h) {
+    var bytesPerRow = Math.ceil(w / 8), data = new Uint8Array(bytesPerRow * h);
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var i = (y * w + x) * 4, a = rgba[i + 3];
+      var lum = 0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2];
+      if (a > 128 && lum < 170) data[y * bytesPerRow + (x >> 3)] |= (0x80 >> (x & 7));
+    }
+    var head = new Uint8Array([0x1d, 0x76, 0x30, 0x00,
+      bytesPerRow & 0xff, (bytesPerRow >> 8) & 0xff, h & 0xff, (h >> 8) & 0xff]);
+    var out = new Uint8Array(head.length + data.length);
+    out.set(head); out.set(data, head.length);
+    return out;
+  }
+  async function logoToRaster(url, paperWidth) {
+    if (!url || typeof Image === "undefined" || typeof document === "undefined") return null;
+    try {
+      var img = await new Promise(function (resolve, reject) {
+        var im = new Image();
+        if (!/^data:/.test(url)) im.crossOrigin = "anonymous";
+        im.onload = function () { resolve(im); };
+        im.onerror = reject;
+        im.src = url;
+      });
+      var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+      if (!iw || !ih) return null;
+      var maxW = Math.floor(paperPx(paperWidth) * 0.75), maxH = 180;
+      var scale = Math.min(maxW / iw, maxH / ih, 1);
+      var w = Math.max(8, Math.floor(iw * scale / 8) * 8);
+      var h = Math.max(1, Math.round(ih * (w / iw)));
+      var canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      var ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      var px = ctx.getImageData(0, 0, w, h).data;
+      return rasterFromPixels(px, w, h);
+    } catch (e) { return null; }
+  }
+
+  function rxLines(rx, w) {
+    if (!rx || (!rx.od && !rx.os)) return [];
+    var f = function (v) {
+      if (v === null || v === undefined || v === "") return "-";
+      var n = Number(v); return isNaN(n) ? String(v) : (n > 0 ? "+" : "") + n.toFixed(2);
+    };
+    var ax = function (v) { return (v === null || v === undefined || v === "") ? "-" : String(Math.round(Number(v))); };
+    var cw = w >= 48 ? 9 : 6; // lebar kolom resep
+    var line = function (label, e) {
+      e = e || {};
+      return pad(label, 4) + padL(f(e.sph), cw) + padL(f(e.cyl), cw) + padL(ax(e.axis), cw) + padL(f(e.add), cw);
+    };
+    var out = ["RESEP MATA",
+      pad("", 4) + padL("SPH", cw) + padL("CYL", cw) + padL("AXIS", cw) + padL("ADD", cw),
+      line("OD", rx.od), line("OS", rx.os)];
+    if (rx.pd) out.push("PD: " + rx.pd + " mm");
+    return out;
+  }
+
+  /* data: {business,address,phone,header,logoUrl,logoRaster,code,date,cashier,
+     customer,customerPhone,pickup,statusText,paymentStatusText,stamp,
+     items:[{name,qty,unitPriceText,subtotalText,priceText,refunded}],
+     subtotalText,discountText,refundText,totalText,
+     payments:[{label,amountText,refLabel,ref,cardText,cashText,changeText}],
+     paidText,remainingText,excessText,cancelled,rx,rxText,footer} */
   function buildReceipt(data, s) {
+    data = data || {};
     var w = cols(s.paperWidth), b = bytes();
+    var sepEq = "=".repeat(w), sepDash = "-".repeat(w);
     b.raw([0x1b, 0x40]); // init
     if (s.cashDrawer) b.raw([0x1b, 0x70, 0x00, 0x19, 0xfa]); // drawer kick pin 2
-    b.raw([0x1b, 0x61, 0x01, 0x1b, 0x45, 0x01, 0x1d, 0x21, 0x11]); // center,bold,double
+    b.raw([0x1b, 0x61, 0x01]); // center
+    if (data.logoRaster) { b.raw(data.logoRaster); b.line(""); }
+    b.raw([0x1b, 0x45, 0x01, 0x1d, 0x21, 0x11]); // bold + double size
     b.lines(center(data.business || "SIMO Optikal", Math.floor(w / 2)));
     b.raw([0x1d, 0x21, 0x00, 0x1b, 0x45, 0x00]);
     if (data.address) b.lines(center(data.address, w));
-    if (data.phone) b.lines(center(data.phone, w));
+    if (data.phone) b.lines(center("Telp/WA: " + data.phone, w));
     if (data.header) b.lines(center(data.header, w));
     b.raw([0x1b, 0x61, 0x00]);
-    b.line("-".repeat(w));
+    b.line(sepEq);
     b.lines(row("No. Nota", data.code || "-", w));
     b.lines(row("Tanggal", data.date || "-", w));
+    if (data.cashier) b.lines(row("Kasir", data.cashier, w));
     b.lines(row("Pelanggan", data.customer || "-", w));
-    if (data.pickup) b.lines(row("Ambil", data.pickup, w));
-    b.line("-".repeat(w));
+    if (data.customerPhone) b.lines(row("No. HP", data.customerPhone, w));
+    if (data.pickup) b.lines(row("Tanggal Ambil", data.pickup, w));
+    if (data.statusText) b.lines(row("Status", data.statusText, w));
+    b.line(sepDash);
     (data.items || []).forEach(function (i) {
-      b.lines(row(i.name + (i.refunded ? " [REFUND]" : ""), i.priceText || "", w));
+      b.lines(wrap(i.name + (i.refunded ? " [REFUND]" : ""), w));
+      var qty = i.qty || 1;
+      var left = "  " + qty + " x " + (i.unitPriceText || i.priceText || "");
+      b.lines(row(left, i.subtotalText || i.priceText || "", w));
     });
-    b.line("-".repeat(w));
+    b.line(sepDash);
     if (data.subtotalText) b.lines(row("Subtotal", data.subtotalText, w));
     if (data.discountText) b.lines(row("Diskon", "-" + data.discountText, w));
     if (data.refundText) b.lines(row("Refund item", "-" + data.refundText, w));
-    b.raw([0x1b, 0x45, 0x01]);
+    b.raw([0x1b, 0x45, 0x01, 0x1d, 0x21, 0x01]); // bold + double height
     b.lines(row("TOTAL", data.totalText || "", w));
-    b.raw([0x1b, 0x45, 0x00]);
+    b.raw([0x1d, 0x21, 0x00, 0x1b, 0x45, 0x00]);
     (data.payments || []).forEach(function (p) {
       b.lines(row("Bayar " + p.label, p.amountText || "", w));
       if (p.ref) b.lines(row("  " + (p.refLabel || "No. Ref"), p.ref, w));
@@ -162,24 +242,44 @@
       if (p.cashText) { b.lines(row("  Uang diterima", p.cashText, w)); b.lines(row("  Kembalian", p.changeText || "Rp0", w)); }
     });
     if (data.paidText) b.lines(row("Total Dibayar", data.paidText, w));
-    if (data.remainingText) { b.raw([0x1b, 0x45, 0x01]); b.lines(row("Sisa tagihan", data.remainingText, w)); b.raw([0x1b, 0x45, 0x00]); }
-    if (data.excessText) b.lines(row("Kelebihan/refund", data.excessText, w));
-    if (data.cancelled) { b.raw([0x1b, 0x61, 0x01, 0x1b, 0x45, 0x01]); b.line("*** NOTA BATAL / REFUND ***"); b.raw([0x1b, 0x45, 0x00, 0x1b, 0x61, 0x00]); }
-    b.line("-".repeat(w));
-    if (data.rxText) b.lines(wrap("Resep: " + data.rxText, w));
-    if (data.footer) { b.raw([0x1b, 0x61, 0x01]); b.lines(center(data.footer, w)); b.raw([0x1b, 0x61, 0x00]); }
-    b.raw([0x1b, 0x61, 0x01]); b.line("Terima kasih"); b.raw([0x1b, 0x61, 0x00]);
+    if (data.remainingText) { b.raw([0x1b, 0x45, 0x01]); b.lines(row("Sisa Tagihan", data.remainingText, w)); b.raw([0x1b, 0x45, 0x00]); }
+    if (data.excessText) b.lines(row("Kelebihan/Refund", data.excessText, w));
+    var stamp = data.stamp || (data.cancelled ? "*** NOTA BATAL / REFUND ***"
+      : data.remainingText ? "** DP - BELUM LUNAS **" : "*** LUNAS ***");
+    b.line(sepDash);
+    b.raw([0x1b, 0x61, 0x01, 0x1b, 0x45, 0x01, 0x1d, 0x21, 0x01]);
+    b.lines(center(stamp, w));
+    b.raw([0x1d, 0x21, 0x00, 0x1b, 0x45, 0x00, 0x1b, 0x61, 0x00]);
+    var rx = rxLines(data.rx, w);
+    if (rx.length) { b.line(sepDash); b.lines(rx); }
+    else if (data.rxText) { b.line(sepDash); b.lines(wrap("Resep: " + data.rxText, w)); }
+    b.line(sepEq);
+    b.raw([0x1b, 0x61, 0x01]);
+    b.lines(center(data.footer || DEFAULT_FOOTER, w));
+    b.raw([0x1b, 0x61, 0x00]);
     b.raw([0x1b, 0x64, 0x03]); // feed 3
     if (s.autoCut) b.raw([0x1d, 0x56, 0x42, 0x00]); // partial cut
     return b.build();
   }
-  function buildTest(s, business) {
-    return buildReceipt({
-      business: business || "SIMO Optikal", code: "TES-CETAK", date: new Date().toLocaleString("id-ID"),
-      customer: "Tes Printer Bluetooth", items: [{ name: "Tes cetak SIMO", priceText: "Rp0" }],
-      totalText: "Rp0", paidText: "Rp0", footer: "Printer Bluetooth siap dipakai."
-    }, s);
+  async function buildReceiptAsync(data, settings) {
+    var s = getSettings(settings);
+    var d = Object.assign({}, data);
+    if (!d.logoRaster && d.logoUrl) d.logoRaster = await logoToRaster(d.logoUrl, s.paperWidth);
+    return buildReceipt(d, s);
   }
+  function buildTestData(business) {
+    return {
+      business: business || "SIMO Optikal", code: "TES-CETAK",
+      date: new Date().toLocaleString("id-ID"),
+      customer: "Tes Printer Bluetooth",
+      items: [{ name: "Tes cetak SIMO", qty: 1, unitPriceText: "Rp0", subtotalText: "Rp0" }],
+      totalText: "Rp0", paidText: "Rp0"
+    };
+  }
+  function buildTest(s, business, logoUrl) {
+    return buildReceipt(Object.assign(buildTestData(business), { logoUrl: logoUrl || "" }), s);
+  }
+
   async function send(data) {
     if (!connected()) throw new Error("Printer belum terhubung. Klik Hubungkan Printer dulu.");
     var CHUNK = 100; // aman untuk MTU BLE kecil
@@ -194,13 +294,14 @@
   async function printReceipt(data, settings) {
     var s = getSettings(settings);
     if (!s.enabled) throw new Error("Printer Bluetooth belum diaktifkan di Pengaturan.");
-    var payload = buildReceipt(data, s);
+    var payload = await buildReceiptAsync(data, s);
     for (var i = 0; i < s.copies; i++) await send(payload);
     return { copies: s.copies, bytes: payload.length };
   }
-  async function testPrint(settings, business) {
+  async function testPrint(settings, business, logoUrl) {
     var s = getSettings(settings);
-    var payload = buildTest(s, business);
+    var payload = await buildReceiptAsync(
+      Object.assign(buildTestData(business), { logoUrl: logoUrl || "" }), s);
     await send(payload);
     return { bytes: payload.length };
   }
@@ -208,7 +309,8 @@
   window.SimoPrinter = {
     supported: supported, connected: connected, status: status, onStatus: onStatus,
     connect: connect, disconnect: disconnect, getSettings: getSettings, saveLocal: saveLocal,
-    buildReceipt: buildReceipt, buildTest: buildTest,
+    buildReceipt: buildReceipt, buildReceiptAsync: buildReceiptAsync, buildTest: buildTest,
+    logoToRaster: logoToRaster, rasterFromPixels: rasterFromPixels, DEFAULT_FOOTER: DEFAULT_FOOTER,
     printReceipt: printReceipt, testPrint: testPrint
   };
 })();

@@ -66,7 +66,7 @@
   document.getElementById('btnTestPrinter').addEventListener('click',async function(){
     try{
       if(!SimoPrinter.connected()) await SimoPrinter.connect();
-      await SimoPrinter.testPrint(serverDefaults,@json($settings['business_name'] ?: 'SIMO Optikal'));
+      await SimoPrinter.testPrint(serverDefaults,@json($settings['business_name'] ?: 'SIMO Optikal'),@json(receipt_logo_url($settings) ?? ''));
       show('Tes cetak terkirim ke printer.',true);
       fetch(@json(route('settings.printer.test-log')),{method:'POST',
         headers:{'Content-Type':'application/json','X-CSRF-TOKEN':@json(csrf_token())},

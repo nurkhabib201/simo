@@ -242,15 +242,30 @@ tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:rgba(94,10
 .logo-thumb{max-height:56px;max-width:160px;border:1px solid var(--border);border-radius:10px;padding:4px;background:#fff}
 input[readonly],input:disabled{background:#f2f4f7;color:var(--muted)}
 /* ---------- Struk / nota ---------- */
-.receipt{background:#fff;border:1px solid var(--border);border-radius:6px;box-shadow:var(--shadow);
-  margin:0 auto;padding:18px 16px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  font-size:12.5px;line-height:1.55;max-width:100%}
-.receipt-name{text-align:center;font-weight:800;font-size:17px;letter-spacing:-.01em}
+.receipt{background:#fff;color:#111;border:1px solid var(--border);border-radius:4px;box-shadow:var(--shadow);
+  margin:0 auto;padding:16px 14px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:12px;line-height:1.5;max-width:100%}
+.receipt-name{text-align:center;font-weight:800;font-size:18px;letter-spacing:.01em;text-transform:uppercase}
 .receipt-center{text-align:center}
-.receipt-logo{max-height:70px;max-width:170px;object-fit:contain}
-.receipt-sep{border-top:1px dashed rgba(15,23,42,.35);margin:9px 0}
-.receipt-row{display:flex;justify-content:space-between;gap:14px}
-.receipt-row span:last-child{text-align:right;white-space:nowrap}
+.receipt-sub{text-align:center;font-size:11px;color:#333;overflow-wrap:anywhere}
+.receipt-logo{display:block;margin:0 auto 6px;max-height:76px;max-width:62%;object-fit:contain}
+.receipt-sep{border-top:1.5px dashed rgba(15,23,42,.55);margin:8px 0}
+.receipt-sep-eq{border-top:3px double rgba(15,23,42,.75);margin:8px 0}
+.receipt-row{display:flex;justify-content:space-between;gap:12px}
+.receipt-row span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.receipt-item-name{overflow-wrap:anywhere}
+.receipt-total{font-size:15px;font-weight:800}
+.receipt-stamp{text-align:center;font-weight:800;font-size:15px;letter-spacing:.06em;margin:4px 0;
+  border:2px solid currentColor;border-radius:6px;padding:3px 8px}
+.receipt-stamp.lunas{color:#067647}.receipt-stamp.dp{color:#b54708}.receipt-stamp.batal{color:#c92a2a}
+.receipt-rx{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+.receipt-rx th,.receipt-rx td{text-align:right;padding:1px 2px}
+.receipt-rx th:first-child,.receipt-rx td:first-child{text-align:left;font-weight:800}
+.receipt-rx thead th{border-bottom:1px dashed rgba(15,23,42,.4);color:#444}
+.receipt-footer{text-align:center;font-size:11.5px;margin-top:2px;overflow-wrap:anywhere}
+.receipt[data-width="58"]{font-size:11px;padding:14px 10px 16px}
+.receipt[data-width="58"] .receipt-row{gap:8px}
+.receipt[data-width="58"] .receipt-name{font-size:16px}
 @media(max-width:860px){.bell-panel{position:fixed;right:12px;top:64px}.chart{gap:6px}.bar-val{font-size:10px}.bar-lbl{font-size:10.5px}}
 /* ---------- Panel pembayaran kasir ---------- */
 .pay-total-box{background:linear-gradient(150deg,rgba(94,106,210,.13),rgba(139,92,246,.10));
@@ -646,8 +661,8 @@ function defaultPrinter(){
     cashDrawer:false,printerName:"",printerId:""};
 }
 function defaultReceipt(){
-  return {logo:"",header:"Terima kasih sudah mempercayakan kacamata Anda kepada kami",
-    footer:"Garansi servis frame 6 bulan. Barang yang sudah dibeli dapat ditukar maks. 7 hari dengan nota ini.",
+  return {logo:"",header:"Terima kasih sudah berkunjung",
+    footer:"Barang yang sudah dibeli tidak bisa dikembalikan, kecuali ada perjanjian/garansi. Terima kasih.",
     showLogo:true,showAddress:true,showPhone:true,width:"80"};
 }
 const DAYS=["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"];
@@ -872,6 +887,9 @@ function normalizeState(raw){
     txCount:Number(e.txCount)||0,omzet:Number(e.omzet)||0}));
   s.profile=Object.assign(defaultProfile(),s.profile||{});
   s.receipt=Object.assign(defaultReceipt(),s.receipt||{});
+  /* Footer lama (default sebelumnya) -> footer garansi baru; footer custom admin dipertahankan */
+  if(!s.receipt.footer||s.receipt.footer==="Garansi servis frame 6 bulan. Barang yang sudah dibeli dapat ditukar maks. 7 hari dengan nota ini.")
+    s.receipt.footer=defaultReceipt().footer;
   s.printer=Object.assign(defaultPrinter(),s.printer||{});
   if(!Array.isArray(s.logs)) s.logs=[];
   if(s.lastBackup===undefined) s.lastBackup=null;
@@ -2572,26 +2590,46 @@ function saveProfile(){
 /* ================= Struk / Nota ================= */
 function receiptHTML(t,receipt,profile){
   const r=receipt||state.receipt, p=profile||state.profile;
-  const widthPx=r.width==="58"?220:302;
+  const widthPx=r.width==="58"?232:320;
   const c=custById(t.customerId);
-  const line=(l,v,bold,struck)=>`<div class="receipt-row ${bold?'bold':''}">
+  const kasir=userById(t.createdBy)?.name||"-";
+  const logo=r.showLogo?(r.logo||"simo-logo.svg"):"";
+  const remain=txRemain(t), excess=txExcess(t);
+  const stamp=t.status==="batal"||t.refundedAll?`<div class="receipt-stamp batal">NOTA BATAL / REFUND</div>`
+    :remain>0?`<div class="receipt-stamp dp">${(t.paid||0)>0?"DP — BELUM LUNAS":"BELUM BAYAR"}</div>`
+    :`<div class="receipt-stamp lunas">★ LUNAS ★</div>`;
+  const line=(l,v,cls="",struck=false)=>`<div class="receipt-row ${cls}">
     <span class="${struck?'struck':''}">${l}</span><span class="${struck?'struck':''}">${v}</span></div>`;
+  const f=v=>(Number(v||0)>0?"+":"")+Number(v||0).toFixed(2);
+  const rx=t.rx&&t.rx.od&&t.rx.os?`<div class="receipt-sep"></div>
+    <div class="bold">RESEP MATA</div>
+    <table class="receipt-rx"><thead><tr><th></th><th>SPH</th><th>CYL</th><th>AXIS</th><th>ADD</th></tr></thead>
+    <tbody>
+    <tr><td>OD</td><td>${f(t.rx.od.sph)}</td><td>${f(t.rx.od.cyl)}</td><td>${t.rx.od.axis||0}</td><td>${f(t.rx.od.add)}</td></tr>
+    <tr><td>OS</td><td>${f(t.rx.os.sph)}</td><td>${f(t.rx.os.cyl)}</td><td>${t.rx.os.axis||0}</td><td>${f(t.rx.os.add)}</td></tr>
+    </tbody></table>
+    ${t.rx.pd?`<div>PD: <b>${esc(t.rx.pd)} mm</b></div>`:""}`:"";
   return `<div class="receipt" style="width:${widthPx}px" data-width="${esc(r.width)}">
-    ${r.showLogo&&r.logo?`<div style="text-align:center"><img class="receipt-logo" src="${r.logo}" alt="Logo usaha"></div>`:""}
+    ${logo?`<img class="receipt-logo" src="${esc(logo)}" alt="Logo ${esc(p.name||"SIMO")}">`:""}
     <div class="receipt-name">${esc(p.name||"Optik")}</div>
-    ${r.showAddress&&p.address?`<div class="receipt-center">${esc(p.address)}</div>`:""}
-    ${r.showPhone&&(p.phone||p.whatsapp)?`<div class="receipt-center">${esc([p.phone,p.whatsapp].filter(Boolean).join(" · "))}</div>`:""}
-    ${r.header?`<div class="receipt-center" style="margin-top:6px">${esc(r.header)}</div>`:""}
-    <div class="receipt-sep"></div>
+    ${r.showAddress&&p.address?`<div class="receipt-sub">${esc(p.address)}</div>`:""}
+    ${r.showPhone&&(p.phone||p.whatsapp)?`<div class="receipt-sub">Telp/WA: ${esc([p.phone,p.whatsapp].filter(Boolean).join(" / "))}</div>`:""}
+    ${r.header?`<div class="receipt-sub" style="margin-top:4px">${esc(r.header)}</div>`:""}
+    <div class="receipt-sep-eq"></div>
     ${line("No. Nota",esc(t.code))}${line("Tanggal",fmtDate(t.date))}
-    ${line("Pelanggan",esc(c?.name||"-"))}${line("Ambil",fmtDate(t.pickup))}
+    ${line("Kasir",esc(kasir))}
+    ${line("Pelanggan",esc(c?.name||"-"))}
+    ${c?.phone?line("No. HP",esc(c.phone)):""}
+    ${line("Tanggal Ambil",fmtDate(t.pickup))}
+    ${line("Status",esc(STATUS[t.status]||t.status))}
     <div class="receipt-sep"></div>
-    ${t.items.map(i=>line(esc(i.name)+(i.refunded?" [REFUND]":""),rp(i.price),false,i.refunded)).join("")}
+    ${t.items.map(i=>`<div class="receipt-item-name ${i.refunded?'struck':''}">${esc(i.name)}${i.refunded?" [REFUND]":""}</div>`+
+      line("&nbsp;&nbsp;1 x "+rp(i.price),rp(i.price),"",i.refunded)).join("")}
     <div class="receipt-sep"></div>
     ${line("Subtotal",rp(txSubtotal(t)))}
     ${(t.discount||0)>0?line("Diskon","−"+rp(t.discount)):""}
     ${txRefundTotal(t)>0?line("Refund item","−"+rp(txRefundTotal(t))):""}
-    ${line("TOTAL",rp(txTotal(t)),true)}
+    ${line("TOTAL",rp(txTotal(t)),"receipt-total")}
     ${(t.payments&&t.payments.length?t.payments:[]).map(e=>
       line("Bayar "+esc(paymentLabel(e)),rp(e.amount))+
       (e.ref?line("&nbsp;&nbsp;"+(e.method==="EDC Bank"?"Approval/Trace":"No. Ref"),esc(e.ref)):"")+
@@ -2599,14 +2637,14 @@ function receiptHTML(t,receipt,profile){
       (e.cashReceived!==null&&e.cashReceived!==undefined
         ?line("&nbsp;&nbsp;Uang diterima",rp(e.cashReceived))+line("&nbsp;&nbsp;Kembalian",rp(e.change||0)):"")
     ).join("")}
-    ${line("Total Dibayar",rp(t.paid),true)}
-    ${txRemain(t)>0?line("Sisa tagihan",rp(txRemain(t)),true):""}
-    ${txExcess(t)>0?line("Kelebihan / refund ke pelanggan",rp(txExcess(t)),true):""}
-    ${t.status==="batal"?`<div class="receipt-center bold" style="color:var(--red);margin-top:6px">*** NOTA BATAL / REFUND SEMUA ***</div>`:""}
+    ${line("Total Dibayar",rp(t.paid),"bold")}
+    ${remain>0?line("Sisa Tagihan",rp(remain),"bold"):""}
+    ${excess>0?line("Kelebihan / Refund",rp(excess),"bold"):""}
     <div class="receipt-sep"></div>
-    <div class="receipt-center">Resep: ${esc(rxText(t.rx))}</div>
-    ${r.footer?`<div class="receipt-center" style="margin-top:6px">${esc(r.footer)}</div>`:""}
-    <div class="receipt-center" style="margin-top:6px">Terima kasih 🙏</div>
+    ${stamp}
+    ${rx}
+    <div class="receipt-sep-eq"></div>
+    <div class="receipt-footer">${esc(r.footer||"Barang yang sudah dibeli tidak bisa dikembalikan, kecuali ada perjanjian/garansi. Terima kasih.")}</div>
   </div>`;
 }
 function printReceipt(id){
@@ -2614,12 +2652,23 @@ function printReceipt(id){
   const w=window.open("","_blank","width=420,height=640");
   if(!w) return toast("Popup diblokir browser — izinkan popup untuk cetak struk ⚠️");
   w.document.write(`<!doctype html><html><head><title>Struk ${esc(t.code)}</title><style>
-    body{font-family:ui-monospace,Menlo,monospace;font-size:12px;margin:12px}
-    .receipt{margin:0 auto}.receipt-name{text-align:center;font-weight:800;font-size:16px}
-    .receipt-center{text-align:center}.receipt-logo{max-height:64px;max-width:160px}
-    .receipt-sep{border-top:1px dashed #999;margin:8px 0}
+    body{font-family:ui-monospace,Menlo,monospace;font-size:12px;margin:8px;color:#111}
+    .receipt{margin:0 auto;padding:10px 8px;line-height:1.5}
+    .receipt-name{text-align:center;font-weight:800;font-size:17px;text-transform:uppercase}
+    .receipt-center{text-align:center}.receipt-sub{text-align:center;font-size:11px}
+    .receipt-logo{display:block;margin:0 auto 6px;max-height:72px;max-width:62%;object-fit:contain}
+    .receipt-sep{border-top:1.5px dashed #555;margin:8px 0}
+    .receipt-sep-eq{border-top:3px double #333;margin:8px 0}
     .receipt-row{display:flex;justify-content:space-between;gap:12px}
+    .receipt-total{font-size:15px;font-weight:800}
+    .receipt-stamp{text-align:center;font-weight:800;font-size:15px;border:2px solid currentColor;border-radius:6px;padding:3px 8px;margin:4px 0}
+    .receipt-stamp.lunas{color:#067647}.receipt-stamp.dp{color:#b54708}.receipt-stamp.batal{color:#c92a2a}
+    .receipt-rx{width:100%;border-collapse:collapse;font-size:11.5px}
+    .receipt-rx th,.receipt-rx td{text-align:right;padding:1px 2px}
+    .receipt-rx th:first-child,.receipt-rx td:first-child{text-align:left}
+    .receipt-footer{text-align:center;font-size:11.5px}
     .bold{font-weight:800}.struck{text-decoration:line-through}
+    @page{margin:3mm}
     </style></head><body>${receiptHTML(t)}<script>window.print()<\/script></body></html>`);
   w.document.close();
 }
@@ -2696,7 +2745,8 @@ async function testPrintPrinter(){
   if(!window.SimoPrinter) return toast("Modul printer belum termuat ⚠️");
   try{
     if(!SimoPrinter.connected()) await SimoPrinter.connect();
-    await SimoPrinter.testPrint(state.printer,state.profile.name);
+    await SimoPrinter.testPrint(state.printer,state.profile.name,
+      state.receipt.showLogo?(state.receipt.logo||"simo-logo.svg"):"");
     addLog("Pengaturan","Tes cetak printer Bluetooth berhasil.");
     save(); toast("Tes cetak terkirim ke printer 🖨️");
   }catch(e){ toast(e.message||"Tes cetak gagal ⚠️"); }
@@ -2705,9 +2755,12 @@ async function testPrintPrinter(){
 function receiptDataForPrinter(t){
   const c=custById(t.customerId), p=state.profile, r=state.receipt;
   return {business:p.name||"Optik",address:r.showAddress?p.address:"",
-    phone:r.showPhone?[p.phone,p.whatsapp].filter(Boolean).join(" · "):"",header:r.header||"",
-    code:t.code,date:fmtDate(t.date),customer:c?.name||"-",pickup:fmtDate(t.pickup),
-    items:t.items.map(i=>({name:i.name,priceText:rp(i.price),refunded:!!i.refunded})),
+    phone:r.showPhone?[p.phone,p.whatsapp].filter(Boolean).join(" / "):"",header:r.header||"",
+    logoUrl:r.showLogo?(r.logo||"simo-logo.svg"):"",
+    code:t.code,date:fmtDate(t.date),cashier:userById(t.createdBy)?.name||"-",
+    customer:c?.name||"-",customerPhone:c?.phone||"",pickup:fmtDate(t.pickup),
+    statusText:STATUS[t.status]||t.status,
+    items:t.items.map(i=>({name:i.name,qty:1,unitPriceText:rp(i.price),subtotalText:rp(i.price),refunded:!!i.refunded})),
     subtotalText:rp(txSubtotal(t)),discountText:(t.discount||0)>0?rp(t.discount):"",
     refundText:txRefundTotal(t)>0?rp(txRefundTotal(t)):"",totalText:rp(txTotal(t)),
     payments:(t.payments||[]).map(e=>({label:paymentLabel(e),amountText:rp(e.amount),
@@ -2717,7 +2770,7 @@ function receiptDataForPrinter(t){
       changeText:rp(e.change||0)})),
     paidText:rp(t.paid),remainingText:txRemain(t)>0?rp(txRemain(t)):"",
     excessText:txExcess(t)>0?rp(txExcess(t)):"",cancelled:t.status==="batal",
-    rxText:rxText(t.rx),footer:r.footer||""};
+    rx:t.rx||null,rxText:rxText(t.rx),footer:r.footer||"Barang yang sudah dibeli tidak bisa dikembalikan, kecuali ada perjanjian/garansi. Terima kasih."};
 }
 async function printReceiptBluetooth(id){
   const t=state.transactions.find(x=>x.id===id); if(!t) return;
@@ -2759,11 +2812,11 @@ function renderReceiptSettings(){
               <input type="file" id="logoFile" accept="image/*" class="hidden"></label>
             <button class="btn btn-sm btn-danger" onclick="removeLogo()">Hapus Logo</button>
           </div>
-          <div class="small muted" style="margin-top:6px">Gambar kecil (PNG/JPG) disimpan di browser ini. Maks ±1 MB.</div></div>
+          <div class="small muted" style="margin-top:6px">Gambar kecil (PNG/JPG) disimpan di browser ini. Maks ±1 MB. Kosong = logo SIMO.</div></div>
         <div class="field"><label>Teks Header</label>
           <textarea class="inp" id="rcHeader" rows="2" placeholder="Teks di bawah nama usaha…">${esc(r.header||"")}</textarea></div>
         <div class="field"><label>Teks Footer</label>
-          <textarea class="inp" id="rcFooter" rows="3" placeholder="Garansi, syarat tukar, dll.">${esc(r.footer||"")}</textarea></div>
+          <textarea class="inp" id="rcFooter" rows="3" placeholder="Barang yang sudah dibeli tidak bisa dikembalikan, kecuali ada perjanjian/garansi. Terima kasih.">${esc(r.footer||"")}</textarea></div>
         <div class="form-grid" style="grid-template-columns:1fr 1fr">
           <div class="field"><label>Lebar Kertas</label><select class="inp" id="rcWidth">
             <option value="58" ${r.width==="58"?"selected":""}>58 mm (kecil)</option>

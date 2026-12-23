@@ -39,9 +39,10 @@ if (!function_exists('simo_setting')) {
 }
 if (!function_exists('receipt_logo_url')) {
     function receipt_logo_url(array $settings): ?string {
+        if (($settings['receipt_show_logo'] ?? '1') !== '1') return null;
         $logo = $settings['receipt_logo'] ?? '';
-        if (!$logo || ($settings['receipt_show_logo'] ?? '1') !== '1') return null;
-        return asset('storage/'.$logo);
+        // Logo usaha upload bila ada; bila belum, logo/icon SIMO.
+        return $logo ? asset('storage/'.$logo) : asset('images/simo-logo.svg');
     }
 }
 

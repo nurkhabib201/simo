@@ -60,7 +60,7 @@ class DatabaseSeeder extends Seeder {
             'business_phone'=>'021-5550123','business_whatsapp'=>'081234567890',
             'business_email'=>'halo@simo-optikal.test','business_hours'=>'Senin–Sabtu 09.00–20.00',
             'receipt_header'=>'Terima kasih sudah berkunjung',
-            'receipt_footer'=>'Terima kasih sudah mempercayakan kebutuhan kacamata Anda kepada kami. Mohon bawa nota ini saat pengambilan.',
+            'receipt_footer'=>'Barang yang sudah dibeli tidak bisa dikembalikan, kecuali ada perjanjian/garansi. Terima kasih.',
             'receipt_show_logo'=>'1','receipt_show_address'=>'1','receipt_show_phone'=>'1','receipt_paper_width'=>'80',
         ] as $key=>$value) {
             Setting::firstOrCreate(['key'=>$key], ['value'=>$value]);

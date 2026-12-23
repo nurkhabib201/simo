@@ -1,59 +1,93 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml"><title>Nota {{ $transaction->code }} — {{ $settings['business_name'] ?: 'SIMO' }}</title>
-@php $paper = ($settings['receipt_paper_width'] ?? '80') == '58' ? '58mm' : '80mm'; @endphp
-<style>body{font-family:Inter,Arial,sans-serif;color:#17181c;margin:24px auto;max-width:{{ $paper == '58mm' ? '300px' : '760px' }};padding:0 16px}
-.head{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid #5e6ad2;padding-bottom:16px;margin-bottom:20px;flex-wrap:wrap}
-.logo{font-size:28px;font-weight:800;letter-spacing:-.03em}.logo-img{max-height:72px;max-width:200px;object-fit:contain}
-.sub{color:#6b7280}.right{text-align:right}
-table{width:100%;border-collapse:collapse;margin:16px 0}th,td{padding:9px 10px;border-bottom:1px solid #e5e7eb;text-align:left}
-th{background:#f6f7f9;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#6b7280}.num{text-align:right;font-variant-numeric:tabular-nums}
-.total{font-size:20px;font-weight:800}.badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#eef0ff;color:#4f5ac0;font-weight:700;font-size:12px}
-.badge-refund{background:#fdecec;color:#c92a2a}.refunded{opacity:.65}.refunded .item-name{text-decoration:line-through}
-.foot{margin-top:28px;color:#6b7280;font-size:13px;border-top:1px dashed #d1d5db;padding-top:14px;text-align:center}
-button{background:#5e6ad2;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer}
-@page{size:{{ $paper }} auto;margin:4mm}
-@media print{button{display:none}body{margin:0;max-width:none}}</style></head><body>
-<div class="head"><div>
-@if(receipt_logo_url($settings))<img class="logo-img" src="{{ receipt_logo_url($settings) }}" alt="Logo {{ $settings['business_name'] }}"><br>@endif
-<div class="logo">{{ $settings['business_name'] ?: 'SIMO Optikal' }}</div>
-@if(($settings['receipt_show_address'] ?? '1')=='1' && $settings['business_address'])<div class="sub">{{ $settings['business_address'] }}</div>@endif
-@if(($settings['receipt_show_phone'] ?? '1')=='1' && ($settings['business_phone'] || $settings['business_whatsapp']))
-<div class="sub">{{ $settings['business_phone'] }}{{ $settings['business_whatsapp'] ? ' · WA '.$settings['business_whatsapp'] : '' }}</div>@endif
-@if($settings['business_hours'])<div class="sub">{{ $settings['business_hours'] }}</div>@endif
-@if($settings['receipt_header'])<div class="sub">{{ $settings['receipt_header'] }}</div>@endif
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+<title>Nota {{ $transaction->code }} — {{ $settings['business_name'] ?: 'SIMO' }}</title>
+@php
+  $is58 = ($settings['receipt_paper_width'] ?? '80') == '58';
+  $paper = $is58 ? '58mm' : '80mm';
+  $footer = $settings['receipt_footer'] ?: 'Barang yang sudah dibeli tidak bisa dikembalikan, kecuali ada perjanjian/garansi. Terima kasih.';
+  $fmtRx = fn ($v) => $v === null || $v === '' ? '-' : (($v > 0 ? '+' : '') . number_format((float) $v, 2, '.', ''));
+@endphp
+<style>
+*{box-sizing:border-box}
+body{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#111;background:#f3f4f6;
+  margin:0;padding:18px 10px;font-size:{{ $is58 ? '11.5px' : '12.5px' }};line-height:1.5}
+.receipt{background:#fff;max-width:{{ $is58 ? '232px' : '340px' }};margin:0 auto;padding:16px 14px 18px;
+  border:1px solid #e5e7eb;border-radius:4px;box-shadow:0 10px 30px rgba(16,24,40,.12)}
+.logo{display:block;margin:0 auto 6px;max-height:76px;max-width:62%;object-fit:contain}
+.name{text-align:center;font-weight:800;font-size:18px;text-transform:uppercase;letter-spacing:.01em}
+.sub{text-align:center;font-size:11px;color:#333;overflow-wrap:anywhere}
+.sep{border-top:1.5px dashed rgba(15,23,42,.55);margin:8px 0}
+.sep-eq{border-top:3px double rgba(15,23,42,.75);margin:8px 0}
+.row{display:flex;justify-content:space-between;gap:12px}
+.row span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.item-name{overflow-wrap:anywhere}
+.refunded{opacity:.65;text-decoration:line-through}
+.total{font-size:15px;font-weight:800}
+.bold{font-weight:800}
+.stamp{text-align:center;font-weight:800;font-size:15px;letter-spacing:.06em;border:2px solid currentColor;
+  border-radius:6px;padding:3px 8px;margin:4px 0}
+.stamp.lunas{color:#067647}.stamp.dp{color:#b54708}.stamp.batal{color:#c92a2a}
+table.rx{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+table.rx th,table.rx td{text-align:right;padding:1px 2px}
+table.rx th:first-child,table.rx td:first-child{text-align:left;font-weight:800}
+table.rx thead th{border-bottom:1px dashed rgba(15,23,42,.4);color:#444}
+.foot{text-align:center;font-size:11.5px;overflow-wrap:anywhere}
+.actions{max-width:{{ $is58 ? '232px' : '340px' }};margin:14px auto 0;text-align:center}
+button{background:#5e6ad2;color:#fff;border:0;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;font-size:13px}
+@page{size:{{ $paper }} auto;margin:3mm}
+@media print{body{background:#fff;padding:0}.receipt{box-shadow:none;border:0;max-width:none;width:100%;padding:2mm 1mm}.actions{display:none}}
+</style></head><body>
+<div class="receipt">
+  @if(receipt_logo_url($settings))<img class="logo" src="{{ receipt_logo_url($settings) }}" alt="Logo {{ $settings['business_name'] ?: 'SIMO' }}">@endif
+  <div class="name">{{ $settings['business_name'] ?: 'SIMO Optikal' }}</div>
+  @if(($settings['receipt_show_address'] ?? '1')=='1' && $settings['business_address'])<div class="sub">{{ $settings['business_address'] }}</div>@endif
+  @if(($settings['receipt_show_phone'] ?? '1')=='1' && ($settings['business_phone'] || $settings['business_whatsapp']))
+  <div class="sub">Telp/WA: {{ trim(($settings['business_phone'] ?? '').(($settings['business_phone'] && $settings['business_whatsapp']) ? ' / ' : '').($settings['business_whatsapp'] ?? '')) }}</div>@endif
+  @if($settings['receipt_header'])<div class="sub" style="margin-top:4px">{{ $settings['receipt_header'] }}</div>@endif
+  <div class="sep-eq"></div>
+  <div class="row"><span>No. Nota</span><span>{{ $transaction->code }}</span></div>
+  <div class="row"><span>Tanggal</span><span>{{ tgl_id($transaction->transaction_date, true) }}</span></div>
+  <div class="row"><span>Kasir</span><span>{{ $transaction->user?->name ?? '-' }}</span></div>
+  <div class="row"><span>Pelanggan</span><span>{{ $transaction->customer?->name ?? '-' }}</span></div>
+  @if($transaction->customer?->phone)<div class="row"><span>No. HP</span><span>{{ $transaction->customer->phone }}</span></div>@endif
+  <div class="row"><span>Tanggal Ambil</span><span>{{ tgl_id($transaction->pickup_date, true) }}</span></div>
+  <div class="row"><span>Status</span><span>{{ status_label($transaction->status) }}</span></div>
+  <div class="sep"></div>
+  @foreach($transaction->items as $item)
+    <div class="item-name {{ $item->is_refunded ? 'refunded' : '' }}">{{ $item->product_name }}{{ $item->is_refunded ? ' [REFUND]' : '' }}</div>
+    <div class="row {{ $item->is_refunded ? 'refunded' : '' }}"><span>&nbsp;&nbsp;{{ $item->qty }} x {{ rupiah($item->price) }}</span><span>{{ rupiah($item->subtotal) }}</span></div>
+    @if($item->is_refunded)<div class="sub" style="text-align:left">Refund {{ rupiah($item->refund_amount) }} · {{ tgl_id($item->refunded_at) }}{{ $item->refund_reason ? ' · '.$item->refund_reason : '' }}</div>@endif
+  @endforeach
+  <div class="sep"></div>
+  <div class="row"><span>Subtotal</span><span>{{ rupiah($transaction->subtotal) }}</span></div>
+  @if($transaction->discount > 0)<div class="row"><span>Diskon</span><span>-{{ rupiah($transaction->discount) }}</span></div>@endif
+  <div class="row total"><span>TOTAL</span><span>{{ rupiah($transaction->total) }}</span></div>
+  @foreach($transaction->payments as $pay)
+    <div class="row"><span>Bayar {{ $pay->summary_label }}</span><span>{{ rupiah($pay->amount) }}</span></div>
+    @foreach($pay->detail_lines as $line)<div class="row"><span>&nbsp;&nbsp;{{ $line }}</span><span></span></div>@endforeach
+  @endforeach
+  <div class="row bold"><span>Total Dibayar</span><span>{{ rupiah($transaction->paid_amount) }}</span></div>
+  @if($transaction->remaining > 0)<div class="row bold"><span>Sisa Tagihan</span><span>{{ rupiah($transaction->remaining) }}</span></div>@endif
+  @if($transaction->overpaid > 0)<div class="row bold"><span>Kelebihan / Refund</span><span>{{ rupiah($transaction->overpaid) }}</span></div>@endif
+  <div class="sep"></div>
+  @if($transaction->status === 'batal' || $transaction->refunded_at)
+    <div class="stamp batal">NOTA BATAL / REFUND</div>
+    @if($transaction->refund_reason)<div class="sub">Alasan: {{ $transaction->refund_reason }}</div>@endif
+  @elseif($transaction->remaining > 0)
+    <div class="stamp dp">{{ $transaction->paid_amount > 0 ? 'DP — BELUM LUNAS' : 'BELUM BAYAR' }}</div>
+  @else
+    <div class="stamp lunas">★ LUNAS ★</div>
+  @endif
+  <div class="sep"></div>
+  <div class="bold">RESEP MATA</div>
+  <table class="rx"><thead><tr><th></th><th>SPH</th><th>CYL</th><th>AXIS</th><th>ADD</th></tr></thead><tbody>
+    <tr><td>OD</td><td>{{ $fmtRx($transaction->od_sph) }}</td><td>{{ $fmtRx($transaction->od_cyl) }}</td><td>{{ $transaction->od_axis ?? '-' }}</td><td>{{ $fmtRx($transaction->od_add) }}</td></tr>
+    <tr><td>OS</td><td>{{ $fmtRx($transaction->os_sph) }}</td><td>{{ $fmtRx($transaction->os_cyl) }}</td><td>{{ $transaction->os_axis ?? '-' }}</td><td>{{ $fmtRx($transaction->os_add) }}</td></tr>
+  </tbody></table>
+  @if($transaction->pd)<div>PD: <strong>{{ rtrim(rtrim(number_format((float) $transaction->pd, 2, '.', ''), '0'), '.') }} mm</strong></div>@endif
+  @if($transaction->notes)<div>Catatan: {{ $transaction->notes }}</div>@endif
+  <div class="sep-eq"></div>
+  <div class="foot">{{ $footer }}</div>
 </div>
-<div class="right"><div><strong>NOTA / INVOICE</strong></div><div>{{ $transaction->code }}</div><div class="sub">{{ tgl_id($transaction->transaction_date,true) }}</div></div></div>
-<p><strong>Pelanggan:</strong> {{ $transaction->customer?->name }}<br>
-<span class="sub">{{ $transaction->customer?->phone }} {{ $transaction->customer?->address ? '· '.$transaction->customer->address : '' }}</span><br>
-<strong>Tanggal ambil:</strong> {{ tgl_id($transaction->pickup_date,true) }} &nbsp; <span class="badge">{{ status_label($transaction->status) }}</span>
-<span class="badge">{{ status_label($transaction->payment_status) }}</span>
-@if($transaction->refunded_at)<span class="badge badge-refund">REFUND / BATAL SEMUA NOTA</span>@endif</p>
-@if($transaction->refunded_at)<p class="sub">Nota di-refund/batal pada {{ tgl_id($transaction->refunded_at,true) }}. Alasan: {{ $transaction->refund_reason }}</p>@endif
-<table><thead><tr><th>Item</th><th>Kategori</th><th class="num">Harga</th><th class="num">Qty</th><th class="num">Subtotal</th></tr></thead><tbody>
-@foreach($transaction->items as $item)<tr class="{{ $item->is_refunded ? 'refunded' : '' }}">
-<td><span class="item-name">{{ $item->product_name }}</span>
-@if($item->is_refunded)<br><span class="badge badge-refund">REFUND {{ rupiah($item->refund_amount) }}</span>
-<span class="sub">{{ tgl_id($item->refunded_at) }} · {{ $item->refund_reason }}</span>@endif</td>
-<td>{{ status_label($item->category) }}</td>
-<td class="num">{{ rupiah($item->price) }}</td><td class="num">{{ $item->qty }}</td><td class="num">{{ rupiah($item->subtotal) }}</td></tr>@endforeach</tbody></table>
-<table><tbody>
-<tr><td>Subtotal (item aktif)</td><td class="num">{{ rupiah($transaction->subtotal) }}</td></tr>
-<tr><td>Diskon</td><td class="num">- {{ rupiah($transaction->discount) }}</td></tr>
-<tr><td class="total">Total</td><td class="num total">{{ rupiah($transaction->total) }}</td></tr>
-<tr><td>Dibayar</td><td class="num">{{ rupiah($transaction->paid_amount) }}</td></tr>
-<tr><td><strong>Sisa tagihan</strong></td><td class="num"><strong>{{ rupiah($transaction->remaining) }}</strong></td></tr>
-@if($transaction->overpaid > 0)<tr><td><strong>Kelebihan bayar (dikembalikan)</strong></td><td class="num"><strong>{{ rupiah($transaction->overpaid) }}</strong></td></tr>@endif
-</tbody></table>
-@if($transaction->payments->isNotEmpty())
-<h3>Pembayaran</h3><table><thead><tr><th>Tanggal</th><th>Metode</th><th>Detail</th><th class="num">Nominal</th></tr></thead><tbody>
-@foreach($transaction->payments as $pay)<tr><td>{{ tgl_id($pay->paid_at) }}</td>
-<td><strong>{{ $pay->summary_label }}</strong></td>
-<td>@forelse($pay->detail_lines as $line)<div>{{ $line }}</div>@empty<span class="sub">-</span>@endforelse</td>
-<td class="num">{{ rupiah($pay->amount) }}</td></tr>@endforeach</tbody></table>
-@endif
-<h3>Resep</h3><table><thead><tr><th></th><th>SPH</th><th>CYL</th><th>AXIS</th><th>ADD</th></tr></thead><tbody>
-<tr><td><strong>OD (Kanan)</strong></td><td>{{ $transaction->od_sph ?? '-' }}</td><td>{{ $transaction->od_cyl ?? '-' }}</td><td>{{ $transaction->od_axis ?? '-' }}</td><td>{{ $transaction->od_add ?? '-' }}</td></tr>
-<tr><td><strong>OS (Kiri)</strong></td><td>{{ $transaction->os_sph ?? '-' }}</td><td>{{ $transaction->os_cyl ?? '-' }}</td><td>{{ $transaction->os_axis ?? '-' }}</td><td>{{ $transaction->os_add ?? '-' }}</td></tr>
-</tbody></table><p>PD: <strong>{{ $transaction->pd ? $transaction->pd.' mm' : '-' }}</strong>@if($transaction->notes) · Catatan: {{ $transaction->notes }}@endif</p>
-<button onclick="window.print()">🖨️ Cetak Nota</button>
-<div class="foot">{{ $settings['receipt_footer'] ?: 'Terima kasih sudah mempercayakan kebutuhan kacamata Anda kepada kami. Mohon bawa nota ini saat pengambilan.' }}</div>
+<div class="actions"><button onclick="window.print()">🖨️ Cetak Nota</button></div>
 </body></html>

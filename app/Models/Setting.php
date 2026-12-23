@@ -19,7 +19,7 @@ class Setting extends Model {
         // Struk / nota
         'receipt_logo' => '',
         'receipt_header' => 'Terima kasih sudah berkunjung',
-        'receipt_footer' => 'Terima kasih sudah mempercayakan kebutuhan kacamata Anda kepada kami. Mohon bawa nota ini saat pengambilan.',
+        'receipt_footer' => 'Barang yang sudah dibeli tidak bisa dikembalikan, kecuali ada perjanjian/garansi. Terima kasih.',
         'receipt_show_logo' => '1',
         'receipt_show_address' => '1',
         'receipt_show_phone' => '1',

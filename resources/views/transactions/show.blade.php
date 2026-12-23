@@ -131,9 +131,14 @@ Stok produk akan kembali +{{ $item->qty }} dan total nota dihitung ulang.</p>
       'address'=>($settings['receipt_show_address']??'1')=='1' ? $settings['business_address'] : '',
       'phone'=>($settings['receipt_show_phone']??'1')=='1' ? trim(($settings['business_phone']??'').' '.($settings['business_whatsapp']??'')) : '',
       'header'=>$settings['receipt_header']??'','code'=>$transaction->code,
+      'logoUrl'=>receipt_logo_url($settings) ?? '',
       'date'=>tgl_id($transaction->transaction_date,true),
-      'customer'=>$transaction->customer?->name,'pickup'=>tgl_id($transaction->pickup_date,true),
-      'items'=>$transaction->items->map(fn($i)=>['name'=>$i->product_name,'priceText'=>rupiah($i->subtotal),'refunded'=>(bool)$i->is_refunded])->all(),
+      'cashier'=>$transaction->user?->name ?? '-',
+      'customer'=>$transaction->customer?->name,'customerPhone'=>$transaction->customer?->phone ?? '',
+      'pickup'=>tgl_id($transaction->pickup_date,true),
+      'statusText'=>status_label($transaction->status),
+      'items'=>$transaction->items->map(fn($i)=>['name'=>$i->product_name,'qty'=>$i->qty,
+        'unitPriceText'=>rupiah($i->price),'subtotalText'=>rupiah($i->subtotal),'refunded'=>(bool)$i->is_refunded])->all(),
       'subtotalText'=>rupiah($transaction->subtotal),
       'discountText'=>$transaction->discount>0?rupiah($transaction->discount):'',
       'totalText'=>rupiah($transaction->total),
@@ -148,10 +153,10 @@ Stok produk akan kembali +{{ $item->qty }} dan total nota dihitung ulang.</p>
       'remainingText'=>$transaction->remaining>0?rupiah($transaction->remaining):'',
       'excessText'=>$transaction->overpaid>0?rupiah($transaction->overpaid):'',
       'cancelled'=>$transaction->status==='batal',
-      'rxText'=>'OD SPH '.($transaction->od_sph??'-').' CYL '.($transaction->od_cyl??'-').' AXIS '.($transaction->od_axis??'-')
-        .' | OS SPH '.($transaction->os_sph??'-').' CYL '.($transaction->os_cyl??'-').' AXIS '.($transaction->os_axis??'-')
-        .' | PD '.($transaction->pd??'-'),
-      'footer'=>$settings['receipt_footer']??''];
+      'rx'=>['od'=>['sph'=>$transaction->od_sph,'cyl'=>$transaction->od_cyl,'axis'=>$transaction->od_axis,'add'=>$transaction->od_add],
+             'os'=>['sph'=>$transaction->os_sph,'cyl'=>$transaction->os_cyl,'axis'=>$transaction->os_axis,'add'=>$transaction->os_add],
+             'pd'=>$transaction->pd],
+      'footer'=>$settings['receipt_footer'] ?: 'Barang yang sudah dibeli tidak bisa dikembalikan, kecuali ada perjanjian/garansi. Terima kasih.'];
   @endphp
   var data=@json($printerData);
   async function printBluetooth(){
