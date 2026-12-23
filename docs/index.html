@@ -41,20 +41,39 @@ input,select,textarea{font-family:inherit;font-size:14px;color:var(--text)}
 .app{display:flex;min-height:100vh}
 .sidebar{width:248px;flex:0 0 248px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;
   background:rgba(250,250,252,.85);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
-  border-right:1px solid var(--border);padding:18px 0;z-index:40}
+  border-right:1px solid var(--border);padding:18px 0;z-index:60;overflow-y:auto;overflow-x:hidden;
+  transition:margin-left .28s ease,transform .28s ease}
+.app.sidebar-collapsed .sidebar{margin-left:-248px}
+.scrim{position:fixed;inset:0;background:rgba(15,23,42,.42);backdrop-filter:blur(3px);z-index:55;
+  opacity:0;pointer-events:none;transition:opacity .25s ease}
+.scrim.show{opacity:1;pointer-events:auto}
 .sidebar .brand{display:flex;align-items:center;gap:10px;padding:2px 20px 18px;font-weight:800;font-size:21px;letter-spacing:-.03em}
 .nav{display:flex;flex-direction:column;gap:2px;padding:0 10px}
 .nav button{display:flex;align-items:center;gap:10px;border:0;background:transparent;text-align:left;
   padding:10px 12px;border-radius:10px;color:#3f4450;font-weight:500;font-size:14.5px;transition:all .15s}
 .nav button:hover{background:rgba(94,106,210,.08);color:var(--indigo-dark)}
 .nav button.active{background:rgba(94,106,210,.12);color:var(--indigo-dark);font-weight:600}
-.nav .ico{width:20px;text-align:center;font-size:16px}
+.nav .ico{width:20px;text-align:center;font-size:16px;flex:0 0 20px}
+/* Accordion single-open */
+.acc-group{display:flex;flex-direction:column}
+.nav .acc-head{width:100%}
+.nav .acc-head .acc-label{flex:1}
+.nav .acc-head.has-active{color:var(--indigo-dark);font-weight:600}
+.acc-chevron{flex:0 0 auto;font-size:12px;color:var(--muted);transition:transform .25s ease}
+.acc-group.open .acc-chevron{transform:rotate(180deg)}
+.acc-panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+.acc-group.open .acc-panel{grid-template-rows:1fr}
+.acc-panel-inner{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:2px}
+.nav .acc-item{margin-left:14px;padding:8px 12px 8px 16px;font-size:14px;position:relative}
+.nav .acc-item::before{content:"";position:absolute;left:2px;top:50%;width:5px;height:5px;border-radius:50%;
+  background:currentColor;opacity:.35;transform:translateY(-50%)}
+.nav .acc-item.active::before{opacity:1}
 .side-foot{margin-top:auto;padding:14px}
 .side-card{background:linear-gradient(160deg,rgba(94,106,210,.12),rgba(139,92,246,.10));border:1px solid var(--border);
   border-radius:var(--radius);padding:14px;font-size:12.5px;color:#3f4450}
 .side-card b{display:block;font-size:13px;color:var(--text);margin-bottom:4px}
-.main{flex:1;min-width:0;display:flex;flex-direction:column}
-.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:12px 26px;
+.main{flex:1;min-width:0;width:100%;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:12px 28px;width:100%;
   background:rgba(246,247,249,.82);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
   border-bottom:1px solid var(--border)}
 .topbar .search{flex:1;max-width:460px;position:relative}
@@ -66,8 +85,11 @@ input,select,textarea{font-family:inherit;font-size:14px;color:var(--text)}
   color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
 .user-chip .who{line-height:1.15}.user-chip .who b{font-size:13.5px;display:block}
 .user-chip .who small{color:var(--muted);font-size:12px}
-.hamburger{display:none;border:1px solid var(--border);background:#fff;border-radius:10px;padding:8px 12px;font-size:16px}
-.content{padding:26px;max-width:1280px;width:100%;margin:0 auto}
+.hamburger{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:42px;height:42px;
+  border:1px solid var(--border);background:#fff;border-radius:11px;font-size:18px;line-height:1;color:var(--text);
+  transition:all .15s}
+.hamburger:hover{border-color:rgba(94,106,210,.45);color:var(--indigo-dark);background:rgba(94,106,210,.06)}
+.content{flex:1;width:100%;max-width:none;margin:0;padding:28px}
 .page-pretitle{color:var(--muted);font-size:13px;margin:0}
 .page-title{font-size:27px;font-weight:800;letter-spacing:-.03em;margin:2px 0 4px}
 .page-sub{color:var(--muted);margin:0 0 20px}
@@ -87,7 +109,7 @@ input,select,textarea{font-family:inherit;font-size:14px;color:var(--text)}
 .card-h{padding:16px 20px;border-bottom:1px solid var(--border);font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .card-b{padding:18px 20px}
 .grid{display:grid;gap:16px}
-.stats{grid-template-columns:repeat(4,1fr)}
+.stats{grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}
 .stat{padding:18px 20px}
 .stat .lbl{color:var(--muted);font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
 .stat .val{font-size:25px;font-weight:800;letter-spacing:-.03em;margin-top:6px}
@@ -150,10 +172,10 @@ tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:rgba(94,10
 .footer{text-align:center;color:var(--muted);font-size:12.5px;padding:8px 20px 30px}
 @media(max-width:1020px){.stats{grid-template-columns:repeat(2,1fr)}.cols-2,.cols-eq{grid-template-columns:1fr}}
 @media(max-width:860px){
-  .sidebar{position:fixed;left:0;top:0;transform:translateX(-105%);transition:transform .25s;box-shadow:0 0 60px rgba(0,0,0,.2)}
+  .sidebar{position:fixed;left:0;top:0;margin-left:0;transform:translateX(-105%);box-shadow:0 0 60px rgba(0,0,0,.2)}
+  .app.sidebar-collapsed .sidebar{margin-left:0}
   .sidebar.open{transform:translateX(0)}
-  .hamburger{display:block}
-  .content{padding:18px 14px}.topbar{padding:10px 14px}
+  .content{padding:18px 14px;width:100%}.topbar{padding:10px 14px}
   .form-grid{grid-template-columns:1fr}.form-grid .span2{grid-column:span 1}
   .user-chip .who{display:none}
   th,td{padding:10px 12px}
@@ -189,14 +211,41 @@ tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:rgba(94,10
 
 <!-- ================= APP ================= -->
 <div id="appView" class="app hidden">
+  <div class="scrim" id="scrim" onclick="closeDrawer()"></div>
   <aside class="sidebar" id="sidebar">
     <div class="brand"><span class="brand-mark sm">👓</span> SIMO</div>
-    <nav class="nav" id="mainNav">
+    <nav class="nav" id="mainNav" aria-label="Menu utama">
       <button data-view="dashboard"><span class="ico">▦</span> Dashboard</button>
-      <button data-view="transactions"><span class="ico">🧾</span> Transaksi</button>
-      <button data-view="customers"><span class="ico">👥</span> Pelanggan</button>
-      <button data-view="products"><span class="ico">👓</span> Produk &amp; Stok</button>
-      <button data-view="reports"><span class="ico">📊</span> Laporan</button>
+
+      <div class="acc-group" data-group="transactions">
+        <button type="button" class="acc-head" aria-expanded="false" onclick="toggleAccordion(this)">
+          <span class="ico">🧾</span><span class="acc-label">Transaksi</span><span class="acc-chevron">▾</span>
+        </button>
+        <div class="acc-panel"><div class="acc-panel-inner">
+          <button class="acc-item" data-view="transactions">Daftar Transaksi</button>
+          <button class="acc-item" data-view="newTx">Buat Transaksi Baru</button>
+        </div></div>
+      </div>
+
+      <div class="acc-group" data-group="master">
+        <button type="button" class="acc-head" aria-expanded="false" onclick="toggleAccordion(this)">
+          <span class="ico">🗂️</span><span class="acc-label">Master Data</span><span class="acc-chevron">▾</span>
+        </button>
+        <div class="acc-panel"><div class="acc-panel-inner">
+          <button class="acc-item" data-view="customers">Pelanggan</button>
+          <button class="acc-item" data-view="products">Produk &amp; Stok</button>
+        </div></div>
+      </div>
+
+      <div class="acc-group" data-group="reports">
+        <button type="button" class="acc-head" aria-expanded="false" onclick="toggleAccordion(this)">
+          <span class="ico">📊</span><span class="acc-label">Laporan</span><span class="acc-chevron">▾</span>
+        </button>
+        <div class="acc-panel"><div class="acc-panel-inner">
+          <button class="acc-item" data-view="reports">Ringkasan Laporan</button>
+          <button class="acc-item" type="button" onclick="go('reports');exportCSV()">Export CSV</button>
+        </div></div>
+      </div>
     </nav>
     <div class="side-foot">
       <div class="side-card">
@@ -210,7 +259,7 @@ tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:rgba(94,10
 
   <div class="main">
     <header class="topbar">
-      <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('open')" aria-label="Menu">☰</button>
+      <button class="hamburger" id="burgerBtn" onclick="toggleSidebar()" aria-label="Buka/tutup menu" aria-expanded="true" title="Menu">☰</button>
       <div class="search"><span>🔍</span>
         <input id="globalSearch" placeholder="Cari kode transaksi, pelanggan, no HP…" onkeydown="if(event.key==='Enter')globalSearchGo()">
       </div>
@@ -317,16 +366,57 @@ const statusBadge = t => `<span class="badge b-${t.status}">${STATUS[t.status]}<
 
 /* ================= Navigation ================= */
 let currentView="dashboard", txFilter={q:"",status:""}, custQ="", prodFilter={q:"",cat:""};
+const VIEW_GROUP={transactions:"transactions",newTx:"transactions",customers:"master",products:"master",reports:"reports"};
+function setAccordion(openGroup){
+  document.querySelectorAll(".acc-group").forEach(g=>{
+    const open=g.dataset.group===openGroup;
+    g.classList.toggle("open",open);
+    g.querySelector(".acc-head")?.setAttribute("aria-expanded",String(open));
+  });
+}
+function toggleAccordion(head){
+  const group=head.closest(".acc-group");
+  const wasOpen=group.classList.contains("open");
+  setAccordion(wasOpen?null:group.dataset.group); /* single-open */
+}
+function closeDrawer(){
+  $("#sidebar").classList.remove("open");
+  $("#scrim")?.classList.remove("show");
+  if(window.innerWidth<=860) $("#burgerBtn")?.setAttribute("aria-expanded","false");
+}
+function toggleSidebar(){
+  if(window.innerWidth<=860){
+    const open=$("#sidebar").classList.toggle("open");
+    $("#scrim")?.classList.toggle("show",open);
+    $("#burgerBtn")?.setAttribute("aria-expanded",String(open));
+  }else{
+    const collapsed=$("#appView").classList.toggle("sidebar-collapsed");
+    $("#burgerBtn")?.setAttribute("aria-expanded",String(!collapsed));
+  }
+}
+let wasMobile=window.innerWidth<=860;
+window.addEventListener("resize",()=>{
+  const isMobile=window.innerWidth<=860;
+  if(isMobile!==wasMobile){
+    wasMobile=isMobile;
+    closeDrawer();
+    $("#appView").classList.remove("sidebar-collapsed");
+    $("#burgerBtn")?.setAttribute("aria-expanded",String(!isMobile));
+  }
+});
 function go(view){
   currentView=view;
-  document.querySelectorAll("#mainNav button").forEach(b=>
-    b.classList.toggle("active", b.dataset.view===view || (view==="newTx"&&b.dataset.view==="transactions")));
-  $("#sidebar").classList.remove("open");
+  document.querySelectorAll("#mainNav [data-view]").forEach(b=>
+    b.classList.toggle("active", b.dataset.view===view));
+  document.querySelectorAll(".acc-group").forEach(g=>
+    g.querySelector(".acc-head")?.classList.toggle("has-active", g.dataset.group===VIEW_GROUP[view]));
+  setAccordion(VIEW_GROUP[view]||null);
+  closeDrawer();
   ({dashboard:renderDashboard,transactions:renderTransactions,newTx:renderNewTx,
     customers:renderCustomers,products:renderProducts,reports:renderReports}[view]||renderDashboard)();
   window.scrollTo({top:0});
 }
-document.querySelectorAll("#mainNav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.view)));
+document.querySelectorAll("#mainNav [data-view]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.view)));
 function globalSearchGo(){ txFilter={q:$("#globalSearch").value.trim(),status:""}; go("transactions"); }
 function head(pre,title,sub,extra=""){
   return `<div class="head-row"><div><p class="page-pretitle">${pre}</p>
