@@ -1,0 +1,32 @@
+@extends('layouts.app')@section('title','Laporan')
+@section('content')
+<div class="page-header"><div class="row align-items-center"><div class="col"><div class="page-pretitle">Ringkasan penjualan</div><h2 class="page-title">Laporan</h2>
+<div class="text-secondary">Periode {{ tgl_id($from) }} — {{ tgl_id($to) }} (transaksi batal tidak dihitung sebagai penjualan).</div></div>
+<div class="col-auto"><a class="btn btn-success" href="{{ route('reports.export',['from'=>$from,'to'=>$to]) }}"><i class="ti ti-file-spreadsheet"></i> Export CSV</a></div></div></div>
+<div class="card mb-3"><div class="card-body"><form method="get" class="row g-2 align-items-end">
+<div class="col-md-3"><label class="form-label">Dari Tanggal</label><input type="date" name="from" value="{{ $from }}" class="form-control"></div>
+<div class="col-md-3"><label class="form-label">Sampai Tanggal</label><input type="date" name="to" value="{{ $to }}" class="form-control"></div>
+<div class="col-auto"><button class="btn btn-primary"><i class="ti ti-filter"></i> Tampilkan</button>
+<a href="{{ route('reports.index') }}" class="btn btn-outline-secondary">Bulan Ini</a></div></form></div></div>
+@php $cards=[['Total Transaksi',number_format($summary['count'],0,',','.')],['Omzet Penjualan',rupiah($summary['revenue'])],
+['Sudah Dibayar',rupiah($summary['paid'])],['Sisa Tagihan',rupiah($summary['remaining'])],['Total Diskon',rupiah($summary['discount'])]]; @endphp
+<div class="row row-cards mb-3">@foreach($cards as [$l,$v])<div class="col-6 col-lg"><div class="card stat-card"><div class="stat-label">{{ $l }}</div><div class="stat-value" style="font-size:1.25rem">{{ $v }}</div></div></div>@endforeach</div>
+<div class="row row-cards">
+<div class="col-lg-6"><div class="card"><div class="card-header"><h3 class="card-title">Per Status Bayar</h3></div>
+<div class="table-responsive"><table class="table card-table"><thead><tr><th>Status</th><th>Transaksi</th><th class="text-end">Nilai</th></tr></thead><tbody>
+@forelse($byPayment as $r)<tr><td><span class="{{ status_badge($r->payment_status) }}">{{ status_label($r->payment_status) }}</span></td><td>{{ $r->total_trx }}</td><td class="money text-end">{{ rupiah($r->total_nilai) }}</td></tr>
+@empty<tr><td colspan="3"><div class="empty">Tidak ada data pada periode ini.</div></td></tr>@endforelse</tbody></table></div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header"><h3 class="card-title">Per Status Pengerjaan</h3></div>
+<div class="table-responsive"><table class="table card-table"><thead><tr><th>Status</th><th>Transaksi</th><th class="text-end">Nilai</th></tr></thead><tbody>
+@forelse($byStatus as $r)<tr><td><span class="{{ status_badge($r->status) }}">{{ status_label($r->status) }}</span></td><td>{{ $r->total_trx }}</td><td class="money text-end">{{ rupiah($r->total_nilai) }}</td></tr>
+@empty<tr><td colspan="3"><div class="empty">Tidak ada data pada periode ini.</div></td></tr>@endforelse</tbody></table></div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header"><h3 class="card-title">Produk Terlaris</h3></div>
+<div class="table-responsive"><table class="table card-table"><thead><tr><th>Produk</th><th>Kategori</th><th>Qty</th><th class="text-end">Nilai</th></tr></thead><tbody>
+@forelse($topProducts as $r)<tr><td class="fw-semibold">{{ $r->product_name }}</td><td>{{ status_label($r->category) }}</td><td>{{ $r->qty }}</td><td class="money text-end">{{ rupiah($r->nilai) }}</td></tr>
+@empty<tr><td colspan="4"><div class="empty">Belum ada penjualan.</div></td></tr>@endforelse</tbody></table></div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header"><h3 class="card-title">Penjualan per Hari</h3></div>
+<div class="table-responsive"><table class="table card-table"><thead><tr><th>Tanggal</th><th>Transaksi</th><th class="text-end">Nilai</th></tr></thead><tbody>
+@forelse($daily as $r)<tr><td>{{ tgl_id($r->transaction_date) }}</td><td>{{ $r->total_trx }}</td><td class="money text-end">{{ rupiah($r->total_nilai) }}</td></tr>
+@empty<tr><td colspan="3"><div class="empty">Belum ada penjualan.</div></td></tr>@endforelse</tbody></table></div></div></div>
+</div>
+@endsection

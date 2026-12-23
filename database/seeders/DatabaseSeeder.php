@@ -1,0 +1,82 @@
+<?php
+namespace Database\Seeders;
+use App\Models\Customer;
+use App\Models\Product;
+use App\Models\Transaction;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+class DatabaseSeeder extends Seeder {
+    public function run(): void {
+        $admin = User::updateOrCreate(['email'=>'admin@simo.test'],
+            ['name'=>'Admin SIMO','password'=>Hash::make('password')]);
+        $customers = collect([
+            ['Budi Santoso','081234567890','budi.santoso@gmail.com','Jl. Merdeka No. 12, Jakarta Pusat','1990-05-14','Kontrol resep tiap 6 bulan.'],
+            ['Siti Rahmawati','082198765432','siti.rahma@gmail.com','Jl. Sudirman No. 88, Bandung','1995-09-02',null],
+            ['Andi Wijaya','085711223344',null,'Jl. Ahmad Yani No. 5, Surabaya','1987-01-27','Suka frame ringan.'],
+            ['Dewi Lestari','081398765400','dewi.lestari@yahoo.com','Jl. Diponegoro No. 21, Yogyakarta','2000-12-08',null],
+            ['Rizky Pratama','087812340987',null,'Jl. Gajah Mada No. 3, Semarang','1998-03-19','Pekerja kantoran, sering depan layar.'],
+            ['Maya Kusuma','081677788899','maya.kusuma@gmail.com','Jl. Asia Afrika No. 10, Bandung','1993-07-25',null],
+            ['Fajar Nugroho','085244455566',null,'Jl. Veteran No. 44, Malang','1985-11-30',null],
+            ['Putri Ayu','089611122233','putri.ayu@gmail.com','Jl. Kenanga No. 7, Denpasar','2002-04-16','Mahasiswa.'],
+        ])->map(fn($c)=>Customer::create(['name'=>$c[0],'phone'=>$c[1],'email'=>$c[2],'address'=>$c[3],'birth_date'=>$c[4],'notes'=>$c[5]]));
+        $products = collect([
+            ['FRM-001','Frame Aviator Hitam','RayBan Style','frame',250000,450000,18,3,'pcs'],
+            ['FRM-002','Frame Kotak Premium','Oakley Style','frame',320000,575000,12,3,'pcs'],
+            ['FRM-003','Frame Bulat Retro','Vintage Co','frame',180000,350000,2,3,'pcs'],
+            ['FRM-004','Frame Titanium Ringan','Titan Pro','frame',450000,850000,9,2,'pcs'],
+            ['FRM-005','Frame Anak Fleksibel','KidsFlex','frame',120000,225000,15,4,'pcs'],
+            ['LEN-001','Lensa Single Vision 1.56','Essilor Style','lensa',150000,300000,40,5,'pasang'],
+            ['LEN-002','Lensa Anti Radiasi Bluecut','BlueGuard','lensa',220000,425000,32,5,'pasang'],
+            ['LEN-003','Lensa Progresif 1.60','ProgMax','lensa',550000,975000,14,3,'pasang'],
+            ['LEN-004','Lensa Photochromic','SunAdapt','lensa',380000,675000,3,3,'pasang'],
+            ['SOF-001','Softlens Bening Bulanan -1.00 s/d -6.00','ClearView','softlens',65000,125000,50,10,'box'],
+            ['SOF-002','Softlens Warna Cokelat','ColorPop','softlens',80000,150000,1,5,'box'],
+            ['AKS-001','Cairan Softlens 120ml','FreshCare','aksesori',28000,55000,60,10,'botol'],
+            ['AKS-002','Hardcase Kacamata Premium','SIMO','aksesori',35000,75000,45,8,'pcs'],
+            ['AKS-003','Lap Microfiber + Spray Pembersih','SIMO','aksesori',18000,40000,80,15,'set'],
+            ['AKS-004','Tali Kacamata Sport','SportStrap','aksesori',15000,35000,25,5,'pcs'],
+        ])->map(fn($p)=>Product::create(['sku'=>$p[0],'name'=>$p[1],'brand'=>$p[2],'category'=>$p[3],
+            'purchase_price'=>$p[4],'selling_price'=>$p[5],'stock'=>$p[6],'min_stock'=>$p[7],'unit'=>$p[8],
+            'description'=>'Produk demo SIMO.','is_active'=>true]))->keyBy('sku');
+        // [customerIdx, [sku...], daysAgo, status, paidFraction, discount, method, resep]
+        $demo = [
+            [0,['FRM-001','LEN-002'],0,'diproses',0.5,25000,'transfer',[-2.25,-0.50,180,null,-2.00,-0.75,170,null,62]],
+            [1,['FRM-004','LEN-003'],0,'diterima',0.3,0,'qris',[-1.50,0,0,1.75,-1.75,-0.25,90,1.75,64]],
+            [2,['FRM-002','LEN-001','AKS-002'],1,'selesai',1.0,50000,'tunai',[-3.00,-1.00,175,null,-2.75,-0.50,10,null,63]],
+            [3,['SOF-001','AKS-001'],2,'diambil',1.0,0,'qris',[-2.50,0,0,null,-2.50,0,0,null,0]],
+            [4,['FRM-003','LEN-004'],3,'diproses',0.5,0,'transfer',[-0.75,0,0,null,-1.00,-0.25,180,null,61]],
+            [5,['FRM-001','LEN-002','AKS-003'],5,'diambil',1.0,30000,'kartu',[-4.00,-1.25,15,null,-3.75,-1.00,165,null,60]],
+            [6,['FRM-005','LEN-001'],6,'selesai',0.0,0,null,[-1.25,0,0,null,-1.00,0,0,null,54]],
+            [7,['SOF-002','AKS-001'],8,'diambil',1.0,0,'tunai',[-1.75,0,0,null,-1.75,0,0,null,0]],
+            [0,['AKS-002','AKS-003'],12,'diambil',1.0,0,'tunai',[null,null,null,null,null,null,null,null,null]],
+            [1,['FRM-002','LEN-002'],18,'diambil',1.0,75000,'transfer',[-2.00,-0.50,180,1.50,-2.25,0,0,1.50,63]],
+        ];
+        foreach ($demo as $i => [$ci,$skus,$daysAgo,$status,$fraction,$discount,$method,$rx]) {
+            $date = Carbon::today()->subDays($daysAgo);
+            $subtotal = collect($skus)->sum(fn($s)=>(float)$products[$s]->selling_price);
+            $total = $subtotal - $discount;
+            $paid = round($total * $fraction);
+            $trx = new Transaction([
+                'code'=>'TRX-'.$date->format('Ymd').'-'.str_pad((string)($i+1),4,'0',STR_PAD_LEFT),
+                'customer_id'=>$customers[$ci]->id,'user_id'=>$admin->id,
+                'transaction_date'=>$date,'pickup_date'=>$date->copy()->addDays(3),
+                'status'=>$status,'subtotal'=>$subtotal,'discount'=>$discount,'total'=>$total,
+                'paid_amount'=>$paid,'payment_method'=>$method,
+                'od_sph'=>$rx[0],'od_cyl'=>$rx[1],'od_axis'=>$rx[2],'od_add'=>$rx[3],
+                'os_sph'=>$rx[4],'os_cyl'=>$rx[5],'os_axis'=>$rx[6],'os_add'=>$rx[7],
+                'pd'=>$rx[8] ?: null,'notes'=>'Transaksi contoh (data demo).',
+            ]);
+            $trx->refreshPaymentStatus(); $trx->save();
+            foreach ($skus as $sku) {
+                $p = $products[$sku];
+                $trx->items()->create(['product_id'=>$p->id,'product_name'=>trim($p->brand.' '.$p->name),
+                    'category'=>$p->category,'price'=>$p->selling_price,'qty'=>1,'subtotal'=>$p->selling_price]);
+                $p->decrement('stock');
+            }
+            if ($paid > 0) $trx->payments()->create(['amount'=>$paid,'payment_method'=>$method,
+                'paid_at'=>$date,'notes'=>$fraction >= 1 ? 'Lunas' : 'DP / pembayaran awal']);
+        }
+    }
+}
