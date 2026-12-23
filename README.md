@@ -1,3 +1,5 @@
+<p align="center"><img src="public/images/simo-logo.svg" alt="Logo SIMO" width="96" height="96"></p>
+
 # SIMO — Sistem Informasi Manajemen Optikal
 
 Aplikasi web untuk mengelola transaksi kacamata di toko optik: pelanggan/pasien, master data

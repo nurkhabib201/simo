@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Nota {{ $transaction->code }} — {{ $settings['business_name'] ?: 'SIMO' }}</title>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml"><title>Nota {{ $transaction->code }} — {{ $settings['business_name'] ?: 'SIMO' }}</title>
 @php $paper = ($settings['receipt_paper_width'] ?? '80') == '58' ? '58mm' : '80mm'; @endphp
 <style>body{font-family:Inter,Arial,sans-serif;color:#17181c;margin:24px auto;max-width:{{ $paper == '58mm' ? '300px' : '760px' }};padding:0 16px}
 .head{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid #5e6ad2;padding-bottom:16px;margin-bottom:20px;flex-wrap:wrap}

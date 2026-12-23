@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@yield('title','Dashboard') — SIMO</title>
+<link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+<link rel="icon" href="{{ asset('favicon.ico') }}" sizes="16x16 32x32 64x64">
+<link rel="apple-touch-icon" href="{{ asset('images/simo-icon-192.png') }}">
+<link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+<meta name="theme-color" content="#5e6ad2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta21/dist/css/tabler.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
@@ -14,7 +19,7 @@
   <div class="sidebar-scrim" id="sidebar-scrim" hidden></div>
   <aside class="navbar navbar-vertical simo-sidebar" id="simo-sidebar">
     <div class="container-fluid sidebar-inner">
-      <h1 class="navbar-brand navbar-brand-autodark"><a href="{{ route('dashboard') }}" class="text-reset text-decoration-none"><span class="brand-mark"><i class="ti ti-eyeglass"></i></span>SIMO</a></h1>
+      <h1 class="navbar-brand navbar-brand-autodark"><a href="{{ route('dashboard') }}" class="text-reset text-decoration-none"><span class="brand-mark"><img src="{{ asset('images/simo-logo.svg') }}" alt="Logo SIMO" width="36" height="36"></span>SIMO</a></h1>
       @php
         $groups = [
           ['label' => 'Utama', 'icon' => 'ti-home', 'items' => [

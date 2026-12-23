@@ -1,12 +1,17 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Masuk — SIMO</title>
+<link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+<link rel="icon" href="{{ asset('favicon.ico') }}" sizes="16x16 32x32 64x64">
+<link rel="apple-touch-icon" href="{{ asset('images/simo-icon-192.png') }}">
+<link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+<meta name="theme-color" content="#5e6ad2">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta21/dist/css/tabler.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
 <link rel="stylesheet" href="{{ asset('css/simo.css') }}"></head>
 <body><div class="login-wrap"><div class="login-card">
-  <div class="text-center mb-4"><span class="brand-mark" style="width:52px;height:52px;border-radius:16px;font-size:27px;margin:0"><i class="ti ti-eyeglass"></i></span>
+  <div class="text-center mb-4"><span class="brand-mark brand-mark-lg"><img src="{{ asset('images/simo-logo.svg') }}" alt="Logo SIMO" width="56" height="56"></span>
   <h1 class="mt-3 mb-1" style="font-weight:750;letter-spacing:-.03em">SIMO</h1>
   <p class="text-secondary mb-0">Sistem Informasi Manajemen Optikal</p></div>
   @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
