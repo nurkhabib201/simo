@@ -41,7 +41,7 @@ class TransactionController extends Controller {
         if (count($ids) === 0) {
             throw ValidationException::withMessages(['frame_id'=>'Pilih minimal satu item: frame, lensa, atau aksesori.']);
         }
-        [$transaction, $initialPayment] = DB::transaction(function () use ($data, $ids, $request) {
+        [$transaction, $initialPayment, $newCustomer] = DB::transaction(function () use ($data, $ids, $request) {
             $products = Product::whereIn('id', $ids)->lockForUpdate()->get()->keyBy('id');
             // Hitung qty per produk (jika produk yang sama dipilih dua kali)
             $qtyById = array_count_values($ids);
@@ -60,12 +60,27 @@ class TransactionController extends Controller {
             // nominal kosong = simpan belum bayar.
             $payment = CashierPayment::resolve($data, $total, false, 'paid_amount');
             $paid = $payment ? (float) $payment['amount'] : 0;
+            // Pelanggan baru cepat dari form transaksi (kasir tidak punya akses
+            // master data pelanggan). Dibuat di dalam transaksi DB yang sama,
+            // setelah stok/pembayaran lolos validasi, jadi tidak ada pelanggan
+            // yatim bila transaksi gagal. Bila customer_id dipilih, field
+            // pelanggan baru diabaikan.
+            $customerId = $data['customer_id'] ?? null;
+            $newCustomer = null;
+            if (empty($customerId)) {
+                $newCustomer = Customer::create([
+                    'name'=>trim($data['new_customer_name']),
+                    'phone'=>trim((string) ($data['new_customer_phone'] ?? '')) ?: null,
+                    'address'=>trim((string) ($data['new_customer_address'] ?? '')) ?: null,
+                ]);
+                $customerId = $newCustomer->id;
+            }
             $date = Carbon::parse($data['transaction_date']);
             $seq = Transaction::whereDate('created_at', Carbon::today())->count() + 1;
             do { $code = 'TRX-'.$date->format('Ymd').'-'.str_pad((string)$seq, 4, '0', STR_PAD_LEFT); $seq++; }
             while (Transaction::where('code',$code)->exists());
             $trx = new Transaction([
-                'code'=>$code,'customer_id'=>$data['customer_id'],'user_id'=>$request->user()?->id,
+                'code'=>$code,'customer_id'=>$customerId,'user_id'=>$request->user()?->id,
                 'transaction_date'=>$data['transaction_date'],'pickup_date'=>$data['pickup_date'] ?? null,
                 'status'=>'diterima','subtotal'=>$subtotal,'discount'=>$discount,'total'=>$total,
                 'paid_amount'=>$paid,'payment_method'=>$payment['payment_method'] ?? null,
@@ -78,7 +93,10 @@ class TransactionController extends Controller {
             foreach ($qtyById as $id => $qty) {
                 $p = $products[$id];
                 $trx->items()->create(['product_id'=>$p->id,'product_name'=>trim(($p->brand ? $p->brand.' ' : '').$p->name),
-                    'category'=>$p->category_name,'price'=>$p->selling_price,'qty'=>$qty,'subtotal'=>(float)$p->selling_price*$qty]);
+                    'category'=>$p->category_name,'price'=>$p->selling_price,
+                    // Snapshot harga beli untuk HPP/laba historis yang akurat.
+                    'cost_price'=>$p->purchase_price,
+                    'qty'=>$qty,'subtotal'=>(float)$p->selling_price*$qty]);
                 $p->decrement('stock', $qty);
             }
             $paymentRecord = null;
@@ -87,8 +105,12 @@ class TransactionController extends Controller {
                     'paid_at'=>$data['transaction_date'],'user_id'=>$request->user()?->id,
                 ]));
             }
-            return [$trx, $paymentRecord];
+            return [$trx, $paymentRecord, $newCustomer];
         });
+        if ($newCustomer) {
+            ActivityLog::record('pelanggan', 'Menambah pelanggan baru '.$newCustomer->name
+                .($newCustomer->phone ? ' ('.$newCustomer->phone.')' : '').' dari form transaksi '.$transaction->code.'.');
+        }
         ActivityLog::record('transaksi', 'Membuat transaksi '.$transaction->code.' untuk '.($transaction->customer?->name ?? 'pelanggan').' senilai '.rupiah($transaction->total).'.');
         if ($initialPayment) {
             ActivityLog::record('pembayaran', self::paymentLogDescription($initialPayment, $transaction));
@@ -111,6 +133,10 @@ class TransactionController extends Controller {
     public function updateStatus(Request $request, Transaction $transaction) {
         $data = $request->validate(['status'=>['required', Rule::in(array_keys(Transaction::STATUSES))]],
             ['status.required'=>'Status wajib dipilih.']);
+        // Anti-fraud: 'batal' mengembalikan stok, jadi hanya Admin RO yang
+        // boleh. Kasir hanya status pengerjaan/pengambilan.
+        abort_if($data['status'] === 'batal' && !$request->user()?->isAdmin(), 403,
+            'Kasir tidak bisa membatalkan transaksi (stok akan kembali). Minta Admin (petugas RO) untuk pembatalan/refund.');
         if ($transaction->status === 'batal' && $data['status'] !== 'batal') {
             return back()->with('error','Transaksi yang sudah batal tidak bisa diaktifkan kembali. Buat transaksi baru.');
         }

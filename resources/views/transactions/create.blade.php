@@ -5,9 +5,9 @@
 <form method="post" action="{{ route('transactions.store') }}" id="trxForm">@csrf
 <div class="row row-cards"><div class="col-lg-8">
 <div class="card mb-3"><div class="card-header"><h3 class="card-title"><i class="ti ti-user me-2"></i>Pelanggan & Jadwal</h3></div><div class="card-body"><div class="row g-3">
-<div class="col-md-6"><label class="form-label required">Pelanggan</label>
+<div class="col-md-6"><label class="form-label">Pelanggan Terdaftar</label>
 @include('partials.searchable-select', [
-    'name' => 'customer_id', 'required' => true, 'selected' => old('customer_id'),
+    'name' => 'customer_id', 'selected' => old('customer_id'),
     'placeholder' => 'Ketik nama / no HP pelanggan…',
     'options' => $customers->map(fn ($c) => [
         'value' => $c->id, 'label' => $c->name,
@@ -15,9 +15,24 @@
         'search' => $c->name.' '.$c->phone,
     ])->all(),
 ])
-<div class="form-hint">Ketik beberapa huruf lalu klik / tekan Enter. Belum terdaftar? <a href="{{ route('customers.create') }}" target="_blank">Tambah pelanggan</a> dulu.</div></div>
+<div class="form-hint">Ketik nama / no HP lalu klik / tekan Enter. Belum terdaftar? Isi <strong>Pelanggan Baru</strong> di bawah — langsung tersimpan saat transaksi dibuat.</div>
+<div class="mt-2 d-flex align-items-center gap-2 flex-wrap">
+<button type="button" class="btn btn-outline-primary btn-sm" id="useLastPrescription" disabled><i class="ti ti-eye"></i> Pakai Resep Terakhir</button>
+<span class="text-secondary small" id="lastPrescriptionInfo">Pilih pelanggan terdaftar dulu untuk memakai resep terakhirnya.</span>
+</div></div>
 <div class="col-md-3"><label class="form-label required">Tanggal Transaksi</label><input type="date" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" class="form-control" required></div>
 <div class="col-md-3"><label class="form-label">Tanggal Selesai / Ambil</label><input type="date" name="pickup_date" value="{{ old('pickup_date', now()->addDays(3)->toDateString()) }}" class="form-control"></div>
+<div class="col-12"><div class="text-secondary small fw-semibold text-uppercase">Atau Pelanggan Baru (tambah cepat)</div></div>
+<div class="col-md-4"><label class="form-label">Nama Pelanggan Baru</label>
+<input name="new_customer_name" value="{{ old('new_customer_name') }}" class="form-control @error('new_customer_name') is-invalid @enderror" placeholder="Nama lengkap pelanggan baru">
+@error('new_customer_name')<div class="text-red small mt-1">{{ $message }}</div>@enderror</div>
+<div class="col-md-3"><label class="form-label">No HP Pelanggan Baru</label>
+<input name="new_customer_phone" value="{{ old('new_customer_phone') }}" class="form-control @error('new_customer_phone') is-invalid @enderror" placeholder="08xxxxxxxxxx" inputmode="tel">
+@error('new_customer_phone')<div class="text-red small mt-1">{{ $message }}</div>@enderror</div>
+<div class="col-md-5"><label class="form-label">Alamat Pelanggan Baru <span class="text-secondary">(opsional)</span></label>
+<input name="new_customer_address" value="{{ old('new_customer_address') }}" class="form-control @error('new_customer_address') is-invalid @enderror" placeholder="Alamat singkat (opsional)">
+@error('new_customer_address')<div class="text-red small mt-1">{{ $message }}</div>@enderror</div>
+<div class="col-12"><div class="form-hint">Isi pelanggan baru hanya bila belum terdaftar. Bila pelanggan terdaftar sudah dipilih di atas, isian pelanggan baru diabaikan.</div></div>
 </div></div></div>
 <div class="card mb-3"><div class="card-header"><h3 class="card-title"><i class="ti ti-eyeglass me-2"></i>Frame, Lensa & Aksesori</h3></div><div class="card-body"><div class="row g-3">
 @php $groups=[['frame_id','Frame','Ketik nama / merek / SKU frame…',$frames],
@@ -75,4 +90,32 @@ document.getElementById('remainingText').textContent=fmt(Math.max(total-recorded
 document.querySelectorAll('.item-select,#discount').forEach(el=>{el.addEventListener('input',recalc);el.addEventListener('change',recalc)});
 document.addEventListener('simo:payment-changed',recalc);
 recalc();
+// Pakai resep terakhir (rekam medis / transaksi) pelanggan terpilih.
+// Kasir boleh memakai resep; mengedit rekam medis tetap khusus Admin RO.
+(function(){
+  var btn=document.getElementById('useLastPrescription');
+  var info=document.getElementById('lastPrescriptionInfo');
+  var hidden=document.querySelector('input[name="customer_id"]');
+  if(!btn||!hidden) return;
+  function sync(){ btn.disabled=!hidden.value;
+    if(!hidden.value) info.textContent='Pilih pelanggan terdaftar dulu untuk memakai resep terakhirnya.'; }
+  hidden.addEventListener('change',sync); hidden.addEventListener('input',sync); sync();
+  btn.addEventListener('click',function(){
+    if(!hidden.value) return;
+    btn.disabled=true; info.textContent='Mengambil resep terakhir…';
+    fetch('/customers/'+encodeURIComponent(hidden.value)+'/latest-prescription',{headers:{'Accept':'application/json'}})
+      .then(function(r){ return r.json().then(function(d){ return {ok:r.ok,data:d}; }); })
+      .then(function(res){
+        if(!res.ok){ info.textContent=res.data.message||'Belum ada resep terakhir untuk pelanggan ini.'; return; }
+        var rx=res.data.prescription||{};
+        Object.keys(rx).forEach(function(f){
+          var input=document.querySelector('input[name="'+f+'"]');
+          if(input) input.value=(rx[f]===null||rx[f]===undefined)?'':rx[f];
+        });
+        info.textContent='Resep dari '+res.data.source+' ('+res.data.date_label+'): '+res.data.summary;
+      })
+      .catch(function(){ info.textContent='Gagal mengambil resep terakhir. Coba lagi.'; })
+      .finally(function(){ btn.disabled=!hidden.value; });
+  });
+})();
 </script>@endpush

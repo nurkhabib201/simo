@@ -1,6 +1,9 @@
 <?php
 namespace Database\Seeders;
 use App\Models\Category;
+use App\Models\EmployeeEvaluation;
+use App\Models\EyeExamination;
+use App\Models\WorkSchedule;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Setting;
@@ -14,9 +17,26 @@ class DatabaseSeeder extends Seeder {
     public function run(): void {
         // Admin = petugas RO (akses penuh); Kasir = magang SMK/mahasiswa (terbatas)
         $admin = User::updateOrCreate(['email'=>'admin@simo.test'],
-            ['name'=>'Admin RO','role'=>'admin','is_active'=>true,'password'=>Hash::make('password')]);
-        User::updateOrCreate(['email'=>'kasir@simo.test'],
-            ['name'=>'Kasir Magang','role'=>'kasir','is_active'=>true,'password'=>Hash::make('password')]);
+            ['name'=>'Admin RO','role'=>'admin','position'=>'Petugas RO (Refractionist Optician)','is_active'=>true,'password'=>Hash::make('password')]);
+        $kasir = User::updateOrCreate(['email'=>'kasir@simo.test'],
+            ['name'=>'Kasir Magang','role'=>'kasir','position'=>'Kasir Magang SMK/Mahasiswa','is_active'=>true,'password'=>Hash::make('password')]);
+        // Jadwal kerja demo: admin Senin-Sabtu 09-20, kasir Senin-Jumat 09-16 + Sabtu 09-14, Minggu libur.
+        foreach (range(1,7) as $day) {
+            WorkSchedule::updateOrCreate(['user_id'=>$admin->id,'day_of_week'=>$day],
+                $day === 7 ? ['is_off'=>true,'start_time'=>null,'end_time'=>null]
+                           : ['is_off'=>false,'start_time'=>'09:00','end_time'=>'20:00']);
+            WorkSchedule::updateOrCreate(['user_id'=>$kasir->id,'day_of_week'=>$day],
+                $day === 7 ? ['is_off'=>true,'start_time'=>null,'end_time'=>null]
+                    : ['is_off'=>false,'start_time'=>'09:00','end_time'=>$day === 6 ? '14:00' : '16:00']);
+        }
+        // Evaluasi demo kasir bulan ini.
+        $demoEval = EmployeeEvaluation::where('user_id',$kasir->id)
+            ->whereDate('period_start', Carbon::today()->startOfMonth())->first()
+            ?? new EmployeeEvaluation(['user_id'=>$kasir->id,
+                'period_start'=>Carbon::today()->startOfMonth()->toDateString()]);
+        $demoEval->fill(['evaluator_id'=>$admin->id,'period_end'=>Carbon::today()->endOfMonth()->toDateString(),
+             'target_amount'=>5000000,'score'=>85,
+             'notes'=>'Demo: pelayanan ramah, pencatatan pembayaran rapi. Tingkatkan kecepatan input resep.'])->save();
         // Master kategori (slug sama dengan kolom string lama products.category)
         $categories = collect([
             ['Frame','frame','Frame / bingkai kacamata'],
@@ -165,7 +185,8 @@ class DatabaseSeeder extends Seeder {
             foreach ($skus as $sku) {
                 $p = $products[$sku];
                 $trx->items()->create(['product_id'=>$p->id,'product_name'=>trim($p->brand.' '.$p->name),
-                    'category'=>$p->category_name,'price'=>$p->selling_price,'qty'=>1,'subtotal'=>$p->selling_price]);
+                    'category'=>$p->category_name,'price'=>$p->selling_price,'cost_price'=>$p->purchase_price,
+                    'qty'=>1,'subtotal'=>$p->selling_price]);
                 $p->decrement('stock');
             }
             if ($paid > 0) $trx->payments()->create(array_merge(
@@ -173,5 +194,36 @@ class DatabaseSeeder extends Seeder {
                 ['paid_at'=>$date->toDateString(),'notes'=>$paymentDetails[$i]['notes']
                     ?? ($fraction >= 1 ? 'Lunas' : 'DP / pembayaran awal')]));
         }
+        // Rekam medis demo (idempoten per pelanggan + tanggal pemeriksaan).
+        $exams = [
+            // [customerIdx, daysAgo, complaint, visusOd, visusOs, rx, recommendation, controlMonths]
+            [0, 0, 'Pandangan jauh mulai buram, mata cepat lelah di depan layar.', '6/12', '6/9',
+                [-2.25,-0.50,180,null,-2.00,-0.75,170,null,62], 'Lensa anti radiasi bluecut, istirahat mata 20-20-20.', 6],
+            [0, 180, 'Kontrol rutin 6 bulan, kacamata lama terasa kurang tajam.', '6/18', '6/12',
+                [-2.00,-0.50,180,null,-1.75,-0.50,170,null,62], 'Naik minus 0.25, ganti lensa.', 6],
+            [1, 0, 'Sulit membaca tulisan kecil, butuh kacamata progresif.', '6/9', '6/12',
+                [-1.50,0,0,1.75,-1.75,-0.25,90,1.75,64], 'Lensa progresif 1.60, adaptasi 1-2 minggu.', 12],
+            [2, 1, 'Minus bertambah, silau saat berkendara malam.', '6/18', '6/12',
+                [-3.00,-1.00,175,null,-2.75,-0.50,10,null,63], 'Lensa single vision anti silau.', 6],
+        ];
+        foreach ($exams as [$ci,$daysAgo,$complaint,$visusOd,$visusOs,$rx,$recommendation,$controlMonths]) {
+            $date = Carbon::today()->subDays($daysAgo);
+            $exam = EyeExamination::where('customer_id',$customers[$ci]->id)
+                ->whereDate('examined_at', $date)->first()
+                ?? new EyeExamination(['customer_id'=>$customers[$ci]->id,'examined_at'=>$date->toDateString()]);
+            $exam->fill(
+                ['user_id'=>$admin->id,'complaint'=>$complaint,'visus_od'=>$visusOd,'visus_os'=>$visusOs,
+                 'od_sph'=>$rx[0],'od_cyl'=>$rx[1],'od_axis'=>$rx[2],'od_add'=>$rx[3],
+                 'os_sph'=>$rx[4],'os_cyl'=>$rx[5],'os_axis'=>$rx[6],'os_add'=>$rx[7],
+                 'pd'=>$rx[8] ?: null,'recommendation'=>$recommendation,
+                 'notes'=>'Pemeriksaan contoh (data demo).',
+                 'next_control_date'=>$date->copy()->addMonths($controlMonths)->toDateString()])->save();
+        }
+        // Backfill snapshot HPP item demo lama yang belum punya cost_price.
+        \App\Models\TransactionItem::where('cost_price', 0)->whereNotNull('product_id')
+            ->with('product')->get()->each(function ($item) {
+                if ($item->product) $item->update(['cost_price'=>$item->product->purchase_price]);
+            });
+
     }
 }

@@ -3,6 +3,8 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Category;
 use App\Models\Customer;
+use App\Models\EmployeeEvaluation;
+use App\Models\EyeExamination;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Setting;
@@ -11,6 +13,7 @@ use App\Models\Supplier;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\User;
+use App\Models\WorkSchedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -20,7 +23,7 @@ class BackupController extends Controller {
         $counts = [
             'Pelanggan'=>Customer::count(),'Kategori'=>Category::count(),'Supplier'=>Supplier::count(),
             'Produk'=>Product::count(),'Transaksi'=>Transaction::count(),
-            'Stok Opname'=>StockOpname::count(),
+            'Stok Opname'=>StockOpname::count(),'Rekam Medis'=>EyeExamination::count(),
         ];
         return view('settings.backup', compact('settings','counts'));
     }
@@ -35,6 +38,9 @@ class BackupController extends Controller {
                 'products'=>Product::orderBy('id')->get()->toArray(),
                 'transactions'=>Transaction::with(['items','payments'])->orderBy('id')->get()->toArray(),
                 'stock_opnames'=>StockOpname::orderBy('id')->get()->toArray(),
+                'eye_examinations'=>EyeExamination::orderBy('id')->get()->toArray(),
+                'work_schedules'=>WorkSchedule::orderBy('id')->get()->toArray(),
+                'employee_evaluations'=>EmployeeEvaluation::orderBy('id')->get()->toArray(),
                 'settings'=>Setting::allValues(),
             ],
         ];
@@ -73,7 +79,7 @@ class BackupController extends Controller {
             DB::transaction(function () use ($data) {
                 Schema::disableForeignKeyConstraints();
                 try {
-                    foreach (['payments','transaction_items','transactions','stock_opnames','products','suppliers','categories','customers'] as $table) {
+                    foreach (['payments','transaction_items','transactions','stock_opnames','eye_examinations','work_schedules','employee_evaluations','products','suppliers','categories','customers'] as $table) {
                         DB::table($table)->delete();
                     }
                     $insert = function (string $table, array $rows, array $allowed) {
@@ -103,7 +109,7 @@ class BackupController extends Controller {
                             'stock_restored','refunded_at','refund_reason','created_at','updated_at'];
                         DB::table('transactions')->insert(array_intersect_key($trx, array_flip($allowed)));
                         $insert('transaction_items', is_array($items) ? $items : [],
-                            ['id','transaction_id','product_id','product_name','category','price','qty','subtotal','refunded_at','refund_amount','refund_reason','created_at','updated_at']);
+                            ['id','transaction_id','product_id','product_name','category','price','cost_price','qty','subtotal','refunded_at','refund_amount','refund_reason','created_at','updated_at']);
                         $paymentRows = [];
                         foreach (is_array($payments) ? $payments : [] as $paymentRow) {
                             if (!is_array($paymentRow)) continue;
@@ -123,6 +129,26 @@ class BackupController extends Controller {
                         if (isset($row['user_id']) && !in_array($row['user_id'], $userIds)) $row['user_id'] = null;
                         $allowed = ['id','product_id','system_stock','physical_stock','difference','reason','notes','user_id','opname_date','created_at','updated_at'];
                         DB::table('stock_opnames')->insert(array_intersect_key($row, array_flip($allowed)));
+                    }
+                    // Tabel baru bersifat opsional agar backup lama tetap bisa di-restore.
+                    foreach ((array) ($data['eye_examinations'] ?? []) as $row) {
+                        if (!is_array($row)) continue;
+                        if (isset($row['user_id']) && !in_array($row['user_id'], $userIds)) $row['user_id'] = null;
+                        $insert('eye_examinations', [$row],
+                            ['id','customer_id','user_id','examined_at','complaint','visus_od','visus_os',
+                             'od_sph','od_cyl','od_axis','od_add','os_sph','os_cyl','os_axis','os_add','pd',
+                             'notes','recommendation','next_control_date','created_at','updated_at']);
+                    }
+                    foreach (['work_schedules'=>['id','user_id','day_of_week','start_time','end_time','is_off','created_at','updated_at'],
+                              'employee_evaluations'=>['id','user_id','evaluator_id','period_start','period_end','target_amount','score','notes','created_at','updated_at']] as $table=>$allowed) {
+                        $rows = [];
+                        foreach ((array) ($data[$table] ?? []) as $row) {
+                            // Jadwal/evaluasi hanya untuk user yang masih ada di sistem ini.
+                            if (!is_array($row) || !in_array($row['user_id'] ?? null, $userIds)) continue;
+                            if (isset($row['evaluator_id']) && !in_array($row['evaluator_id'], $userIds)) $row['evaluator_id'] = null;
+                            $rows[] = $row;
+                        }
+                        $insert($table, $rows, $allowed);
                     }
                     if (is_array($data['settings'] ?? null)) {
                         $settings = array_intersect_key($data['settings'], Setting::DEFAULTS);

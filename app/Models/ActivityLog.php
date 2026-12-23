@@ -12,6 +12,7 @@ class ActivityLog extends Model {
         'refund_item'=>'Refund Item','refund_nota'=>'Refund/Batal Nota',
         'stok_opname'=>'Stok Opname','pengaturan'=>'Pengaturan',
         'backup'=>'Backup','restore'=>'Restore',
+        'rekam_medis'=>'Rekam Medis','karyawan'=>'Karyawan','user'=>'User',
     ];
     protected $fillable = ['user_id','type','description'];
     public function user(): BelongsTo { return $this->belongsTo(User::class); }

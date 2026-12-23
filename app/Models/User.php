@@ -22,6 +22,7 @@ class User extends Authenticatable
         'name',
         'email',
         'role',
+        'position',
         'is_active',
         'password',
     ];
@@ -53,6 +54,15 @@ class User extends Authenticatable
     /** Admin = petugas RO (akses penuh). Kasir = magang SMK/mahasiswa (terbatas). */
     public function isAdmin(): bool { return $this->role === 'admin'; }
     public function isKasir(): bool { return $this->role === 'kasir'; }
+    public function workSchedules(): \Illuminate\Database\Eloquent\Relations\HasMany {
+        return $this->hasMany(WorkSchedule::class)->orderBy('day_of_week');
+    }
+    public function employeeEvaluations(): \Illuminate\Database\Eloquent\Relations\HasMany {
+        return $this->hasMany(EmployeeEvaluation::class)->latest('period_start')->latest('id');
+    }
+    public function eyeExaminations(): \Illuminate\Database\Eloquent\Relations\HasMany {
+        return $this->hasMany(EyeExamination::class);
+    }
     public function getRoleLabelAttribute(): string {
         return $this->isAdmin() ? 'Admin · Petugas RO' : 'Kasir · Magang';
     }

@@ -5,7 +5,7 @@
 Aplikasi web untuk mengelola transaksi kacamata di toko optik: pelanggan/pasien, master data
 lengkap (kategori, produk & stok, supplier, stok opname), transaksi lengkap dengan resep OD/OS,
 pembayaran kasir (Tunai/QRIS/EDC Bank/Transfer) DP/pelunasan, refund per item & refund/batal semua nota, status pengerjaan, cetak nota
-dengan logo/profil usaha, dashboard statistik, laporan penjualan + export CSV, backup/restore JSON,
+dengan logo/profil usaha, dashboard statistik, rekam medis, laporan keuangan (HPP/laba) + export CSV, manajemen karyawan, backup/restore JSON,
 dan log sistem.
 
 Dibangun dengan **Laravel 12**, **MySQL**, dan **Tabler UI** dengan desain bersih terinspirasi
@@ -21,8 +21,8 @@ bisa diklik dan dicoba langsung di browser (data demo tersimpan di browser kamu)
 
 | Role | Email | Kata Sandi | Akses |
 |---|---|---|---|
-| **Admin (Petugas RO)** | `admin@simo.test` | `password` | Penuh: master data, refund, laporan, pengaturan, user management, update |
-| **Kasir (Magang SMK/Mahasiswa)** | `kasir@simo.test` | `password` | Terbatas: dashboard, transaksi & pembayaran, pelanggan, lihat produk/stok |
+| **Admin (Petugas RO)** | `admin@simo.test` | `password` | Penuh: master data, rekam medis, refund, laporan keuangan, karyawan, pengaturan, user management, update |
+| **Kasir (Magang SMK/Mahasiswa)** | `kasir@simo.test` | `password` | Hanya melayani transaksi: dashboard sederhana (tanpa omzet), buat/lihat transaksi, pembayaran/pelunasan, cetak nota, status pengerjaan selain batal. Pelanggan baru ditambah cepat dari form transaksi. Master data (pelanggan/produk/stok/kategori/supplier/opname), refund/batal, hapus, laporan & pengaturan khusus Admin (403) — anti-fraud stok/uang |
 
 Di layar login, kedua akun demo ini bisa diklik untuk mengisi otomatis.
 User lain bisa ditambah/diubah di **Pengaturan → User Management** (khusus Admin).
@@ -94,8 +94,14 @@ Konfigurasi database di `docker-compose.yml`: database `simo`, user `simo`, pass
 - **Dashboard**: penjualan hari ini & bulan ini, total transaksi/pelanggan/produk, stok menipis,
   pesanan belum diambil, sisa tagihan, grafik penjualan 7 hari terakhir, transaksi terbaru,
   daftar stok menipis, dan pesanan yang harus diambil.
-- **Pelanggan/pasien**: tambah, ubah, hapus, detail + riwayat transaksi, pencarian, pagination
-  (nama, no HP/WA, email, alamat, tanggal lahir, catatan).
+- **Pelanggan/pasien**: tambah, ubah, hapus, pencarian, pagination
+  (nama, no HP/WA, email, alamat, tanggal lahir, catatan). Detail pelanggan berisi tab
+  **Timeline Pemeriksaan** (rekam medis + resep transaksi), **Riwayat Pembelian**, dan
+  **Rekam Medis**.
+- **Rekam Medis** (khusus Admin RO): CRUD pemeriksaan mata per pelanggan — tanggal, pemeriksa,
+  keluhan, visus OD/OS, resep OD/OS (SPH/CYL/AXIS/ADD) + PD, rekomendasi, kontrol berikutnya,
+  tercatat di log sistem. Saat buat transaksi, tombol **Pakai Resep Terakhir** mengisi resep
+  dari rekam medis/transaksi terakhir (kasir boleh memakai, tidak mengedit rekam medis).
 - **Master Data lengkap**:
   - **Kategori**: CRUD kategori produk (nama, deskripsi, aktif/nonaktif), pencarian, pagination;
     kategori yang masih dipakai produk tidak bisa dihapus.
@@ -164,15 +170,20 @@ Konfigurasi database di `docker-compose.yml`: database `simo`, user `simo`, pass
   - **Pengaturan Struk**: upload/ganti/hapus logo, teks header & footer, toggle tampil
     logo/alamat/telepon, lebar kertas 58/80mm, preview struk; nota cetak memakai pengaturan ini.
   - **Backup & Restore**: download backup JSON seluruh data utama (pelanggan, kategori, supplier,
-    produk, transaksi+item+pembayaran, opname, pengaturan), info backup terakhir, dan
+    produk, transaksi+item+pembayaran, opname, rekam medis, jadwal & evaluasi karyawan, pengaturan), info backup terakhir, dan
     restore/import JSON dengan konfirmasi + validasi struktur.
   - **Log Sistem**: aktivitas penting tercatat otomatis (login, CRUD master data, transaksi,
     pembayaran, refund, opname, ubah pengaturan, backup, restore) dengan filter jenis + pencarian.
-- **Laporan**: filter periode tanggal, omzet, sudah dibayar, sisa tagihan, total diskon,
-  **penerimaan per metode pembayaran** (Tunai/QRIS/EDC Bank/Transfer: frekuensi + jumlah,
-  berdasarkan tanggal pembayaran, nota batal tidak dihitung, metode lama Kartu digabung
-  ke EDC Bank), ringkasan per status bayar & pengerjaan, produk terlaris, penjualan per
-  hari, **export CSV** (siap dibuka di Excel).
+- **Laporan & Laporan Keuangan**: preset **harian/mingguan/bulanan/custom**, omzet, sudah
+  dibayar, sisa tagihan, total diskon, **penjualan bersih, HPP** (snapshot harga beli per item
+  transaksi, item refund & nota batal dikecualikan), **laba kotor + margin %**, refund,
+  **penerimaan per metode pembayaran & bank/provider** (Tunai/QRIS/EDC Bank/Transfer),
+  grafik tren penjualan vs laba, ringkasan per status, produk terlaris, **export CSV**
+  transaksi & keuangan. Ringkasan keuangan hari ini juga tampil di dashboard Admin.
+- **Karyawan** (Pengaturan, khusus Admin): jabatan per user, **jadwal kerja mingguan**
+  (jam mulai/selesai/libur per hari), **evaluasi per periode** (target omzet diterima, skor
+  0–100, catatan, penilai) dengan capaian otomatis, dan **kinerja per periode** dari data
+  transaksi/pembayaran (jumlah transaksi dilayani, omzet dilayani, omzet diterima).
 - **Data demo** realistis Indonesia: 8 pelanggan, 4 kategori, 3 supplier, 15 produk (berelasi kategori+supplier), 10 transaksi berbagai status/tanggal dengan pembayaran demo bervariasi (tunai uang pas &
   berkembalian, QRIS Bank Jateng bernomor transaksi, EDC Bank Jateng dengan approval/kartu,
   transfer berreferensi; seeder idempoten), dan pengaturan profil/struk default.
@@ -183,19 +194,21 @@ Konfigurasi database di `docker-compose.yml`: database `simo`, user `simo`, pass
 
 ```
 app/Http/Controllers/   Auth, Dashboard, Customer, Category, Supplier, Product, StockOpname,
-                        Transaction (+refund), Report, Setting, Backup, ActivityLog
+                        Transaction (+refund), EyeExamination, Employee, Report, Setting, Backup, ActivityLog
 app/Http/Requests/      Validasi form (Bahasa Indonesia)
 app/Models/             Customer, Category, Supplier, Product, StockOpname, Transaction,
-                        TransactionItem, Payment, Setting, ActivityLog, User
+                        TransactionItem, Payment, EyeExamination, WorkSchedule, EmployeeEvaluation,
+                        Setting, ActivityLog, User
 database/migrations/    Skema master data, transaksi, refund, pengaturan, log sistem
 database/seeders/       Akun admin + kategori/supplier/produk/transaksi demo + pengaturan default
-resources/views/        Blade + Tabler (layouts, dashboard, customers, categories, suppliers,
-                        products, stock-opnames, transactions, reports, settings, activity-logs)
+resources/views/        Blade + Tabler (layouts, dashboard, customers, eye-examinations, categories,
+                        suppliers, products, stock-opnames, transactions, reports, settings, activity-logs)
 public/css/simo.css     Tema Linear/Apple di atas Tabler
 routes/web.php          Semua route aplikasi (dilindungi auth)
 tests/Feature/          SimoTest (login, transaksi & stok) + CashierPaymentTest (kasir
                         tunai/QRIS/EDC, kembalian, DP, laporan per metode) + MasterDataTest (opname, alert,
-                        refund, pengaturan, backup/restore, kategori/supplier)
+                        refund, pengaturan, backup/restore, kategori/supplier) + RoleUserManagementTest
+                        (role kasir anti-fraud) + MedicalFinanceEmployeeTest (rekam medis, keuangan, karyawan)
 ```
 
 ## Menjalankan Test

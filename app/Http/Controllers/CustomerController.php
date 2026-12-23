@@ -19,8 +19,21 @@ class CustomerController extends Controller {
         return redirect()->route('customers.index')->with('success','Pelanggan berhasil ditambahkan.');
     }
     public function show(Customer $customer) {
-        $customer->load(['transactions'=>fn($q)=>$q->latest('transaction_date')->take(10)]);
-        return view('customers.show', compact('customer'));
+        $customer->load([
+            'transactions'=>fn($q)=>$q->with('items')->latest('transaction_date')->latest('id')->take(20),
+            'eyeExaminations.examiner',
+        ]);
+        // Timeline pemeriksaan: rekam medis + resep dari transaksi, terbaru dulu.
+        $timeline = collect()
+            ->concat($customer->eyeExaminations->map(fn ($e) => (object) [
+                'type'=>'rekam_medis','date'=>$e->examined_at,'examination'=>$e,'transaction'=>null]))
+            ->concat($customer->transactions
+                ->filter(fn ($t) => collect(['od_sph','od_cyl','os_sph','os_cyl','pd'])
+                    ->contains(fn ($f) => $t->{$f} !== null))
+                ->map(fn ($t) => (object) [
+                    'type'=>'transaksi','date'=>$t->transaction_date,'examination'=>null,'transaction'=>$t]))
+            ->sortByDesc(fn ($row) => $row->date->timestamp)->values();
+        return view('customers.show', compact('customer','timeline'));
     }
     public function edit(Customer $customer) { return view('customers.form', compact('customer')); }
     public function update(CustomerRequest $request, Customer $customer) {

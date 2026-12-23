@@ -136,3 +136,35 @@ body.sidebar-collapsed .page-wrapper{margin-left:0}
 .combo-option-selected .combo-option-label{color:var(--simo-indigo-dark)}
 .combo-option-disabled{opacity:.5;cursor:not-allowed}
 .combo-empty,.combo-more{padding:.7rem .8rem;color:var(--simo-muted);font-size:.88rem}
+
+/* === Responsif HP: cegah overflow horizontal ===
+   Item flex/grid (kolom Bootstrap, kartu, form topbar) secara default tidak
+   mau menyusut di bawah lebar min-content tabel/input di dalamnya, sehingga
+   halaman melebar melebihi layar HP. Paksa bisa menyusut; tabel lebar
+   bergeser di dalam .table-responsive saja. */
+*,*::before,*::after{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden}
+body{margin:0}
+.page,.page-wrapper,.simo-container{min-width:0;max-width:100%}
+.row>*{min-width:0}
+.card{min-width:0}
+.table-responsive{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.topbar form,.topbar .input-icon{min-width:0}
+.topbar .form-control{min-width:0}
+.combo,.combo-control{min-width:0}
+.combo-list{max-width:calc(100vw - 1.5rem)}
+.modal-dialog{max-width:calc(100vw - 1rem)}
+img,canvas{max-width:100%}
+@media(max-width:575.98px){
+  .simo-container{padding-left:.85rem;padding-right:.85rem}
+  .login-wrap{padding:1rem}
+  .login-card{padding:1.6rem 1.25rem}
+  .card-header{padding:.85rem 1rem}
+  .rx-table input{min-width:60px;padding:.45rem .35rem}
+  .pay-change-value{font-size:1.35rem}
+  .pay-total-value{font-size:1.55rem}
+  .stat-card{padding:.95rem 1rem}
+  .bell-menu{width:min(340px,92vw)}
+}
+.d-grid>*{min-width:0}
+.demo-account{white-space:normal;overflow-wrap:anywhere}

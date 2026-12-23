@@ -19,6 +19,7 @@ class UserManagementController extends Controller {
         $data = $this->validateUser($request, null, true);
         $user = User::create([
             'name'=>$data['name'],'email'=>$data['email'],'role'=>$data['role'],
+            'position'=>$data['position'] ?? null,
             'is_active'=>$request->boolean('is_active'),'password'=>Hash::make($data['password']),
         ]);
         ActivityLog::record('user', "Menambah user {$user->name} ({$user->email}) sebagai {$user->role_label}.");
@@ -34,7 +35,8 @@ class UserManagementController extends Controller {
         if ($user->isAdmin() && (!$active || $data['role'] !== 'admin') && $this->activeAdminCount(except:$user->id) < 1) {
             return back()->withInput()->withErrors(['role'=>'Tidak bisa mengubah admin aktif terakhir. Buat admin lain dulu.']);
         }
-        $user->fill(['name'=>$data['name'],'email'=>$data['email'],'role'=>$data['role'],'is_active'=>$active]);
+        $user->fill(['name'=>$data['name'],'email'=>$data['email'],'role'=>$data['role'],
+            'position'=>$data['position'] ?? null,'is_active'=>$active]);
         if (!empty($data['password'])) $user->password = Hash::make($data['password']);
         $user->save();
         ActivityLog::record('user', "Mengubah user {$user->name} ({$user->email}) menjadi {$user->role_label}, status ".($active?'aktif':'nonaktif').(!empty($data['password'])?', password direset':'').'.');
@@ -61,6 +63,7 @@ class UserManagementController extends Controller {
             'name'=>'required|string|max:120',
             'email'=>['required','email','max:160', Rule::unique('users','email')->ignore($user?->id)],
             'role'=>'required|in:admin,kasir',
+            'position'=>'nullable|string|max:100',
             'password'=>($passwordRequired?'required':'nullable').'|string|min:6|max:100',
         ], [
             'name.required'=>'Nama wajib diisi.','email.required'=>'Email wajib diisi.',

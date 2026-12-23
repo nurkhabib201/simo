@@ -3,13 +3,14 @@ namespace App\Http\Controllers;
 use App\Models\Payment;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
+use App\Support\FinanceReport;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 class ReportController extends Controller {
     public function index(Request $request) {
-        [$from, $to] = $this->range($request);
-        $base = Transaction::where('status','!=','batal')->whereBetween('transaction_date',[$from,$to]);
+        [$from, $to, $preset] = $this->range($request);
+        $base = Transaction::where('status','!=','batal')->whereDate('transaction_date','>=',$from)->whereDate('transaction_date','<=',$to);
         $summary = [
             'count' => (clone $base)->count(),
             'revenue' => (clone $base)->sum('total'),
@@ -17,13 +18,18 @@ class ReportController extends Controller {
             'remaining' => (clone $base)->sum('remaining'),
             'discount' => (clone $base)->sum('discount'),
         ];
+        // Keuangan: penjualan bersih, HPP (snapshot harga beli), laba kotor,
+        // margin, refund, penerimaan per metode/bank, tren harian.
+        $finance = FinanceReport::summary($from, $to);
+        $byMethodBank = FinanceReport::receiptsByMethodBank($from, $to);
+        $trend = FinanceReport::dailyTrend($from, $to);
         $byPayment = (clone $base)->select('payment_status', DB::raw('COUNT(*) as total_trx'), DB::raw('SUM(total) as total_nilai'))
             ->groupBy('payment_status')->get();
-        $byStatus = Transaction::whereBetween('transaction_date',[$from,$to])
+        $byStatus = Transaction::whereDate('transaction_date','>=',$from)->whereDate('transaction_date','<=',$to)
             ->select('status', DB::raw('COUNT(*) as total_trx'), DB::raw('SUM(total) as total_nilai'))
             ->groupBy('status')->get();
         $topProducts = TransactionItem::join('transactions','transactions.id','=','transaction_items.transaction_id')
-            ->where('transactions.status','!=','batal')->whereNull('transaction_items.refunded_at')->whereBetween('transactions.transaction_date',[$from,$to])
+            ->where('transactions.status','!=','batal')->whereNull('transaction_items.refunded_at')->whereDate('transactions.transaction_date','>=',$from)->whereDate('transactions.transaction_date','<=',$to)
             ->select('transaction_items.product_name','transaction_items.category',
                 DB::raw('SUM(transaction_items.qty) as qty'), DB::raw('SUM(transaction_items.subtotal) as nilai'))
             ->groupBy('transaction_items.product_name','transaction_items.category')
@@ -55,11 +61,18 @@ class ReportController extends Controller {
                 'total_nilai'=>(float) $byMethodRaw['lainnya']->total_nilai]);
         }
         $byMethodTotal = $byMethod->sum('total_nilai');
-        return view('reports.index', compact('from','to','summary','byPayment','byStatus','topProducts','daily','byMethod','byMethodTotal'));
+        return view('reports.index', compact('from','to','preset','summary','finance','byMethodBank','trend','byPayment','byStatus','topProducts','daily','byMethod','byMethodTotal'));
+    }
+    /** Laporan Keuangan: halaman yang sama, preset bawaan harian (hari ini). */
+    public function finance(Request $request) {
+        if (!$request->query('preset') && !$request->query('from')) {
+            $request->merge(['preset' => 'harian']);
+        }
+        return $this->index($request);
     }
     public function exportCsv(Request $request) {
         [$from, $to] = $this->range($request);
-        $rows = Transaction::with('customer')->whereBetween('transaction_date',[$from,$to])
+        $rows = Transaction::with('customer')->whereDate('transaction_date','>=',$from)->whereDate('transaction_date','<=',$to)
             ->orderBy('transaction_date')->get();
         $filename = 'laporan-transaksi-simo-'.$from.'-sd-'.$to.'.csv';
         return response()->streamDownload(function () use ($rows) {
@@ -75,10 +88,67 @@ class ReportController extends Controller {
             fclose($out);
         }, $filename, ['Content-Type'=>'text/csv; charset=UTF-8']);
     }
+    /** CSV keuangan: ringkasan, tren harian, penerimaan per metode/bank. */
+    public function exportFinanceCsv(Request $request) {
+        [$from, $to] = $this->range($request);
+        $finance = FinanceReport::summary($from, $to);
+        $trend = FinanceReport::dailyTrend($from, $to);
+        $byMethodBank = FinanceReport::receiptsByMethodBank($from, $to);
+        $filename = 'laporan-keuangan-simo-'.$from.'-sd-'.$to.'.csv';
+        return response()->streamDownload(function () use ($from, $to, $finance, $trend, $byMethodBank) {
+            $num = fn ($v) => is_numeric($v) && (float) $v === floor((float) $v) ? (int) $v : $v;
+            $out = fopen('php://output','w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Laporan Keuangan SIMO', $from, $to], ';');
+            fputcsv($out, ['Ringkasan','Nilai'], ';');
+            foreach ([
+                ['Jumlah Transaksi (non-batal)', $finance['count']],
+                ['Penjualan Kotor (subtotal)', $finance['gross_sales']],
+                ['Diskon', $finance['discount']],
+                ['Penjualan Bersih', $finance['net_sales']],
+                ['HPP', $finance['hpp']],
+                ['Laba Kotor', $finance['gross_profit']],
+                ['Margin (%)', $finance['margin_percent']],
+                ['Refund', $finance['refund_total']],
+                ['Sudah Dibayar', $finance['paid']],
+                ['Sisa Tagihan', $finance['remaining']],
+            ] as $row) fputcsv($out, [$row[0], $num($row[1])], ';');
+            fputcsv($out, [], ';');
+            fputcsv($out, ['Tanggal','Transaksi','Penjualan Bersih','HPP','Laba Kotor'], ';');
+            foreach ($trend['rows'] as $r) {
+                fputcsv($out, [$r->date,$r->count,$num($r->net_sales),$num($r->hpp),$num($r->gross_profit)], ';');
+            }
+            fputcsv($out, [], ';');
+            fputcsv($out, ['Metode','Bank/Provider','Frekuensi','Jumlah Diterima'], ';');
+            foreach ($byMethodBank as $r) {
+                fputcsv($out, [$r->label,$r->provider,$r->frekuensi,$num($r->total_nilai)], ';');
+            }
+            fclose($out);
+        }, $filename, ['Content-Type'=>'text/csv; charset=UTF-8']);
+    }
+    /** Preset: harian (hari ini), mingguan (Senin–Minggu ini), bulanan
+     *  (bulan ini), custom (from/to). Tanpa preset + ada from/to = custom;
+     *  tanpa keduanya = bulanan (perilaku lama). */
     private function range(Request $request): array {
-        $from = $request->query('from') ?: Carbon::today()->startOfMonth()->toDateString();
-        $to = $request->query('to') ?: Carbon::today()->toDateString();
-        if ($from > $to) [$from,$to] = [$to,$from];
-        return [$from,$to];
+        $preset = $request->query('preset');
+        $today = Carbon::today();
+        if ($preset === 'harian') {
+            return [$today->toDateString(), $today->toDateString(), 'harian'];
+        }
+        if ($preset === 'mingguan') {
+            return [$today->copy()->startOfWeek(Carbon::MONDAY)->toDateString(),
+                    $today->copy()->endOfWeek(Carbon::SUNDAY)->toDateString(), 'mingguan'];
+        }
+        if ($preset === 'bulanan') {
+            return [$today->copy()->startOfMonth()->toDateString(),
+                    $today->copy()->endOfMonth()->toDateString(), 'bulanan'];
+        }
+        if ($request->query('from') || $request->query('to') || $preset === 'custom') {
+            $from = $request->query('from') ?: $today->startOfMonth()->toDateString();
+            $to = $request->query('to') ?: $today->toDateString();
+            if ($from > $to) [$from,$to] = [$to,$from];
+            return [$from, $to, 'custom'];
+        }
+        return [$today->copy()->startOfMonth()->toDateString(), $today->toDateString(), 'bulanan'];
     }
 }

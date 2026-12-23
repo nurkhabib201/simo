@@ -9,19 +9,19 @@
 <div class="card mb-3"><div class="card-header"><h3 class="card-title">Item Pesanan</h3>
 <div class="card-actions"><span class="{{ status_badge($transaction->status) }}">{{ status_label($transaction->status) }}</span>
 <span class="{{ status_badge($transaction->payment_status) }}">{{ status_label($transaction->payment_status) }}</span></div></div>
-<div class="table-responsive"><table class="table card-table"><thead><tr><th>Item</th><th>Kategori</th><th>Harga</th><th>Qty</th><th class="text-end">Subtotal</th><th class="text-end">Refund</th></tr></thead><tbody>
+<div class="table-responsive"><table class="table card-table"><thead><tr><th>Item</th><th>Kategori</th><th>Harga</th><th>Qty</th><th class="text-end">Subtotal</th>@if(auth()->user()->isAdmin())<th class="text-end">Refund</th>@endif</tr></thead><tbody>
 @foreach($transaction->items as $item)<tr class="{{ $item->is_refunded ? 'item-refunded' : '' }}">
 <td><span class="fw-semibold item-name">{{ $item->product_name }}</span>
 @if($item->is_refunded)<span class="badge bg-red-lt text-red ms-1">REFUND {{ rupiah($item->refund_amount) }}</span>
 <div class="text-secondary small">Di-refund {{ tgl_id($item->refunded_at) }} · Alasan: {{ $item->refund_reason }}</div>@endif</td>
 <td>{{ status_label($item->category) }}</td>
 <td class="money">{{ rupiah($item->price) }}</td><td>{{ $item->qty }}</td><td class="money text-end">{{ rupiah($item->subtotal) }}</td>
-<td class="text-end text-nowrap">
+@if(auth()->user()->isAdmin())<td class="text-end text-nowrap">
 @if($item->is_refunded)<span class="text-secondary small">Sudah refund</span>
-@elseif($transaction->status !== 'batal' && auth()->user()->isAdmin())
+@elseif($transaction->status !== 'batal')
 <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#refund-item-{{ $item->id }}"><i class="ti ti-arrow-back-up"></i> Refund</button>
 @else<span class="text-secondary small">Nota batal</span>@endif
-</td></tr>@endforeach
+</td>@endif</tr>@endforeach
 </tbody></table></div>
 @if($transaction->refunded_at)
 <div class="alert alert-danger m-3 mb-0"><i class="ti ti-receipt-refund me-2"></i>Nota ini sudah di-refund/batal semua pada {{ tgl_id($transaction->refunded_at, true) }}. Alasan: {{ $transaction->refund_reason }}</div>
@@ -56,10 +56,17 @@
 <div class="col-lg-4">
 <div class="card mb-3"><div class="card-header"><h3 class="card-title">Status Pengerjaan</h3></div><div class="card-body">
 <form method="post" action="{{ route('transactions.status',$transaction) }}">@csrf @method('PATCH')
-<select name="status" class="form-select mb-3">@foreach(\App\Models\Transaction::STATUSES as $k=>$v)
+@php $statusOptions = auth()->user()->isAdmin()
+    ? \App\Models\Transaction::STATUSES
+    : array_diff_key(\App\Models\Transaction::STATUSES, ['batal' => true]); @endphp
+<select name="status" class="form-select mb-3">@foreach($statusOptions as $k=>$v)
 <option value="{{ $k }}" @selected($transaction->status===$k)>{{ $v }}</option>@endforeach</select>
 <button class="btn btn-primary w-100" @disabled($transaction->status==='batal')>Perbarui Status</button>
-<div class="form-hint mt-2">Memilih <strong>Batal</strong> akan mengembalikan stok item ke produk.</div></form></div></div>
+@if(auth()->user()->isAdmin())
+<div class="form-hint mt-2">Memilih <strong>Batal</strong> akan mengembalikan stok item ke produk.</div>
+@else
+<div class="form-hint mt-2">Pembatalan &amp; refund hanya bisa dilakukan Admin (petugas RO).</div>
+@endif</form></div></div>
 @if($transaction->remaining > 0 && $transaction->status !== 'batal')
 <div class="card mb-3"><div class="card-header"><h3 class="card-title"><i class="ti ti-cash me-2"></i>Pembayaran / Pelunasan Kasir</h3></div><div class="card-body">
 <div class="d-flex justify-content-between mb-2"><span class="text-secondary">Total</span><strong class="money">{{ rupiah($transaction->total) }}</strong></div>

@@ -29,23 +29,26 @@
             ['transactions.index', 'Daftar Transaksi', 'ti-list', ['transactions.index', 'transactions.show']],
             ['transactions.create', 'Buat Transaksi Baru', 'ti-plus', ['transactions.create']],
           ]],
-          // Kasir (magang) hanya melihat Pelanggan + Produk & Stok di Master Data;
-          // Laporan & Pengaturan khusus Admin (petugas RO). Urutan: Laporan, lalu Pengaturan.
-          ['label' => 'Master Data', 'icon' => 'ti-database', 'items' => [
+          // Kasir (magang) HANYA Dashboard + Transaksi. Master Data, Laporan &
+          // Pengaturan khusus Admin (petugas RO). Urutan: Laporan, lalu Pengaturan.
+          ['label' => 'Master Data', 'icon' => 'ti-database', 'admin' => true, 'items' => [
             ['customers.index', 'Pelanggan', 'ti-users', ['customers.*']],
-            ['categories.index', 'Kategori', 'ti-tags', ['categories.*'], true],
+            ['eye-examinations.index', 'Rekam Medis', 'ti-eye', ['eye-examinations.*']],
+            ['categories.index', 'Kategori', 'ti-tags', ['categories.*']],
             ['products.index', 'Produk & Stok', 'ti-package', ['products.*']],
-            ['suppliers.index', 'Supplier', 'ti-truck', ['suppliers.*'], true],
-            ['stock-opnames.index', 'Stok Opname', 'ti-clipboard-check', ['stock-opnames.*'], true],
+            ['suppliers.index', 'Supplier', 'ti-truck', ['suppliers.*']],
+            ['stock-opnames.index', 'Stok Opname', 'ti-clipboard-check', ['stock-opnames.*']],
           ]],
           ['label' => 'Laporan', 'icon' => 'ti-chart-bar', 'admin' => true, 'items' => [
             ['reports.index', 'Ringkasan Laporan', 'ti-chart-bar', ['reports.index']],
+            ['reports.finance', 'Laporan Keuangan', 'ti-report-money', ['reports.finance']],
             ['reports.export', 'Export CSV', 'ti-file-spreadsheet', ['reports.export']],
           ]],
           ['label' => 'Pengaturan', 'icon' => 'ti-settings', 'admin' => true, 'items' => [
             ['settings.profile', 'Profil Usaha', 'ti-building-store', ['settings.profile']],
             ['settings.receipt', 'Pengaturan Struk', 'ti-receipt-2', ['settings.receipt']],
             ['settings.users.index', 'User Management', 'ti-users-group', ['settings.users.*']],
+            ['settings.employees.index', 'Karyawan', 'ti-id-badge-2', ['settings.employees.*']],
             ['settings.update', 'Update Aplikasi', 'ti-cloud-download', ['settings.update']],
             ['settings.backup', 'Backup', 'ti-database-export', ['settings.backup']],
             ['settings.activity-logs', 'Log Sistem', 'ti-history', ['settings.activity-logs']],
@@ -117,7 +120,10 @@
           @empty
           <div class="dropdown-item text-secondary"><i class="ti ti-circle-check text-green me-2"></i>Semua stok aman (≥ 5).</div>
           @endforelse
-          @if(($lowStockCount ?? 0) > 10)
+          @if(($lowStockCount ?? 0) > 0 && !auth()->user()?->isAdmin())
+          <div class="dropdown-item text-secondary small">Stok menipis? Laporkan ke Admin (petugas RO) untuk diisi.</div>
+          @endif
+          @if(($lowStockCount ?? 0) > 10 && auth()->user()?->isAdmin())
           <a class="dropdown-item text-center" href="{{ route('products.index') }}">Lihat semua produk…</a>
           @endif
         </div>

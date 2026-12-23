@@ -44,3 +44,25 @@ if (!function_exists('receipt_logo_url')) {
         return asset('storage/'.$logo);
     }
 }
+
+if (!function_exists('rx_summary')) {
+    /** Ringkas resep OD/OS dari transaksi / rekam medis: "OD -2.25 / -0.50 x180 · OS -2.00 · PD 62". */
+    function rx_summary($r): string {
+        $fmt = fn ($v) => $v === null || $v === '' ? null : number_format((float) $v, 2, '.', '');
+        $eye = function ($sph, $cyl, $axis, $add) use ($fmt) {
+            $parts = array_filter([$fmt($sph), $fmt($cyl)], fn ($x) => $x !== null);
+            if (!$parts && $add === null) return null;
+            $txt = $parts ? implode(' / ', $parts) : '-';
+            if ($axis !== null && $axis !== '') $txt .= ' x'.$axis;
+            if ($add !== null && $add !== '') $txt .= ' Add '.$fmt($add);
+            return $txt;
+        };
+        $od = $eye($r->od_sph ?? null, $r->od_cyl ?? null, $r->od_axis ?? null, $r->od_add ?? null);
+        $os = $eye($r->os_sph ?? null, $r->os_cyl ?? null, $r->os_axis ?? null, $r->os_add ?? null);
+        $out = [];
+        if ($od) $out[] = 'OD '.$od;
+        if ($os) $out[] = 'OS '.$os;
+        if (!empty($r->pd)) $out[] = 'PD '.rtrim(rtrim(number_format((float) $r->pd, 2, '.', ''), '0'), '.');
+        return $out ? implode(' · ', $out) : 'Tanpa resep';
+    }
+}

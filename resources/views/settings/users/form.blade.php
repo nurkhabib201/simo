@@ -11,13 +11,16 @@
 <div class="mb-3"><label class="form-label required">Email (untuk login)</label>
 <input class="form-control @error('email') is-invalid @enderror" name="email" type="email" value="{{ old('email',$user->email) }}" placeholder="nama@simo.test" required>
 @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+<div class="mb-3"><label class="form-label">Jabatan</label>
+<input class="form-control @error('position') is-invalid @enderror" name="position" value="{{ old('position',$user->position) }}" placeholder="Mis. Petugas RO, Kasir Magang, Supervisor">
+@error('position')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
 <div class="row g-3">
 <div class="col-md-6"><label class="form-label required">Role</label>
 <select class="form-select @error('role') is-invalid @enderror" name="role" required>
   <option value="kasir" @selected(old('role',$user->role)==='kasir')>Kasir — Magang SMK/Mahasiswa (terbatas)</option>
   <option value="admin" @selected(old('role',$user->role)==='admin')>Admin — Petugas RO (akses penuh)</option>
 </select>@error('role')<div class="invalid-feedback">{{ $message }}</div>@enderror
-<div class="form-hint">Kasir tidak bisa membuka Pengaturan, refund, backup, log, update, dan edit master data sensitif.</div></div>
+<div class="form-hint">Kasir hanya melayani transaksi: tidak bisa membuka master data, rekam medis, refund/batal, laporan, karyawan, dan pengaturan.</div></div>
 <div class="col-md-6"><label class="form-label {{ $user->exists ? '' : 'required' }}">{{ $user->exists ? 'Password Baru (kosongkan bila tidak diganti)' : 'Password' }}</label>
 <input class="form-control @error('password') is-invalid @enderror" name="password" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter">
 @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>

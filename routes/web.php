@@ -5,6 +5,8 @@ use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\EyeExaminationController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
@@ -24,23 +26,19 @@ Route::middleware('guest')->group(function () {
 /*
  * Role:
  * - Admin (petugas RO): akses penuh.
- * - Kasir (magang SMK/mahasiswa): dashboard, transaksi + pembayaran,
- *   pelanggan lihat/tambah, lihat produk/stok. Sisanya khusus admin (403).
+ * - Kasir (magang SMK/mahasiswa): HANYA melayani transaksi — dashboard
+ *   sederhana, buat/lihat transaksi, terima pembayaran, cetak nota, dan
+ *   ubah status pengerjaan (selain batal). Master data (pelanggan, produk
+ *   & stok, kategori, supplier, opname), refund/batal, hapus, laporan, dan
+ *   pengaturan khusus admin (403) agar kasir tidak bisa memanipulasi stok
+ *   atau uang (anti-fraud). Pelanggan baru ditambah cepat dari form transaksi.
  */
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class,'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class,'index'])->name('dashboard');
 
-    // Pelanggan: kasir boleh lihat + tambah
-    Route::get('/customers', [CustomerController::class,'index'])->name('customers.index');
-    Route::get('/customers/create', [CustomerController::class,'create'])->name('customers.create');
-    Route::post('/customers', [CustomerController::class,'store'])->name('customers.store');
-    Route::get('/customers/{customer}', [CustomerController::class,'show'])->whereNumber('customer')->name('customers.show');
-    // Produk & stok: kasir hanya lihat
-    Route::get('/products', [ProductController::class,'index'])->name('products.index');
-    Route::get('/products/{product}', [ProductController::class,'show'])->whereNumber('product')->name('products.show');
-
-    // Transaksi + pembayaran: kasir boleh
+    // Transaksi + pembayaran: kasir boleh (status 'batal' ditolak 403 untuk
+    // kasir di TransactionController::updateStatus karena mengembalikan stok)
     Route::get('/transactions', [TransactionController::class,'index'])->name('transactions.index');
     Route::get('/transactions/create', [TransactionController::class,'create'])->name('transactions.create');
     Route::post('/transactions', [TransactionController::class,'store'])->name('transactions.store');
@@ -48,16 +46,28 @@ Route::middleware('auth')->group(function () {
     Route::get('/transactions/{transaction}/print', [TransactionController::class,'print'])->name('transactions.print');
     Route::patch('/transactions/{transaction}/status', [TransactionController::class,'updateStatus'])->name('transactions.status');
     Route::post('/transactions/{transaction}/payments', [TransactionController::class,'addPayment'])->name('transactions.payments.store');
+    // Resep terakhir pelanggan untuk form transaksi: kasir boleh memakai
+    // (hanya baca resep), rekam medisnya sendiri khusus admin di bawah.
+    Route::get('/customers/{customer}/latest-prescription', [EyeExaminationController::class,'latestPrescription'])
+        ->whereNumber('customer')->name('customers.latest-prescription');
 
     // Khusus Admin (petugas RO)
     Route::middleware('admin')->group(function () {
+        // Master data pelanggan & produk/stok: khusus admin, termasuk lihat.
+        Route::get('/customers', [CustomerController::class,'index'])->name('customers.index');
+        Route::get('/customers/create', [CustomerController::class,'create'])->name('customers.create');
+        Route::post('/customers', [CustomerController::class,'store'])->name('customers.store');
+        Route::get('/customers/{customer}', [CustomerController::class,'show'])->whereNumber('customer')->name('customers.show');
         Route::get('/customers/{customer}/edit', [CustomerController::class,'edit'])->name('customers.edit');
         Route::match(['put','patch'], '/customers/{customer}', [CustomerController::class,'update'])->name('customers.update');
         Route::delete('/customers/{customer}', [CustomerController::class,'destroy'])->name('customers.destroy');
 
+        Route::resource('eye-examinations', EyeExaminationController::class);
         Route::resource('categories', CategoryController::class);
         Route::resource('suppliers', SupplierController::class);
+        Route::get('/products', [ProductController::class,'index'])->name('products.index');
         Route::get('/products/create', [ProductController::class,'create'])->name('products.create');
+        Route::get('/products/{product}', [ProductController::class,'show'])->whereNumber('product')->name('products.show');
         Route::post('/products', [ProductController::class,'store'])->name('products.store');
         Route::get('/products/{product}/edit', [ProductController::class,'edit'])->name('products.edit');
         Route::match(['put','patch'], '/products/{product}', [ProductController::class,'update'])->name('products.update');
@@ -73,7 +83,9 @@ Route::middleware('auth')->group(function () {
 
         // Laporan
         Route::get('/reports', [ReportController::class,'index'])->name('reports.index');
+        Route::get('/reports/finance', [ReportController::class,'finance'])->name('reports.finance');
         Route::get('/reports/export-csv', [ReportController::class,'exportCsv'])->name('reports.export');
+        Route::get('/reports/export-finance-csv', [ReportController::class,'exportFinanceCsv'])->name('reports.export-finance');
 
         // Pengaturan
         Route::get('/settings/profile', [SettingController::class,'profile'])->name('settings.profile');
@@ -82,6 +94,13 @@ Route::middleware('auth')->group(function () {
         Route::put('/settings/receipt', [SettingController::class,'updateReceipt'])->name('settings.receipt.update');
         Route::resource('/settings/users', UserManagementController::class)
             ->names('settings.users')->except(['show']);
+        // Karyawan: jabatan, jadwal kerja, evaluasi & kinerja (khusus admin).
+        Route::get('/settings/employees', [EmployeeController::class,'index'])->name('settings.employees.index');
+        Route::get('/settings/employees/{user}', [EmployeeController::class,'show'])->whereNumber('user')->name('settings.employees.show');
+        Route::put('/settings/employees/{user}/position', [EmployeeController::class,'updatePosition'])->whereNumber('user')->name('settings.employees.position');
+        Route::put('/settings/employees/{user}/schedules', [EmployeeController::class,'updateSchedules'])->whereNumber('user')->name('settings.employees.schedules');
+        Route::post('/settings/employees/{user}/evaluations', [EmployeeController::class,'storeEvaluation'])->whereNumber('user')->name('settings.employees.evaluations.store');
+        Route::delete('/settings/employees/{user}/evaluations/{evaluation}', [EmployeeController::class,'destroyEvaluation'])->whereNumber(['user','evaluation'])->name('settings.employees.evaluations.destroy');
         Route::get('/settings/update', [UpdateController::class,'index'])->name('settings.update');
         Route::post('/settings/update', [UpdateController::class,'run'])->name('settings.update.run');
         Route::get('/settings/backup', [BackupController::class,'index'])->name('settings.backup');
