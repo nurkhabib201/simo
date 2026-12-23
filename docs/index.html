@@ -73,7 +73,7 @@ input,select,textarea{font-family:inherit;font-size:14px;color:var(--text)}
   border-radius:var(--radius);padding:14px;font-size:12.5px;color:#3f4450}
 .side-card b{display:block;font-size:13px;color:var(--text);margin-bottom:4px}
 .main{flex:1;min-width:0;width:100%;display:flex;flex-direction:column}
-.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:12px 28px;width:100%;
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;padding:12px 28px;width:100%;
   background:rgba(246,247,249,.82);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
   border-bottom:1px solid var(--border)}
 .topbar .search{flex:1;max-width:460px;position:relative}
@@ -92,8 +92,9 @@ input,select,textarea{font-family:inherit;font-size:14px;color:var(--text)}
 .content{flex:1;width:100%;max-width:none;margin:0;padding:28px}
 .page-pretitle{color:var(--muted);font-size:13px;margin:0}
 .page-title{font-size:27px;font-weight:800;letter-spacing:-.03em;margin:2px 0 4px}
-.page-sub{color:var(--muted);margin:0 0 20px}
-.head-row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.page-sub{color:var(--muted);margin:0}
+.head-row{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:20px}
+.head-row .btn{flex:0 0 auto}
 
 /* ---------- Components ---------- */
 .btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);background:#fff;color:var(--text);
@@ -106,9 +107,9 @@ input,select,textarea{font-family:inherit;font-size:14px;color:var(--text)}
 .btn-ghost{border-color:transparent;background:transparent;color:var(--muted)}
 .btn-ghost:hover{background:rgba(94,106,210,.08)}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
-.card-h{padding:16px 20px;border-bottom:1px solid var(--border);font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card-h{padding:16px 20px;border-bottom:1px solid var(--border);font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .card-b{padding:18px 20px}
-.grid{display:grid;gap:16px}
+.grid{display:grid;gap:18px}
 .stats{grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}
 .stat{padding:18px 20px}
 .stat .lbl{color:var(--muted);font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
@@ -135,14 +136,16 @@ tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:rgba(94,10
 .b-low{background:rgba(240,68,56,.12);color:#b42318}
 .b-ok{background:rgba(18,183,106,.14);color:#067647}
 .muted{color:var(--muted)}.small{font-size:12.5px}.right{text-align:right}.bold{font-weight:700}
-.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
-.toolbar .grow{flex:1;min-width:200px}
+.toolbar{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.toolbar .grow{flex:1 1 240px;min-width:min(240px,100%)}
+.toolbar select.inp{width:auto;flex:0 1 auto;min-width:190px}
+.toolbar .btn{flex:0 0 auto}
 .field{margin-bottom:14px}
 .field label{display:block;font-weight:600;font-size:13.5px;margin-bottom:6px}
 .field label .req{color:var(--red)}
 .inp{width:100%;padding:10px 13px;border:1px solid var(--border);border-radius:11px;background:#fff;outline:none}
 .inp:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(94,106,210,.18)}
-.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .form-grid .span2{grid-column:span 2}
 .rx-table td,.rx-table th{padding:8px 10px}
 .rx-table .inp{padding:8px 10px;text-align:center}
@@ -175,7 +178,10 @@ tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:rgba(94,10
   .sidebar{position:fixed;left:0;top:0;margin-left:0;transform:translateX(-105%);box-shadow:0 0 60px rgba(0,0,0,.2)}
   .app.sidebar-collapsed .sidebar{margin-left:0}
   .sidebar.open{transform:translateX(0)}
-  .content{padding:18px 14px;width:100%}.topbar{padding:10px 14px}
+  .content{padding:20px 16px;width:100%}.topbar{padding:10px 14px;gap:14px}
+  .head-row{gap:14px;margin-bottom:18px}
+  .toolbar{gap:14px;margin-bottom:18px}
+  .toolbar select.inp{flex:1 1 180px}
   .form-grid{grid-template-columns:1fr}.form-grid .span2{grid-column:span 1}
   .user-chip .who{display:none}
   th,td{padding:10px 12px}
@@ -252,7 +258,7 @@ tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:rgba(94,10
         <b>Sistem Informasi Manajemen Optikal</b>
         Transaksi kacamata, resep, stok, dan laporan dalam satu tempat.
         <button class="btn btn-primary btn-block btn-sm" style="margin-top:12px" onclick="go('newTx')">＋ Transaksi Baru</button>
-        <button class="btn btn-block btn-sm" style="margin-top:8px" onclick="resetDemo()">↺ Reset Demo</button>
+        <button class="btn btn-block btn-sm" style="margin-top:12px" onclick="resetDemo()">↺ Reset Demo</button>
       </div>
     </div>
   </aside>
@@ -533,7 +539,7 @@ function txDetail(id){
   openModal(`
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
       <div><h3>${esc(t.code)}</h3><div class="muted small">${fmtDate(t.date)} · Ambil ${fmtDate(t.pickup)}</div></div>
-      <div style="display:flex;gap:8px">${statusBadge(t)} ${payBadge(t)}</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">${statusBadge(t)} ${payBadge(t)}</div>
     </div>
     <dl class="kv">
       <dt>Pelanggan</dt><dd>${esc(c?.name||"-")} <span class="muted">(${esc(c?.phone||"")})</span></dd>
@@ -634,7 +640,7 @@ function renderNewTx(){
           <select class="inp" id="fMethod"><option>Tunai</option><option>Transfer</option><option>QRIS</option><option>Kartu Debit</option><option>Kartu Kredit</option></select></div>
         <div class="sum-row"><span class="muted">Sisa Tagihan</span><b id="sumRemain" style="color:var(--red)">Rp0</b></div>
         <button class="btn btn-primary btn-block" style="margin-top:14px" onclick="saveNewTx()">Simpan Transaksi</button>
-        <button class="btn btn-block" style="margin-top:9px" onclick="go('transactions')">Batal</button>
+        <button class="btn btn-block" style="margin-top:12px" onclick="go('transactions')">Batal</button>
       </div></div></div>
     </div>`;
   const calc=()=>{
@@ -694,7 +700,7 @@ function addCustomer(){
       <div class="field"><label>Email</label><input class="inp" id="cEmail" type="email" placeholder="nama@email.com"></div>
     </div>
     <div class="field"><label>Alamat</label><input class="inp" id="cAddr" placeholder="Alamat singkat"></div>
-    <div style="display:flex;gap:10px"><button class="btn btn-primary" onclick="saveCustomer()">Simpan Pelanggan</button>
+    <div style="display:flex;gap:14px;flex-wrap:wrap"><button class="btn btn-primary" onclick="saveCustomer()">Simpan Pelanggan</button>
     <button class="btn btn-ghost" onclick="closeModal()">Batal</button></div>`);
   $("#cName").focus();
 }
@@ -743,7 +749,7 @@ function addProduct(){
       <div class="field"><label>Harga Jual (Rp) <span class="req">*</span></label><input class="inp" id="pPrice" type="number" min="0" step="1000" placeholder="500000"></div>
       <div class="field"><label>Stok Awal</label><input class="inp" id="pStock" type="number" min="0" value="10"></div>
     </div>
-    <div style="display:flex;gap:10px"><button class="btn btn-primary" onclick="saveProduct()">Simpan Produk</button>
+    <div style="display:flex;gap:14px;flex-wrap:wrap"><button class="btn btn-primary" onclick="saveProduct()">Simpan Produk</button>
     <button class="btn btn-ghost" onclick="closeModal()">Batal</button></div>`);
   $("#pName").focus();
 }
