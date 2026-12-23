@@ -29,24 +29,37 @@
             ['transactions.index', 'Daftar Transaksi', 'ti-list', ['transactions.index', 'transactions.show']],
             ['transactions.create', 'Buat Transaksi Baru', 'ti-plus', ['transactions.create']],
           ]],
+          // Kasir (magang) hanya melihat Pelanggan + Produk & Stok di Master Data;
+          // Laporan & Pengaturan khusus Admin (petugas RO). Urutan: Laporan, lalu Pengaturan.
           ['label' => 'Master Data', 'icon' => 'ti-database', 'items' => [
             ['customers.index', 'Pelanggan', 'ti-users', ['customers.*']],
-            ['categories.index', 'Kategori', 'ti-tags', ['categories.*']],
+            ['categories.index', 'Kategori', 'ti-tags', ['categories.*'], true],
             ['products.index', 'Produk & Stok', 'ti-package', ['products.*']],
-            ['suppliers.index', 'Supplier', 'ti-truck', ['suppliers.*']],
-            ['stock-opnames.index', 'Stok Opname', 'ti-clipboard-check', ['stock-opnames.*']],
+            ['suppliers.index', 'Supplier', 'ti-truck', ['suppliers.*'], true],
+            ['stock-opnames.index', 'Stok Opname', 'ti-clipboard-check', ['stock-opnames.*'], true],
           ]],
-          ['label' => 'Laporan', 'icon' => 'ti-chart-bar', 'items' => [
+          ['label' => 'Laporan', 'icon' => 'ti-chart-bar', 'admin' => true, 'items' => [
             ['reports.index', 'Ringkasan Laporan', 'ti-chart-bar', ['reports.index']],
             ['reports.export', 'Export CSV', 'ti-file-spreadsheet', ['reports.export']],
           ]],
-          ['label' => 'Pengaturan', 'icon' => 'ti-settings', 'items' => [
+          ['label' => 'Pengaturan', 'icon' => 'ti-settings', 'admin' => true, 'items' => [
             ['settings.profile', 'Profil Usaha', 'ti-building-store', ['settings.profile']],
             ['settings.receipt', 'Pengaturan Struk', 'ti-receipt-2', ['settings.receipt']],
+            ['settings.users.index', 'User Management', 'ti-users-group', ['settings.users.*']],
+            ['settings.update', 'Update Aplikasi', 'ti-cloud-download', ['settings.update']],
             ['settings.backup', 'Backup', 'ti-database-export', ['settings.backup']],
             ['settings.activity-logs', 'Log Sistem', 'ti-history', ['settings.activity-logs']],
           ]],
         ];
+      @endphp
+      @php
+        $isAdmin = auth()->user()?->isAdmin();
+        $groups = collect($groups)
+          ->reject(fn($g) => ($g['admin'] ?? false) && !$isAdmin)
+          ->map(function ($g) use ($isAdmin) {
+              $g['items'] = collect($g['items'])->reject(fn($i) => ($i[4] ?? false) && !$isAdmin)->values()->all();
+              return $g;
+          })->all();
       @endphp
       <nav class="sidebar-nav" aria-label="Menu utama">
         @foreach($groups as $group)
@@ -97,7 +110,9 @@
               <div class="fw-semibold text-truncate">{{ $lp->name }}</div>
               <div class="text-secondary small">{{ $lp->sku }} · {{ $lp->category_name }} · stok <strong class="text-red">{{ $lp->stock }} {{ $lp->unit }}</strong></div>
             </div>
+            @if(auth()->user()?->isAdmin())
             <a href="{{ route('stock-opnames.create', ['product_id' => $lp->id]) }}" class="btn btn-sm btn-primary flex-shrink-0"><i class="ti ti-package-import"></i> Isi Stok</a>
+            @endif
           </div>
           @empty
           <div class="dropdown-item text-secondary"><i class="ti ti-circle-check text-green me-2"></i>Semua stok aman (≥ 5).</div>
@@ -110,7 +125,7 @@
       <div class="dropdown">
         <a href="#" class="d-flex align-items-center gap-2 text-reset text-decoration-none" data-bs-toggle="dropdown">
           <span class="avatar avatar-sm">{{ strtoupper(substr(auth()->user()->name,0,1)) }}</span>
-          <span class="d-none d-xl-block lh-1"><span class="fw-semibold d-block">{{ auth()->user()->name }}</span><small class="text-secondary">{{ auth()->user()->email }}</small></span>
+          <span class="d-none d-xl-block lh-1"><span class="fw-semibold d-block">{{ auth()->user()->name }}</span><small class="text-secondary">{{ auth()->user()->email }} · {{ auth()->user()->role_label }}</small></span>
           <i class="ti ti-chevron-down text-secondary"></i></a>
         <div class="dropdown-menu dropdown-menu-end">
           <a class="dropdown-item" href="{{ route('dashboard') }}"><i class="ti ti-layout-dashboard me-2"></i>Dashboard</a>

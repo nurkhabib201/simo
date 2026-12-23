@@ -18,7 +18,7 @@
 <td class="money">{{ rupiah($item->price) }}</td><td>{{ $item->qty }}</td><td class="money text-end">{{ rupiah($item->subtotal) }}</td>
 <td class="text-end text-nowrap">
 @if($item->is_refunded)<span class="text-secondary small">Sudah refund</span>
-@elseif($transaction->status !== 'batal')
+@elseif($transaction->status !== 'batal' && auth()->user()->isAdmin())
 <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#refund-item-{{ $item->id }}"><i class="ti ti-arrow-back-up"></i> Refund</button>
 @else<span class="text-secondary small">Nota batal</span>@endif
 </td></tr>@endforeach
@@ -71,7 +71,7 @@
 <a href="{{ route('transactions.show',$transaction) }}" class="btn btn-outline-secondary py-2">Batal</a>
 </div>
 </form></div></div>@endif
-@if($transaction->status !== 'batal' && $transaction->has_active_items)
+@if($transaction->status !== 'batal' && $transaction->has_active_items && auth()->user()->isAdmin())
 <div class="card mb-3 border-danger"><div class="card-header"><h3 class="card-title"><i class="ti ti-receipt-refund me-2"></i>Refund / Batal Semua 1 Nota</h3></div><div class="card-body">
 <p class="text-secondary small">Semua item aktif di-refund, stok kembali, dan nota menjadi <strong>Batal</strong>. Tindakan ini tidak bisa dibatalkan.</p>
 <form method="post" action="{{ route('transactions.refund-all',$transaction) }}"
@@ -81,13 +81,13 @@
 <textarea name="reason" rows="2" class="form-control" required placeholder="mis. pelanggan membatalkan pesanan"></textarea></div>
 <button class="btn btn-danger w-100"><i class="ti ti-receipt-refund"></i> Refund / Batal Semua Nota</button></form></div></div>
 @endif
-<div class="card"><div class="card-body">
+@if(auth()->user()->isAdmin())<div class="card"><div class="card-body">
 <form method="post" action="{{ route('transactions.destroy',$transaction) }}" onsubmit="return confirm('Hapus transaksi ini? Stok akan dikembalikan bila belum.')">
 @csrf @method('DELETE')<button class="btn btn-outline-danger w-100"><i class="ti ti-trash"></i> Hapus Transaksi</button></form>
-</div></div>
+</div></div>@endif
 </div></div>
 @foreach($transaction->items as $item)
-@if(!$item->is_refunded && $transaction->status !== 'batal')
+@if(!$item->is_refunded && $transaction->status !== 'batal' && auth()->user()->isAdmin())
 <div class="modal modal-blur fade" id="refund-item-{{ $item->id }}" tabindex="-1" aria-hidden="true">
 <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
 <form method="post" action="{{ route('transactions.items.refund', [$transaction, $item]) }}">

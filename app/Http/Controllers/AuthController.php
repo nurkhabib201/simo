@@ -11,9 +11,9 @@ class AuthController extends Controller {
     public function login(Request $request) {
         $data = $request->validate(['email'=>'required|email','password'=>'required|string'],
             ['email.required'=>'Email wajib diisi.','email.email'=>'Format email tidak valid.','password.required'=>'Kata sandi wajib diisi.']);
-        if (!Auth::attempt($data, $request->boolean('remember'))) {
+        if (!Auth::attempt($data + ['is_active' => true], $request->boolean('remember'))) {
             return back()->withInput($request->only('email'))
-                ->withErrors(['email'=>'Email atau kata sandi salah. Silakan coba lagi.']);
+                ->withErrors(['email'=>'Email atau kata sandi salah, atau akun nonaktif. Silakan coba lagi.']);
         }
         $request->session()->regenerate();
         ActivityLog::record('login', Auth::user()->name.' ('.Auth::user()->email.') masuk ke SIMO.');

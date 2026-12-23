@@ -21,6 +21,8 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'role',
+        'is_active',
         'password',
     ];
 
@@ -44,6 +46,14 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
         ];
+    }
+
+    /** Admin = petugas RO (akses penuh). Kasir = magang SMK/mahasiswa (terbatas). */
+    public function isAdmin(): bool { return $this->role === 'admin'; }
+    public function isKasir(): bool { return $this->role === 'kasir'; }
+    public function getRoleLabelAttribute(): string {
+        return $this->isAdmin() ? 'Admin · Petugas RO' : 'Kasir · Magang';
     }
 }

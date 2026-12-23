@@ -19,11 +19,25 @@ bisa diklik dan dicoba langsung di browser (data demo tersimpan di browser kamu)
 
 ## Akun Demo
 
-| Email | Kata Sandi |
-|---|---|
-| `admin@simo.test` | `password` |
+| Role | Email | Kata Sandi | Akses |
+|---|---|---|---|
+| **Admin (Petugas RO)** | `admin@simo.test` | `password` | Penuh: master data, refund, laporan, pengaturan, user management, update |
+| **Kasir (Magang SMK/Mahasiswa)** | `kasir@simo.test` | `password` | Terbatas: dashboard, transaksi & pembayaran, pelanggan, lihat produk/stok |
+
+Di layar login, kedua akun demo ini bisa diklik untuk mengisi otomatis.
+User lain bisa ditambah/diubah di **Pengaturan → User Management** (khusus Admin).
 
 > Segera ganti kata sandi ini bila dipakai untuk toko sungguhan.
+
+## Update Aplikasi
+
+Admin bisa cek & pasang versi terbaru dari GitHub lewat **Pengaturan → Update Aplikasi**:
+klik **Cek Update** untuk membandingkan versi terpasang dengan commit terbaru
+`nurkhabib201/simo`, backup dulu di **Pengaturan → Backup**, lalu **Update Sekarang**
+(menjalankan `git pull origin main` + `php artisan migrate --force` + clear cache).
+Update otomatis hanya jalan bila aplikasi terpasang sebagai repo git dengan working
+tree bersih; instalasi ZIP bisa update manual dengan menimpa file aplikasi
+(jangan timpa `.env` dan data) lalu `php artisan migrate --force`.
 
 ## Cara Install
 

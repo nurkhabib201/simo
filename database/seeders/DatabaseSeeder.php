@@ -12,8 +12,11 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 class DatabaseSeeder extends Seeder {
     public function run(): void {
+        // Admin = petugas RO (akses penuh); Kasir = magang SMK/mahasiswa (terbatas)
         $admin = User::updateOrCreate(['email'=>'admin@simo.test'],
-            ['name'=>'Admin SIMO','password'=>Hash::make('password')]);
+            ['name'=>'Admin RO','role'=>'admin','is_active'=>true,'password'=>Hash::make('password')]);
+        User::updateOrCreate(['email'=>'kasir@simo.test'],
+            ['name'=>'Kasir Magang','role'=>'kasir','is_active'=>true,'password'=>Hash::make('password')]);
         // Master kategori (slug sama dengan kolom string lama products.category)
         $categories = collect([
             ['Frame','frame','Frame / bingkai kacamata'],

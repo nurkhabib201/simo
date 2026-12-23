@@ -304,8 +304,25 @@ input[readonly],input:disabled{background:#f2f4f7;color:var(--muted)}
         <input class="inp" id="loginPass" type="password" value="password" required autocomplete="current-password"></div>
       <button class="btn btn-primary btn-block" type="submit">Masuk →</button>
     </form>
+    <div style="margin-top:20px">
+      <p class="muted small" style="text-align:center;margin:0 0 10px">
+        Akun demo — klik untuk mengisi email &amp; kata sandi otomatis:</p>
+      <button type="button" class="btn btn-block demo-account" data-demo-email="admin@simo.test"
+        onclick="fillDemoAccount('admin@simo.test')"
+        style="justify-content:flex-start;text-align:left;margin-bottom:10px;padding:12px 16px">
+        <span style="flex:1"><b>👑 Admin (Petugas RO)</b><br>
+        <span class="muted small">admin@simo.test / password · akses penuh</span></span>
+        <span aria-hidden="true">→</span>
+      </button>
+      <button type="button" class="btn btn-block demo-account" data-demo-email="kasir@simo.test"
+        onclick="fillDemoAccount('kasir@simo.test')"
+        style="justify-content:flex-start;text-align:left;padding:12px 16px">
+        <span style="flex:1"><b>🧑‍🎓 Kasir (Magang SMK/Mahasiswa)</b><br>
+        <span class="muted small">kasir@simo.test / password · akses terbatas</span></span>
+        <span aria-hidden="true">→</span>
+      </button>
+    </div>
     <p class="muted small" style="text-align:center;margin:18px 0 0">
-      Akun demo: <b>admin@simo.test</b> / <b>password</b><br>
       Ini simulator interaktif — data tersimpan di browser kamu, bukan server asli.
     </p>
   </div>
@@ -335,26 +352,14 @@ input[readonly],input:disabled{background:#f2f4f7;color:var(--muted)}
         </button>
         <div class="acc-panel"><div class="acc-panel-inner">
           <button class="acc-item" data-view="customers">Pelanggan</button>
-          <button class="acc-item" data-view="categories">Kategori</button>
+          <button class="acc-item" data-view="categories" data-admin-only>Kategori</button>
           <button class="acc-item" data-view="products">Produk &amp; Stok</button>
-          <button class="acc-item" data-view="suppliers">Supplier</button>
-          <button class="acc-item" data-view="opname">Stok Opname</button>
+          <button class="acc-item" data-view="suppliers" data-admin-only>Supplier</button>
+          <button class="acc-item" data-view="opname" data-admin-only>Stok Opname</button>
         </div></div>
       </div>
 
-      <div class="acc-group" data-group="settings">
-        <button type="button" class="acc-head" aria-expanded="false" onclick="toggleAccordion(this)">
-          <span class="ico">⚙️</span><span class="acc-label">Pengaturan</span><span class="acc-chevron">▾</span>
-        </button>
-        <div class="acc-panel"><div class="acc-panel-inner">
-          <button class="acc-item" data-view="profile">Profil Usaha</button>
-          <button class="acc-item" data-view="receipt">Pengaturan Struk</button>
-          <button class="acc-item" data-view="backup">Backup</button>
-          <button class="acc-item" data-view="logs">Log Sistem</button>
-        </div></div>
-      </div>
-
-      <div class="acc-group" data-group="reports">
+      <div class="acc-group" data-group="reports" data-admin-only>
         <button type="button" class="acc-head" aria-expanded="false" onclick="toggleAccordion(this)">
           <span class="ico">📊</span><span class="acc-label">Laporan</span><span class="acc-chevron">▾</span>
         </button>
@@ -363,12 +368,25 @@ input[readonly],input:disabled{background:#f2f4f7;color:var(--muted)}
           <button class="acc-item" type="button" onclick="go('reports');exportCSV()">Export CSV</button>
         </div></div>
       </div>
+
+      <div class="acc-group" data-group="settings" data-admin-only>
+        <button type="button" class="acc-head" aria-expanded="false" onclick="toggleAccordion(this)">
+          <span class="ico">⚙️</span><span class="acc-label">Pengaturan</span><span class="acc-chevron">▾</span>
+        </button>
+        <div class="acc-panel"><div class="acc-panel-inner">
+          <button class="acc-item" data-view="profile">Profil Usaha</button>
+          <button class="acc-item" data-view="receipt">Pengaturan Struk</button>
+          <button class="acc-item" data-view="users">User Management</button>
+          <button class="acc-item" data-view="update">Update Aplikasi</button>
+          <button class="acc-item" data-view="backup">Backup</button>
+          <button class="acc-item" data-view="logs">Log Sistem</button>
+        </div></div>
+      </div>
     </nav>
     <div class="side-foot">
       <div class="side-card">
         <b>Sistem Informasi Manajemen Optikal</b>
         Transaksi kacamata, resep, stok, dan laporan dalam satu tempat.
-        <button class="btn btn-block btn-sm" style="margin-top:12px" onclick="resetDemo()">↺ Reset Demo</button>
       </div>
     </div>
   </aside>
@@ -385,8 +403,9 @@ input[readonly],input:disabled{background:#f2f4f7;color:var(--muted)}
         <div class="bell-panel" id="bellPanel" role="menu" aria-label="Daftar produk stok kurang dari 5"></div>
       </div>
       <div class="user-chip">
-        <div class="avatar">A</div>
-        <div class="who"><b>Admin SIMO</b><small>admin@simo.test</small></div>
+        <div class="avatar" id="userAvatar">A</div>
+        <div class="who"><b id="userName">Admin RO</b>
+          <small><span id="userEmail">admin@simo.test</span> · <span id="userRole">Admin RO</span></small></div>
         <button class="btn btn-ghost btn-sm" onclick="logout()" title="Keluar">Keluar</button>
       </div>
     </header>
@@ -413,6 +432,9 @@ const fmtDate = s => s ? new Date(s+"T00:00:00").toLocaleDateString("id-ID",{day
 const fmtDateTime = s => s ? new Date(s).toLocaleString("id-ID",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "-";
 const STATUS = {diterima:"Diterima",diproses:"Diproses",selesai:"Selesai",diambil:"Diambil",batal:"Batal / Refund"};
 const LOW_STOCK = 5; /* alert bila stok < 5 */
+const SIMO_VERSION = "1.2.0";
+const SIMO_BUILD_COMMIT = "2a69e1e"; /* commit build simulator ini */
+const SIMO_REPO = "nurkhabib201/simo";
 let toastTimer;
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show");
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),3400); }
@@ -447,6 +469,12 @@ function defaultReceipt(){
   return {logo:"",header:"Terima kasih sudah mempercayakan kacamata Anda kepada kami",
     footer:"Garansi servis frame 6 bulan. Barang yang sudah dibeli dapat ditukar maks. 7 hari dengan nota ini.",
     showLogo:true,showAddress:true,showPhone:true,width:"80"};
+}
+function defaultUsers(){
+  return [
+    {id:1,name:"Admin RO",email:"admin@simo.test",password:"password",role:"admin",active:true},
+    {id:2,name:"Kasir Magang",email:"kasir@simo.test",password:"password",role:"kasir",active:true},
+  ];
 }
 function seed(){
   const customers = [
@@ -525,10 +553,10 @@ function seed(){
     {id:2,date:offsetISO(-4),productId:5,productName:"Frame Kids Colorful",systemStock:4,physicalStock:3,diff:-1,reason:"Rusak",note:"Engsel patah, tidak bisa dijual"},
     {id:3,date:offsetISO(-1),productId:13,productName:"Hard Case Kacamata Premium",systemStock:48,physicalStock:50,diff:2,reason:"Opname rutin",note:"Hitung ulang etalase"},
   ];
-  return {version:2,customers,categories:cats,suppliers:defaultSuppliers(),products,transactions,
+  return {version:2,users:defaultUsers(),customers,categories:cats,suppliers:defaultSuppliers(),products,transactions,
     opnames,profile:defaultProfile(),receipt:defaultReceipt(),
     logs:[{id:1,time:nowISO(),type:"Sistem",desc:"Data demo SIMO dimuat"}],
-    lastBackup:null,seq:11,seqCust:9,seqCat:5,seqSup:5,seqProd:16,seqOpname:4,seqLog:2,seqPay:paySeq};
+    lastBackup:null,seq:11,seqCust:9,seqCat:5,seqSup:5,seqProd:16,seqOpname:4,seqLog:2,seqPay:paySeq,seqUser:3};
 }
 
 /* ================= Migrasi & normalisasi state ================= */
@@ -572,6 +600,23 @@ function normalizeState(raw){
         refundReason:i.refundReason||(t.status==="batal"?"Dibatalkan":""),
         refundAt:i.refundAt||""}))});
   });
+  /* User & role: state lama belum punya users -> tambah akun demo Admin RO + Kasir */
+  if(!Array.isArray(s.users)||!s.users.length) s.users=defaultUsers();
+  else{
+    const seenEmail=new Set();
+    s.users=s.users.filter(u=>u&&u.email).map(u=>({
+      id:u.id||0,name:u.name||"Pengguna",email:String(u.email).trim().toLowerCase(),
+      password:String(u.password??"password"),
+      role:u.role==="kasir"?"kasir":"admin",active:u.active!==false}))
+      .filter(u=>{ if(seenEmail.has(u.email)) return false; seenEmail.add(u.email); return true; });
+    if(!s.users.length) s.users=defaultUsers();
+    if(!s.users.some(u=>u.role==="admin"&&u.active)){
+      const adm=s.users.find(u=>u.role==="admin");
+      if(adm) adm.active=true;
+      else s.users.unshift({id:Math.max(0,...s.users.map(u=>u.id||0))+1,
+        name:"Admin RO",email:"admin@simo.test",password:"password",role:"admin",active:true});
+    }
+  }
   if(!Array.isArray(s.opnames)) s.opnames=[];
   s.profile=Object.assign(defaultProfile(),s.profile||{});
   s.receipt=Object.assign(defaultReceipt(),s.receipt||{});
@@ -583,6 +628,7 @@ function normalizeState(raw){
   s.seqProd=s.seqProd||next(s.products); s.seqOpname=s.seqOpname||next(s.opnames);
   s.seqLog=s.seqLog||next(s.logs);
   s.seqPay=s.seqPay||(Math.max(0,...s.transactions.flatMap(t=>(t.payments||[]).map(x=>x.id||0)))+1);
+  s.seqUser=Math.max(s.seqUser||0,Math.max(0,...s.users.map(u=>u.id||0))+1);
   s.version=2;
   return s;
 }
@@ -594,6 +640,33 @@ try{ state=normalizeState(JSON.parse(localStorage.getItem(LS_KEY))); }catch(e){ 
 if(!state){ try{ state=normalizeState(JSON.parse(localStorage.getItem(LS_KEY_V1))); }catch(e){ state=null; } }
 if(!state) state=seed();
 function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); updateBell(); }
+/* ================= User aktif & role =================
+   Admin = petugas RO (akses penuh). Kasir = anak magang SMK/mahasiswa (terbatas). */
+const LS_UPDATE_SHA="simo-simulator-update-sha";
+let currentUserId=null;
+const userById=id=>state.users.find(u=>u.id===id);
+const currentUser=()=>userById(currentUserId)||null;
+const isAdmin=()=>currentUser()?.role==="admin";
+const isKasir=()=>currentUser()?.role==="kasir";
+const roleLabel=u=>u?.role==="admin"?"Admin RO":"Kasir";
+const initialsOf=name=>(name||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase()||"?";
+function requireAdmin(fitur){
+  if(isAdmin()) return true;
+  toast("Akses ditolak: "+(fitur||"fitur ini")+" hanya untuk Admin RO 🔒");
+  return false;
+}
+function applyRoleUI(){
+  const u=currentUser();
+  document.querySelectorAll("[data-admin-only]").forEach(el=>
+    el.classList.toggle("hidden",!isAdmin()));
+  if(u){
+    $("#userAvatar").textContent=initialsOf(u.name);
+    $("#userName").textContent=u.name;
+    $("#userEmail").textContent=u.email;
+    $("#userRole").textContent=roleLabel(u);
+  }
+  updateBell();
+}
 const custById = id => state.customers.find(c=>c.id===id);
 const prodById = id => state.products.find(p=>p.id===id);
 const catById = id => state.categories.find(c=>c.id===id);
@@ -855,7 +928,7 @@ function updateBell(){
     (low.length ? low.map(p=>`<div class="bell-item"><div>
         <b>${esc(p.name)}</b><div class="muted small">${esc(p.sku)} · ${esc(catName(p))} ·
         stok <b style="color:var(--red)">${p.stock} ${esc(p.unit)}</b>${p.stock<=0?" (habis)":""}</div></div>
-        <button class="btn btn-primary btn-sm" onclick="goOpname(${p.id})">Isi Stok</button></div>`).join("")
+        ${isAdmin()?`<button class="btn btn-primary btn-sm" onclick="goOpname(${p.id})">Isi Stok</button>`:""}</div>`).join("")
       : `<div class="empty">Semua stok aman, tidak ada yang di bawah ${LOW_STOCK} ✅</div>`);
 }
 function toggleBell(ev){
@@ -867,6 +940,7 @@ document.addEventListener("click",e=>{
 });
 let opnamePrefillId=null;
 function goOpname(productId){
+  if(!requireAdmin("Stok Opname")) return;
   opnamePrefillId=productId||null;
   $("#bellPanel")?.classList.remove("show");
   go("opname");
@@ -877,11 +951,13 @@ let currentView="dashboard", txFilter={q:"",status:""}, custQ="",
     prodFilter={q:"",cat:"",sup:""}, catQ="", supQ="", logFilter={q:"",type:""};
 const VIEW_GROUP={transactions:"transactions",newTx:"transactions",
   customers:"master",categories:"master",products:"master",suppliers:"master",opname:"master",
-  profile:"settings",receipt:"settings",backup:"settings",logs:"settings",reports:"reports"};
+  profile:"settings",receipt:"settings",users:"settings",update:"settings",backup:"settings",logs:"settings",reports:"reports"};
 const RENDERERS=()=>({dashboard:renderDashboard,transactions:renderTransactions,newTx:renderNewTx,
   customers:renderCustomers,categories:renderCategories,products:renderProducts,suppliers:renderSuppliers,
-  opname:renderOpname,profile:renderProfile,receipt:renderReceiptSettings,backup:renderBackup,
-  logs:renderLogs,reports:renderReports});
+  opname:renderOpname,profile:renderProfile,receipt:renderReceiptSettings,users:renderUsers,
+  update:renderUpdate,backup:renderBackup,logs:renderLogs,reports:renderReports});
+const KASIR_VIEWS=["dashboard","transactions","newTx","customers","products"];
+const canAccessView=view=>isAdmin()||KASIR_VIEWS.includes(view);
 function setAccordion(openGroup){
   document.querySelectorAll(".acc-group").forEach(g=>{
     const open=g.dataset.group===openGroup;
@@ -920,6 +996,10 @@ window.addEventListener("resize",()=>{
   }
 });
 function go(view){
+  if(!canAccessView(view)){
+    toast("Akses ditolak: menu ini hanya untuk Admin RO. Kasir diarahkan ke Dashboard 🔒");
+    if(view!=="dashboard") return go("dashboard");
+  }
   currentView=view;
   document.querySelectorAll("#mainNav [data-view]").forEach(b=>
     b.classList.toggle("active", b.dataset.view===view));
@@ -965,8 +1045,8 @@ function renderDashboard(){
       "Dashboard SIMO","Ringkasan penjualan, stok, dan pesanan optik Anda hari ini.",
       `<button class="btn btn-primary" onclick="go('newTx')">＋ Transaksi Baru</button>`)}
     ${low.length?`<div class="alert alert-warn" id="lowStockBanner">⚠️ <b>Alert stok:</b> ${low.length} produk stoknya kurang dari ${LOW_STOCK}
-      (${low.map(p=>esc(p.name)+" ("+p.stock+")").join(", ")}). Segera isi lagi lewat Stok Opname.
-      <button class="btn btn-primary btn-sm" style="margin-left:10px" onclick="goOpname(${low[0].id})">Isi Stok Sekarang</button></div>`
+      (${low.map(p=>esc(p.name)+" ("+p.stock+")").join(", ")}). ${isAdmin()?"Segera isi lagi lewat Stok Opname.":"Laporkan ke Admin RO untuk diisi lagi."}
+      ${isAdmin()?`<button class="btn btn-primary btn-sm" style="margin-left:10px" onclick="goOpname(${low[0].id})">Isi Stok Sekarang</button>`:""}</div>`
       :`<div class="alert alert-ok">👋 Selamat datang di <b>simulator SIMO</b> — semua menu bisa diklik dan dicoba. Perubahan tersimpan di browser ini.</div>`}
     <div class="grid stats">
       ${stat("Penjualan Hari Ini",rp(salesToday),"💰")}
@@ -1004,12 +1084,12 @@ function renderDashboard(){
             ${statusBadge(t)}</div>`).join(""):'<div class="empty">Tidak ada pesanan menunggu 🎉</div>'}
         </div>
         <div class="card" style="margin-top:16px"><div class="card-h">⚠️ Stok Kurang dari ${LOW_STOCK}
-          <button class="btn btn-sm" onclick="go('opname')">Stok Opname</button></div>
+          ${isAdmin()?`<button class="btn btn-sm" onclick="go('opname')">Stok Opname</button>`:""}</div>
           ${low.length?low.map(p=>`<div class="list-item"><div><b>${esc(p.name)}</b>
               <div class="muted small">${esc(p.sku)} · ${esc(catName(p))}</div></div>
             <span style="display:flex;gap:10px;align-items:center">
               <span class="badge b-low">${p.stock} ${esc(p.unit)}</span>
-              <button class="btn btn-sm" onclick="goOpname(${p.id})">Isi Stok</button></span></div>`).join("")
+              ${isAdmin()?`<button class="btn btn-sm" onclick="goOpname(${p.id})">Isi Stok</button>`:""}</span></div>`).join("")
             :'<div class="empty">Semua stok aman ✅</div>'}
         </div>
       </div>
@@ -1055,7 +1135,7 @@ function rxText(r){
 function txDetail(id){
   const t=state.transactions.find(x=>x.id===id); if(!t) return;
   const c=custById(t.customerId);
-  const canRefund = t.status!=="batal" && !t.refundedAll && activeItems(t).length>0;
+  const canRefund = isAdmin() && t.status!=="batal" && !t.refundedAll && activeItems(t).length>0;
   const statusOptions = Object.entries(STATUS)
     .filter(([k])=> k!=="batal" || t.status==="batal")
     .map(([k,v])=>`<option value="${k}" ${t.status===k?"selected":""}>${v}</option>`).join("");
@@ -1090,7 +1170,7 @@ function txDetail(id){
         ${paymentHistoryHTML(t)}
         <div class="field" style="margin-top:16px"><label>Status Pengerjaan</label>
           <select class="inp" id="mStatus" ${t.status==="batal"?"disabled":""}>${statusOptions}</select>
-          <div class="small muted" style="margin-top:6px">Pembatalan nota lewat tombol Refund / Batal Semua di bawah.</div></div>
+          <div class="small muted" style="margin-top:6px">${isAdmin()?"Pembatalan nota lewat tombol Refund / Batal Semua di bawah.":"Refund / pembatalan nota hanya bisa dilakukan Admin RO."}</div></div>
         ${txRemain(t)>0&&t.status!=="batal"?`
         <div class="bold" style="margin:18px 0 2px">💳 Pelunasan / Tambah Pembayaran</div>
         ${payPanelHTML("pay","Sisa Tagihan")}
@@ -1140,6 +1220,7 @@ function payFromDetail(id){
 }
 /* ---------- Refund ---------- */
 function refundItemModal(txId,idx){
+  if(!requireAdmin("Refund item")) return;
   const t=state.transactions.find(x=>x.id===txId); const item=t?.items[idx];
   if(!t||!item||item.refunded) return toast("Item ini sudah di-refund, tidak bisa refund dua kali ⚠️");
   openModal(`<h3>Refund Item</h3>
@@ -1153,6 +1234,7 @@ function refundItemModal(txId,idx){
   $("#refundReason").focus();
 }
 function doRefundItem(txId,idx){
+  if(!requireAdmin("Refund item")) return;
   const t=state.transactions.find(x=>x.id===txId); const item=t?.items[idx];
   if(!t||!item) return;
   if(item.refunded) return toast("Item ini sudah di-refund, tidak bisa refund dua kali ⚠️");
@@ -1166,6 +1248,7 @@ function doRefundItem(txId,idx){
   toast("Refund "+item.name+" berhasil, stok kembali +1 ↩️");
 }
 function refundAllModal(txId){
+  if(!requireAdmin("Refund semua nota")) return;
   const t=state.transactions.find(x=>x.id===txId);
   if(!t||t.status==="batal"||t.refundedAll||!activeItems(t).length)
     return toast("Nota ini sudah batal/refund semua, tidak bisa di-refund lagi ⚠️");
@@ -1181,6 +1264,7 @@ function refundAllModal(txId){
   $("#refundAllReason").focus();
 }
 function doRefundAll(txId){
+  if(!requireAdmin("Refund semua nota")) return;
   const t=state.transactions.find(x=>x.id===txId);
   if(!t||t.status==="batal"||t.refundedAll) return toast("Nota sudah batal/refund semua ⚠️");
   const reason=$("#refundAllReason").value.trim();
@@ -1446,14 +1530,16 @@ function renderCustomers(){
       <tbody>${rows.length?rows.map(c=>`<tr><td class="bold">${esc(c.name)}</td><td>${esc(c.phone)}</td>
         <td>${esc(c.email)}</td><td class="muted">${esc(c.address)}</td>
         <td><span class="badge b-cat">${state.transactions.filter(t=>t.customerId===c.id&&t.status!=="batal").length}×</span></td>
-        <td><span style="display:flex;gap:10px;flex-wrap:wrap">
+        <td>${isAdmin()?`<span style="display:flex;gap:10px;flex-wrap:wrap">
           <button class="btn btn-sm" onclick="customerModal(${c.id})">Edit</button>
-          <button class="btn btn-sm btn-danger" onclick="deleteCustomer(${c.id})">Hapus</button></span></td></tr>`).join("")
+          <button class="btn btn-sm btn-danger" onclick="deleteCustomer(${c.id})">Hapus</button></span>`
+          :'<span class="muted small">Lihat saja</span>'}</td></tr>`).join("")
         :'<tr><td colspan="6"><div class="empty">Pelanggan tidak ditemukan.</div></td></tr>'}
       </tbody></table></div></div>`;
   bindSearch("#custQ",v=>{custQ=v;renderCustomers();});
 }
 function customerModal(id){
+  if(id&&!requireAdmin("Edit pelanggan")) return;
   const c=id?custById(id):null;
   openModal(`<h3>${c?"Edit Pelanggan":"Pelanggan Baru"}</h3><p class="muted small">Isi data pelanggan optik.</p>
     <div class="field"><label>Nama <span class="req">*</span></label><input class="inp" id="cName" placeholder="Nama lengkap" value="${esc(c?.name||"")}"></div>
@@ -1467,6 +1553,7 @@ function customerModal(id){
   $("#cName").focus();
 }
 function saveCustomer(id){
+  if(id&&!requireAdmin("Edit pelanggan")) return;
   const name=$("#cName").value.trim(), phone=$("#cPhone").value.trim();
   if(!name||!phone) return toast("Nama dan no HP wajib diisi ⚠️");
   const data={name,phone,email:$("#cEmail").value.trim(),address:$("#cAddr").value.trim()};
@@ -1475,6 +1562,7 @@ function saveCustomer(id){
   save(); closeModal(); toast("Pelanggan "+name+" disimpan ✅"); renderCustomers();
 }
 function deleteCustomer(id){
+  if(!requireAdmin("Hapus pelanggan")) return;
   const c=custById(id); if(!c) return;
   if(state.transactions.some(t=>t.customerId===id))
     return toast("Pelanggan "+c.name+" punya riwayat transaksi, tidak bisa dihapus ⚠️");
@@ -1486,6 +1574,7 @@ function deleteCustomer(id){
 
 /* ================= Categories (Master Data) ================= */
 function renderCategories(){
+  if(!requireAdmin("Kategori")) return;
   const q=catQ.toLowerCase();
   const rows=state.categories.filter(c=>!q||c.name.toLowerCase().includes(q)||(c.desc||"").toLowerCase().includes(q));
   $("#view").innerHTML = `
@@ -1506,6 +1595,7 @@ function renderCategories(){
   bindSearch("#catQ",v=>{catQ=v;renderCategories();});
 }
 function categoryModal(id){
+  if(!requireAdmin("Kategori")) return;
   const c=id?catById(id):null;
   openModal(`<h3>${c?"Edit Kategori":"Kategori Baru"}</h3><p class="muted small">Kategori ini muncul sebagai pilihan &amp; filter di Produk &amp; Stok.</p>
     <div class="field"><label>Nama Kategori <span class="req">*</span></label>
@@ -1520,6 +1610,7 @@ function categoryModal(id){
   $("#catName").focus();
 }
 function saveCategory(id){
+  if(!requireAdmin("Kategori")) return;
   const name=$("#catName").value.trim();
   if(!name) return toast("Nama kategori wajib diisi ⚠️");
   if(state.categories.some(c=>c.id!==id&&c.name.toLowerCase()===name.toLowerCase()))
@@ -1530,6 +1621,7 @@ function saveCategory(id){
   save(); closeModal(); toast("Kategori "+name+" disimpan ✅"); renderCategories();
 }
 function deleteCategory(id){
+  if(!requireAdmin("Kategori")) return;
   const c=catById(id); if(!c) return;
   const used=state.products.filter(p=>p.categoryId===id).length;
   if(used) return toast("Kategori "+c.name+" masih dipakai "+used+" produk — pindahkan produknya dulu atau nonaktifkan kategori ⚠️");
@@ -1541,6 +1633,7 @@ function deleteCategory(id){
 
 /* ================= Suppliers (Master Data) ================= */
 function renderSuppliers(){
+  if(!requireAdmin("Supplier")) return;
   const q=supQ.toLowerCase();
   const rows=state.suppliers.filter(s=>!q||s.name.toLowerCase().includes(q)||
     (s.contact||"").toLowerCase().includes(q)||(s.city||"").toLowerCase().includes(q)||(s.phone||"").includes(q));
@@ -1564,6 +1657,7 @@ function renderSuppliers(){
   bindSearch("#supQ",v=>{supQ=v;renderSuppliers();});
 }
 function supplierModal(id){
+  if(!requireAdmin("Supplier")) return;
   const s=id?supById(id):null;
   openModal(`<h3>${s?"Edit Supplier":"Supplier Baru"}</h3><p class="muted small">Data pemasok untuk master produk.</p>
     <div class="field"><label>Nama Supplier <span class="req">*</span></label>
@@ -1584,6 +1678,7 @@ function supplierModal(id){
   $("#supName").focus();
 }
 function saveSupplier(id){
+  if(!requireAdmin("Supplier")) return;
   const name=$("#supName").value.trim();
   if(!name) return toast("Nama supplier wajib diisi ⚠️");
   const data={name,contact:$("#supContact").value.trim(),phone:$("#supPhone").value.trim(),
@@ -1594,6 +1689,7 @@ function saveSupplier(id){
   save(); closeModal(); toast("Supplier "+name+" disimpan ✅"); renderSuppliers();
 }
 function deleteSupplier(id){
+  if(!requireAdmin("Supplier")) return;
   const s=supById(id); if(!s) return;
   const used=state.products.filter(p=>p.supplierId===id).length;
   if(!confirm("Hapus supplier "+s.name+"?"+(used?" "+used+" produk akan dilepas dari supplier ini.":""))) return;
@@ -1611,42 +1707,45 @@ function renderProducts(){
   const rows=state.products.filter(p=>
     (!q||p.name.toLowerCase().includes(q)||p.sku.toLowerCase().includes(q)||p.brand.toLowerCase().includes(q)) &&
     (!prodFilter.cat||p.categoryId===Number(prodFilter.cat)) &&
-    (!prodFilter.sup||p.supplierId===Number(prodFilter.sup)));
+    (!isAdmin()||!prodFilter.sup||p.supplierId===Number(prodFilter.sup)));
   const low=lowStockProducts();
   $("#view").innerHTML = `
-    ${head("Master Data","Produk &amp; Stok","Kategori &amp; supplier dari master data, harga beli, harga jual, dan margin. Stok hanya diubah lewat Stok Opname.",
-      `<button class="btn btn-primary" onclick="productModal()">＋ Produk Baru</button>`)}
-    ${low.length?`<div class="alert alert-warn">⚠️ <b>${low.length} produk stoknya kurang dari ${LOW_STOCK}</b> — ditandai badge merah di tabel. Klik <b>Isi Stok</b> untuk mengisi lewat Stok Opname.</div>`:""}
+    ${head("Master Data","Produk &amp; Stok",isAdmin()
+        ?"Kategori &amp; supplier dari master data, harga beli, harga jual, dan margin. Stok hanya diubah lewat Stok Opname."
+        :"Lihat produk, harga jual, dan stok. Tambah/edit/hapus produk dan isi stok hanya untuk Admin RO.",
+      isAdmin()?`<button class="btn btn-primary" onclick="productModal()">＋ Produk Baru</button>`:"")}
+    ${low.length?`<div class="alert alert-warn">⚠️ <b>${low.length} produk stoknya kurang dari ${LOW_STOCK}</b> — ditandai badge merah di tabel.${isAdmin()?" Klik <b>Isi Stok</b> untuk mengisi lewat Stok Opname.":" Laporkan ke Admin RO untuk diisi lagi."}</div>`:""}
     <div class="toolbar">
       <input class="inp grow" id="prodQ" placeholder="Cari nama, SKU, merek…" value="${esc(prodFilter.q)}">
       <select class="inp" id="prodCat" style="width:auto"><option value="">Semua Kategori</option>
         ${state.categories.map(c=>`<option value="${c.id}" ${String(prodFilter.cat)===String(c.id)?"selected":""}>${esc(c.name)}${c.active?"":" (nonaktif)"}</option>`).join("")}
       </select>
-      <select class="inp" id="prodSup" style="width:auto"><option value="">Semua Supplier</option>
+      ${isAdmin()?`<select class="inp" id="prodSup" style="width:auto"><option value="">Semua Supplier</option>
         ${state.suppliers.map(s=>`<option value="${s.id}" ${String(prodFilter.sup)===String(s.id)?"selected":""}>${esc(s.name)}</option>`).join("")}
-      </select></div>
+      </select>`:""}</div>
     <div class="card"><div class="tbl-wrap"><table class="wide-table">
-      <thead><tr><th>SKU</th><th>Produk</th><th>Kategori</th><th>Supplier</th><th>Harga Beli</th><th>Harga Jual</th><th>Margin</th><th>Stok</th><th>Status</th><th>Aksi</th></tr></thead>
+      <thead><tr><th>SKU</th><th>Produk</th><th>Kategori</th>${isAdmin()?"<th>Supplier</th><th>Harga Beli</th>":""}<th>Harga Jual</th>${isAdmin()?"<th>Margin</th>":""}<th>Stok</th><th>Status</th>${isAdmin()?"<th>Aksi</th>":""}</tr></thead>
       <tbody>${rows.length?rows.map(p=>`<tr><td class="muted">${esc(p.sku)}</td>
         <td><b>${esc(p.name)}</b><div class="muted small">${esc(p.brand)}</div></td>
         <td><span class="badge b-cat">${esc(catName(p))}</span></td>
-        <td>${esc(supById(p.supplierId)?.name||"-")}</td>
-        <td>${rp(p.costPrice)}</td><td class="bold">${rp(p.price)}</td>
-        <td><b style="color:${marginOf(p)>=0?'var(--green)':'var(--red)'}">${rp(marginOf(p))}</b>
-          <div class="muted small">${marginPct(p)}% dari harga beli</div></td>
+        ${isAdmin()?`<td>${esc(supById(p.supplierId)?.name||"-")}</td><td>${rp(p.costPrice)}</td>`:""}
+        <td class="bold">${rp(p.price)}</td>
+        ${isAdmin()?`<td><b style="color:${marginOf(p)>=0?'var(--green)':'var(--red)'}">${rp(marginOf(p))}</b>
+          <div class="muted small">${marginPct(p)}% dari harga beli</div></td>`:""}
         <td class="bold">${p.stock} ${esc(p.unit)}</td>
         <td>${p.stock<=0?'<span class="badge b-low">⚠ Habis</span>':p.stock<LOW_STOCK?'<span class="badge b-low">⚠ Stok &lt; '+LOW_STOCK+'</span>':'<span class="badge b-ok">Aman</span>'}</td>
-        <td><span style="display:flex;gap:10px;flex-wrap:wrap">
+        ${isAdmin()?`<td><span style="display:flex;gap:10px;flex-wrap:wrap">
           ${p.stock<LOW_STOCK?`<button class="btn btn-sm btn-primary" onclick="goOpname(${p.id})">Isi Stok</button>`:""}
           <button class="btn btn-sm" onclick="productModal(${p.id})">Edit</button>
-          <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})">Hapus</button></span></td></tr>`).join("")
-        :'<tr><td colspan="10"><div class="empty">Produk tidak ditemukan.</div></td></tr>'}
+          <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})">Hapus</button></span></td>`:""}</tr>`).join("")
+        :'<tr><td colspan="'+(isAdmin()?10:6)+'"><div class="empty">Produk tidak ditemukan.</div></td></tr>'}
       </tbody></table></div></div>`;
   bindSearch("#prodQ",v=>{prodFilter.q=v;renderProducts();});
   $("#prodCat").addEventListener("change",e=>{prodFilter.cat=e.target.value;renderProducts();});
-  $("#prodSup").addEventListener("change",e=>{prodFilter.sup=e.target.value;renderProducts();});
+  $("#prodSup")?.addEventListener("change",e=>{prodFilter.sup=e.target.value;renderProducts();});
 }
 function productModal(id){
+  if(!requireAdmin("Tambah/edit produk")) return;
   const p=id?prodById(id):null;
   const catOptions=state.categories.filter(c=>c.active||c.id===p?.categoryId)
     .map(c=>({value:c.id,label:c.name,sub:c.active?(c.desc||"Kategori aktif"):"Nonaktif",
@@ -1694,6 +1793,7 @@ function productModal(id){
   $("#pName").focus();
 }
 function saveProduct(id){
+  if(!requireAdmin("Tambah/edit produk")) return;
   const name=$("#pName").value.trim(), price=Number($("#pPrice").value||0),
         costPrice=Number($("#pCost").value||0), categoryId=Number($("#pCat").value);
   if(!name||price<=0||!categoryId) return toast("Nama, kategori, dan harga jual wajib diisi ⚠️");
@@ -1721,6 +1821,7 @@ function saveProduct(id){
   save(); closeModal(); toast("Produk "+name+" disimpan ✅"); renderProducts();
 }
 function deleteProduct(id){
+  if(!requireAdmin("Hapus produk")) return;
   const p=prodById(id); if(!p) return;
   if(state.transactions.some(t=>t.items.some(i=>i.productId===id)))
     return toast("Produk "+p.name+" pernah dipakai di transaksi, tidak bisa dihapus ⚠️");
@@ -1733,6 +1834,7 @@ function deleteProduct(id){
 /* ================= Stok Opname (Master Data) ================= */
 const OPNAME_REASONS=["Opname rutin","Barang masuk","Rusak","Hilang","Koreksi"];
 function renderOpname(){
+  if(!requireAdmin("Stok Opname")) return;
   const selectedId=opnamePrefillId||state.products[0]?.id;
   const sel=prodById(selectedId);
   const history=[...state.opnames].sort((a,b)=>b.id-a.id);
@@ -1805,6 +1907,7 @@ function renderOpname(){
   if(opnamePrefillId) $("#opPhysical").focus();
 }
 function saveOpname(){
+  if(!requireAdmin("Stok Opname")) return;
   const p=prodById(Number($("#opProduct").value));
   if(!p) return toast("Pilih produk dulu ⚠️");
   if($("#opPhysical").value==="") return toast("Isi stok fisik dulu ⚠️");
@@ -1822,6 +1925,7 @@ function saveOpname(){
 
 /* ================= Profil Usaha (Pengaturan) ================= */
 function renderProfile(){
+  if(!requireAdmin("Profil Usaha")) return;
   const p=state.profile;
   const field=(id,label,val,ph,type="text")=>`<div class="field"><label>${label}</label>
     <input class="inp" id="${id}" type="${type}" placeholder="${ph}" value="${esc(val||"")}"></div>`;
@@ -1846,6 +1950,7 @@ function renderProfile(){
     </div></div>`;
 }
 function saveProfile(){
+  if(!requireAdmin("Profil Usaha")) return;
   const name=$("#pfName").value.trim();
   if(!name) return toast("Nama usaha wajib diisi ⚠️");
   state.profile={name,owner:$("#pfOwner").value.trim(),phone:$("#pfPhone").value.trim(),
@@ -1911,6 +2016,7 @@ function printReceipt(id){
 }
 let pendingLogo=null; /* null = tidak diubah, "" = dihapus, dataURL = logo baru */
 function renderReceiptSettings(){
+  if(!requireAdmin("Pengaturan Struk")) return;
   const r=state.receipt;
   pendingLogo=null;
   const sample=[...state.transactions].reverse().find(t=>t.status!=="batal")||state.transactions[0];
@@ -1971,6 +2077,7 @@ function renderReceiptSettings(){
   window.__receiptCurrentSettings=currentSettings;
 }
 function removeLogo(){
+  if(!requireAdmin("Pengaturan Struk")) return;
   pendingLogo="";
   $("#logoPreview").innerHTML='<span class="muted small">Logo akan dihapus saat disimpan</span>';
   window.__receiptCurrentSettings && $("#receiptPreview") &&
@@ -1979,23 +2086,219 @@ function removeLogo(){
       window.__receiptCurrentSettings()));
 }
 function saveReceiptSettings(){
+  if(!requireAdmin("Pengaturan Struk")) return;
   const s=window.__receiptCurrentSettings ? window.__receiptCurrentSettings() : {...state.receipt};
   state.receipt=s; pendingLogo=null;
   addLog("Pengaturan",`Ubah pengaturan struk (kertas ${s.width}mm, logo ${s.logo?"ada":"tidak ada"}, header/footer diperbarui)`);
   save(); toast("Pengaturan struk disimpan ✅"); renderReceiptSettings();
 }
 
+
+/* ================= User Management (Pengaturan, khusus Admin RO) =================
+   Role: admin = petugas RO (akses penuh);
+         kasir = anak magang SMK/mahasiswa (dashboard, transaksi+pembayaran,
+                 pelanggan lihat+tambah, produk/stok lihat saja). */
+const activeAdmins=()=>state.users.filter(u=>u.role==="admin"&&u.active);
+function renderUsers(){
+  if(!requireAdmin("User Management")) return;
+  $("#view").innerHTML = `
+    ${head("Pengaturan","User Management","Kelola akun login dan role. Admin RO akses penuh; Kasir (magang SMK/mahasiswa) akses terbatas.",
+      `<button class="btn btn-primary" onclick="userModal()">＋ User Baru</button>`)}
+    <div class="grid cols-eq" style="margin-bottom:18px">
+      <div class="card"><div class="card-b"><b>👑 Admin — Petugas RO</b>
+        <div class="muted small" style="margin-top:6px">Akses penuh: transaksi, master data, stok opname, refund,
+        laporan, dan semua Pengaturan (profil, struk, user, update, backup, log).</div></div></div>
+      <div class="card"><div class="card-b"><b>🧑‍🎓 Kasir — Anak Magang SMK / Mahasiswa</b>
+        <div class="muted small" style="margin-top:6px">Terbatas: dashboard, transaksi &amp; pembayaran,
+        pelanggan (lihat + tambah), produk &amp; stok (lihat saja). Tanpa laporan, pengaturan, refund,
+        kategori/supplier/opname, dan tanpa edit/hapus pelanggan/produk.</div></div></div>
+    </div>
+    <div class="card"><div class="tbl-wrap"><table>
+      <thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody>${state.users.map(u=>`<tr>
+        <td><b>${esc(u.name)}</b>${u.id===currentUserId?' <span class="badge b-cat">Anda</span>':""}</td>
+        <td>${esc(u.email)}</td>
+        <td>${u.role==="admin"?'<span class="badge b-diambil">Admin RO</span>':'<span class="badge b-diterima">Kasir</span>'}</td>
+        <td>${u.active?'<span class="badge b-ok">Aktif</span>':'<span class="badge b-low">Nonaktif</span>'}</td>
+        <td><span style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-sm" onclick="userModal(${u.id})">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteUser(${u.id})">Hapus</button>
+        </span></td></tr>`).join("")}
+      </tbody></table></div></div>
+    <p class="muted small">Admin terakhir yang aktif dan akun Anda sendiri tidak bisa dihapus/dinonaktifkan,
+    agar tidak terkunci dari aplikasi. Semua perubahan user tercatat di Log Sistem.</p>`;
+}
+function userModal(id){
+  if(!requireAdmin("User Management")) return;
+  const u=id?userById(id):null;
+  openModal(`<h3>${u?"Edit User":"User Baru"}</h3>
+    <p class="muted small">Admin = petugas RO (akses penuh). Kasir = anak magang SMK/mahasiswa (terbatas).</p>
+    <div class="field"><label>Nama <span class="req">*</span></label>
+      <input class="inp" id="uName" placeholder="Mis. Kasir Magang" value="${esc(u?.name||"")}"></div>
+    <div class="field"><label>Email Login <span class="req">*</span></label>
+      <input class="inp" id="uEmail" type="email" placeholder="nama@simo.test" value="${esc(u?.email||"")}"></div>
+    <div class="form-grid" style="grid-template-columns:1fr 1fr">
+      <div class="field"><label>Role</label><select class="inp" id="uRole">
+        <option value="kasir" ${u&&u.role==="kasir"?"selected":""}>Kasir (magang, terbatas)</option>
+        <option value="admin" ${!u||u.role==="admin"?"selected":""}>Admin RO (akses penuh)</option>
+      </select></div>
+      <div class="field"><label>Status</label><select class="inp" id="uActive">
+        <option value="1" ${!u||u.active?"selected":""}>Aktif</option>
+        <option value="0" ${u&&!u.active?"selected":""}>Nonaktif</option>
+      </select></div>
+    </div>
+    <div class="field"><label>${u?"Reset Password (kosongkan bila tidak diubah)":"Password <span class=\"req\">*</span>"}</label>
+      <input class="inp" id="uPassword" type="password" autocomplete="new-password"
+        placeholder="${u?"Password baru (min. 6 karakter)":"Min. 6 karakter"}"></div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="saveUser(${u?u.id:"null"})">Simpan User</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Batal</button></div>`);
+  $("#uName").focus();
+}
+function saveUser(id){
+  if(!requireAdmin("User Management")) return;
+  const name=$("#uName").value.trim(), email=$("#uEmail").value.trim().toLowerCase(),
+        role=$("#uRole").value==="kasir"?"kasir":"admin",
+        active=$("#uActive").value==="1", password=$("#uPassword").value;
+  if(!name||!email) return toast("Nama dan email wajib diisi ⚠️");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast("Format email tidak valid ⚠️");
+  if(state.users.some(u=>u.id!==id&&u.email===email))
+    return toast("Email "+email+" sudah dipakai user lain ⚠️");
+  if((!id||password)&&password.length<6) return toast("Password minimal 6 karakter ⚠️");
+  const existing=id?userById(id):null;
+  if(existing){
+    if(existing.id===currentUserId&&(!active||role!=="admin"))
+      return toast("Tidak bisa menonaktifkan / menurunkan role akun Anda sendiri ⚠️");
+    const losesAdmin=existing.role==="admin"&&existing.active&&(role!=="admin"||!active);
+    if(losesAdmin&&activeAdmins().length<=1)
+      return toast("Tidak bisa menonaktifkan / menurunkan admin terakhir yang aktif ⚠️");
+    Object.assign(existing,{name,email,role,active});
+    if(password) existing.password=password;
+    addLog("User",`Edit user ${name} (${email}, role ${roleLabel(existing)}, ${active?"aktif":"nonaktif"}${password?", password direset":""})`);
+  }else{
+    const nu={id:state.seqUser++,name,email,password,role,active};
+    state.users.push(nu);
+    addLog("User",`Tambah user ${name} (${email}, role ${roleLabel(nu)}, ${active?"aktif":"nonaktif"})`);
+  }
+  save(); closeModal(); applyRoleUI();
+  toast("User "+name+" disimpan ✅"); renderUsers();
+}
+function deleteUser(id){
+  if(!requireAdmin("User Management")) return;
+  const u=userById(id); if(!u) return;
+  if(u.id===currentUserId) return toast("Tidak bisa menghapus akun Anda sendiri ⚠️");
+  if(u.role==="admin"&&u.active&&activeAdmins().length<=1)
+    return toast("Tidak bisa menghapus admin terakhir yang aktif ⚠️");
+  if(!confirm("Hapus user "+u.name+" ("+u.email+", "+roleLabel(u)+")?")) return;
+  state.users=state.users.filter(x=>x.id!==id);
+  addLog("User",`Hapus user ${u.name} (${u.email}, role ${roleLabel(u)})`);
+  save(); toast("User "+u.name+" dihapus 🗑️"); renderUsers();
+}
+
+/* ================= Update Aplikasi (Pengaturan, khusus Admin RO) =================
+   Klien tinggal klik: Cek Update membaca commit terbaru repo publik GitHub,
+   Update Sekarang memuat ulang versi terbaru (cache-busting) tanpa
+   menghapus data localStorage. Tanpa kredensial apa pun. */
+let lastUpdateInfo=null; /* {sha,message,date,url,isLatest} hasil cek terakhir */
+function renderUpdate(){
+  if(!requireAdmin("Update Aplikasi")) return;
+  const savedSha=localStorage.getItem(LS_UPDATE_SHA)||"";
+  $("#view").innerHTML = `
+    ${head("Pengaturan","Update Aplikasi","Cek dan pasang versi terbaru SIMO dari GitHub — tinggal klik, data di browser ini tidak terhapus.")}
+    <div class="card"><div class="card-h">🔄 Versi Aplikasi</div><div class="card-b">
+      <dl class="kv">
+        <dt>Versi simulator</dt><dd>SIMO v${esc(SIMO_VERSION)}</dd>
+        <dt>Build commit</dt><dd><code>${esc(SIMO_BUILD_COMMIT)}</code>${savedSha?` · terakhir update ke <code>${esc(savedSha.slice(0,7))}</code>`:""}</dd>
+        <dt>Sumber update</dt><dd><a href="https://github.com/${esc(SIMO_REPO)}" target="_blank" rel="noopener">github.com/${esc(SIMO_REPO)}</a> (branch main)</dd>
+      </dl>
+      <div id="updateStatus" class="alert alert-ok" style="margin-top:6px">
+        Klik <b>Cek Update</b> untuk memeriksa versi terbaru di GitHub.</div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap">
+        <button class="btn btn-primary" id="btnCheckUpdate" onclick="checkUpdate()">🔍 Cek Update</button>
+        <button class="btn" id="btnDoUpdate" onclick="doUpdate()">⬆ Update Sekarang</button>
+      </div>
+      <p class="muted small" style="margin-bottom:0">Update Sekarang memuat ulang aplikasi versi terbaru dari server
+      (melewati cache browser). Data transaksi, master data, user, dan pengaturan yang tersimpan di browser ini
+      <b>tidak dihapus</b>. Butuh koneksi internet untuk mengecek &amp; memuat versi terbaru.</p>
+    </div></div>`;
+}
+async function checkUpdate(){
+  if(!requireAdmin("Update Aplikasi")) return;
+  const box=$("#updateStatus"), btn=$("#btnCheckUpdate");
+  if(box){ box.className="alert alert-warn"; box.innerHTML="⏳ Mengecek versi terbaru di GitHub…"; }
+  if(btn) btn.disabled=true;
+  try{
+    const res=await fetch("https://api.github.com/repos/"+SIMO_REPO+"/commits/main",
+      {headers:{"Accept":"application/vnd.github+json"},cache:"no-store"});
+    if(!res.ok) throw new Error("GitHub menjawab HTTP "+res.status);
+    const data=await res.json();
+    const sha=String(data.sha||""), message=String(data.commit?.message||"").split("\n")[0],
+          date=data.commit?.author?.date||data.commit?.committer?.date||"",
+          url=data.html_url||("https://github.com/"+SIMO_REPO+"/commit/"+sha);
+    if(!sha) throw new Error("Respons GitHub tidak berisi commit");
+    /* Bandingkan versi simulator di repo (raw docs/index.html) agar commit
+       non-simulator (mis. Laravel) tidak dianggap update simulator. */
+    let remoteVersion="";
+    try{
+      const raw=await fetch("https://raw.githubusercontent.com/"+SIMO_REPO+"/main/docs/index.html",
+        {cache:"no-store"});
+      if(raw.ok){ const m=(await raw.text()).match(/SIMO_VERSION\s*=\s*"([^"]+)"/); remoteVersion=m?m[1]:""; }
+    }catch(_){ /* abaikan, pakai perbandingan commit di bawah */ }
+    const isLatest=(remoteVersion && remoteVersion===SIMO_VERSION)||
+      sha.startsWith(SIMO_BUILD_COMMIT)||
+      localStorage.getItem(LS_UPDATE_SHA)===sha;
+    lastUpdateInfo={sha,message,date,url,isLatest};
+    addLog("Update",`Cek update: commit terbaru ${sha.slice(0,7)} "${message}" — `+
+      (isLatest?"sudah versi terbaru":"ada update tersedia"));
+    save();
+    if(box){
+      box.className="alert "+(isLatest?"alert-ok":"alert-warn");
+      box.innerHTML=(isLatest
+        ?"✅ <b>Sudah versi terbaru.</b> Aplikasi Anda sudah memakai commit terbaru."
+        :"🆕 <b>Ada update tersedia!</b> Klik <b>Update Sekarang</b> untuk memasangnya.")+
+        `<br>Commit terbaru: <a href="${esc(url)}" target="_blank" rel="noopener"><code>${esc(sha.slice(0,7))}</code></a>`+
+        ` — ${esc(message)}${date?"<br><span class=\"small\">"+esc(fmtDateTime(date))+"</span>":""}`+
+        `<br><span class="small">Versi Anda: SIMO v${esc(SIMO_VERSION)} (build <code>${esc(SIMO_BUILD_COMMIT)}</code>)</span>`;
+    }
+  }catch(err){
+    lastUpdateInfo=null;
+    if(box){
+      box.className="alert alert-err";
+      box.innerHTML="⚠️ <b>Gagal mengecek update.</b> Periksa koneksi internet lalu coba lagi. "+
+        "Aplikasi tetap bisa dipakai seperti biasa dan data Anda aman."+
+        `<br><span class="small">Detail: ${esc(err&&err.message?err.message:String(err))}</span>`;
+    }
+  }finally{
+    if(btn) btn.disabled=false;
+  }
+}
+function doUpdate(){
+  if(!requireAdmin("Update Aplikasi")) return;
+  if(lastUpdateInfo&&lastUpdateInfo.isLatest&&
+     !confirm("Anda sudah memakai versi terbaru. Muat ulang aplikasi sekarang juga?")) return;
+  if(lastUpdateInfo) localStorage.setItem(LS_UPDATE_SHA,lastUpdateInfo.sha);
+  addLog("Update","Update Sekarang diklik — memuat ulang versi terbaru SIMO v"+SIMO_VERSION+
+    (lastUpdateInfo?" (commit "+lastUpdateInfo.sha.slice(0,7)+")":"")+
+    ", data lokal dipertahankan");
+  save();
+  toast("Memuat versi terbaru… 🔄");
+  const url=new URL(location.href);
+  url.searchParams.set("v",String(Date.now())); /* cache-busting, localStorage utuh */
+  location.href=url.toString();
+}
+
 /* ================= Backup & Restore (Pengaturan) ================= */
 function renderBackup(){
+  if(!requireAdmin("Backup")) return;
   $("#view").innerHTML = `
     ${head("Pengaturan","Backup","Download seluruh data simulator sebagai JSON, atau pulihkan dari file backup.")}
     <div class="grid cols-eq">
       <div class="card"><div class="card-h">⬇ Backup Data</div><div class="card-b">
-        <p class="muted" style="margin-top:0">File JSON berisi pelanggan, kategori, produk, supplier, transaksi,
+        <p class="muted" style="margin-top:0">File JSON berisi user &amp; role, pelanggan, kategori, produk, supplier, transaksi,
         stok opname, profil usaha, pengaturan struk, dan log sistem.</p>
         <dl class="kv">
           <dt>Backup terakhir</dt><dd id="lastBackupInfo">${state.lastBackup?fmtDateTime(state.lastBackup):"Belum pernah backup"}</dd>
-          <dt>Isi data</dt><dd>${state.customers.length} pelanggan · ${state.products.length} produk ·
+          <dt>Isi data</dt><dd>${state.users.length} user · ${state.customers.length} pelanggan · ${state.products.length} produk ·
             ${state.transactions.length} transaksi · ${state.opnames.length} opname</dd>
         </dl>
         <button class="btn btn-primary" onclick="downloadBackup()">Download Backup JSON</button>
@@ -2030,8 +2333,12 @@ function renderBackup(){
         return;
       }
       state=normalized;
+      if(!userById(currentUserId)||!isAdmin()){
+        const adm=state.users.find(u=>u.role==="admin"&&u.active)||state.users[0];
+        currentUserId=adm.id; localStorage.setItem(LS_LOGIN,String(adm.id));
+      }
       addLog("Restore",`Restore data dari file backup ${file.name} (${summary})`);
-      save(); updateBell();
+      save(); applyRoleUI();
       toast("Data berhasil dipulihkan dari backup ✅");
       go("backup");
     };
@@ -2039,6 +2346,7 @@ function renderBackup(){
   });
 }
 function downloadBackup(){
+  if(!requireAdmin("Backup")) return;
   state.lastBackup=nowISO();
   addLog("Backup","Download backup JSON seluruh data simulator");
   save();
@@ -2053,6 +2361,7 @@ function downloadBackup(){
 
 /* ================= Log Sistem (Pengaturan) ================= */
 function renderLogs(){
+  if(!requireAdmin("Log Sistem")) return;
   const types=[...new Set(state.logs.map(l=>l.type))].sort();
   const q=logFilter.q.toLowerCase();
   const rows=[...state.logs].sort((a,b)=>b.id-a.id).filter(l=>
@@ -2077,6 +2386,7 @@ function renderLogs(){
 
 /* ================= Reports ================= */
 function renderReports(){
+  if(!requireAdmin("Laporan")) return;
   const valid=state.transactions.filter(t=>t.status!=="batal");
   const omzet=valid.reduce((s,t)=>s+txTotal(t),0);
   const paid=valid.reduce((s,t)=>s+Math.min(t.paid,txTotal(t)),0);
@@ -2124,6 +2434,7 @@ function renderReports(){
     </div></div>`;
 }
 function exportCSV(){
+  if(!requireAdmin("Export CSV")) return;
   const rows=[["Kode","Pelanggan","Tanggal","Ambil","Total","Dibayar","Sisa","Refund Item","Status","Metode Terakhir","Riwayat Pembayaran"]];
   state.transactions.forEach(t=>rows.push([t.code,custById(t.customerId)?.name||"",t.date,t.pickup,
     txTotal(t),t.paid,txRemain(t),txRefundTotal(t),STATUS[t.status],t.method,
@@ -2145,33 +2456,64 @@ function closeModal(){ $("#modalRoot").innerHTML=""; }
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeModal(); });
 function showApp(){
   $("#loginView").classList.add("hidden"); $("#appView").classList.remove("hidden");
-  updateBell(); go("dashboard");
+  applyRoleUI(); go("dashboard");
 }
-function logout(){ localStorage.removeItem(LS_LOGIN);
-  $("#appView").classList.add("hidden"); $("#loginView").classList.remove("hidden"); }
+function logout(){
+  const u=currentUser();
+  if(u){ addLog("Login",`${u.name} (${u.email}, ${roleLabel(u)}) keluar dari simulator`); save(); }
+  currentUserId=null; closeModal();
+  localStorage.removeItem(LS_LOGIN);
+  $("#appView").classList.add("hidden"); $("#loginView").classList.remove("hidden");
+}
 function resetDemo(){
+  if(!requireAdmin("Reset Demo")) return;
   if(!confirm("Reset demo ke data awal? Semua perubahan simulasi akan hilang.")) return;
   state=seed();
+  if(!userById(currentUserId)){ currentUserId=1; localStorage.setItem(LS_LOGIN,"1"); }
   addLog("Sistem","Reset demo ke data awal versi terbaru");
   txFilter={q:"",status:""}; custQ=""; catQ=""; supQ="";
   prodFilter={q:"",cat:"",sup:""}; logFilter={q:"",type:""}; opnamePrefillId=null;
-  save(); closeModal(); go("dashboard"); toast("Demo direset ke data awal ↺");
+  save(); closeModal(); applyRoleUI(); go("dashboard"); toast("Demo direset ke data awal ↺");
+}
+/* Klik kartu akun demo di layar login -> isi email+password otomatis */
+function fillDemoAccount(email){
+  $("#loginEmail").value=email;
+  $("#loginPass").value="password";
+  $("#loginErr").classList.add("hidden");
+  document.querySelectorAll(".demo-account").forEach(b=>
+    b.style.borderColor=b.dataset.demoEmail===email?"var(--indigo)":"");
+  $("#loginForm").querySelector("button[type=submit]").focus();
 }
 $("#loginForm").addEventListener("submit",e=>{
   e.preventDefault();
   const email=$("#loginEmail").value.trim().toLowerCase(), pass=$("#loginPass").value;
-  if(email==="admin@simo.test" && pass==="password"){
-    localStorage.setItem(LS_LOGIN,"1"); $("#loginErr").classList.add("hidden");
-    addLog("Login","Admin SIMO (admin@simo.test) masuk ke simulator");
+  const u=state.users.find(x=>x.email===email&&x.password===pass);
+  const el=$("#loginErr");
+  if(u&&!u.active){
+    el.textContent="Akun "+email+" sedang nonaktif. Hubungi Admin RO untuk mengaktifkannya.";
+    el.classList.remove("hidden");
+    return;
+  }
+  if(u){
+    currentUserId=u.id;
+    localStorage.setItem(LS_LOGIN,String(u.id)); el.classList.add("hidden");
+    addLog("Login",`${u.name} (${u.email}, ${roleLabel(u)}) masuk ke simulator`);
     save(); showApp();
-    toast("Selamat datang kembali di SIMO 👋");
+    toast("Selamat datang, "+u.name+" ("+roleLabel(u)+") 👋");
   } else {
-    const el=$("#loginErr"); el.textContent="Email atau kata sandi salah. Pakai akun demo: admin@simo.test / password";
+    el.textContent="Email atau kata sandi salah. Akun demo: admin@simo.test / password (Admin RO) atau kasir@simo.test / password (Kasir)";
     el.classList.remove("hidden");
   }
 });
 save();
-if(localStorage.getItem(LS_LOGIN)==="1") showApp();
+/* Sesi lama: LS_LOGIN="1" berarti admin demo (id 1); nilai baru = id user aktif */
+(function restoreSession(){
+  const saved=localStorage.getItem(LS_LOGIN);
+  if(!saved) return;
+  const u=userById(Number(saved));
+  if(u&&u.active){ currentUserId=u.id; showApp(); }
+  else localStorage.removeItem(LS_LOGIN);
+})();
 </script>
 </body>
 </html>

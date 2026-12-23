@@ -24,5 +24,23 @@
     <label class="form-check mb-4"><input type="checkbox" name="remember" value="1" class="form-check-input"><span class="form-check-label">Ingat saya</span></label>
     <button class="btn btn-primary w-100 py-2">Masuk <i class="ti ti-arrow-right ms-1"></i></button>
   </form>
-  <div class="text-secondary small text-center mt-4">Akun demo: <strong>admin@simo.test</strong> / <strong>password</strong></div>
+  <div class="mt-4">
+    <div class="text-secondary small text-center mb-2">Akun demo — klik untuk mengisi otomatis:</div>
+    <div class="d-grid gap-2">
+      <button type="button" class="btn btn-outline-primary demo-account" data-email="admin@simo.test" data-password="password">
+        <i class="ti ti-shield-check me-1"></i> Admin (Petugas RO) — admin@simo.test / password</button>
+      <button type="button" class="btn btn-outline-secondary demo-account" data-email="kasir@simo.test" data-password="password">
+        <i class="ti ti-cash-register me-1"></i> Kasir (Magang SMK/Mahasiswa) — kasir@simo.test / password</button>
+    </div>
+    <div class="text-secondary small text-center mt-2">Admin akses penuh, Kasir akses terbatas.</div>
+  </div>
+  <script>
+  document.querySelectorAll('.demo-account').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelector('input[name=email]').value = btn.dataset.email;
+      document.querySelector('input[name=password]').value = btn.dataset.password;
+      document.querySelector('input[name=password]').focus();
+    });
+  });
+  </script>
 </div></div></body></html>
