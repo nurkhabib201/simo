@@ -88,7 +88,7 @@
 </div>
 </form></div></div>@endif
 @if($transaction->status !== 'batal' && $transaction->has_active_items && auth()->user()->isAdmin())
-<div class="card mb-3 border-danger"><div class="card-header"><h3 class="card-title"><i class="ti ti-receipt-refund me-2"></i>Refund / Batal Semua 1 Nota</h3></div><div class="card-body">
+<div class="card mb-3 border-danger" id="refund"><div class="card-header"><h3 class="card-title"><i class="ti ti-receipt-refund me-2"></i>Refund / Batal Semua 1 Nota</h3></div><div class="card-body">
 <p class="text-secondary small">Semua item aktif di-refund, stok kembali, dan nota menjadi <strong>Batal</strong>. Tindakan ini tidak bisa dibatalkan.</p>
 <form method="post" action="{{ route('transactions.refund-all',$transaction) }}"
   onsubmit="return confirm('Refund/batal semua nota {{ $transaction->code }}? Semua stok item aktif akan dikembalikan.')">

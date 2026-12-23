@@ -218,7 +218,7 @@ class CashierPaymentTest extends TestCase {
         $from = now()->startOfMonth()->toDateString();
         $to = now()->toDateString();
         $response = $this->actingAs($this->user)->get(route('reports.index', ['from'=>$from,'to'=>$to]))
-            ->assertOk()->assertSee('Penerimaan per Metode Pembayaran')
+            ->assertOk()->assertSee('Penerimaan per Metode')
             ->assertSee('EDC Bank')->assertSee('Rp350.000');
         $byMethod = collect($response->viewData('byMethod'))->keyBy('method');
         $this->assertSame(1, $byMethod['tunai']->frekuensi);

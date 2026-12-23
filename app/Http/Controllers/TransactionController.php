@@ -122,6 +122,162 @@ class TransactionController extends Controller {
         return redirect()->route('transactions.show', $transaction)->with('success', $message)
             ->with('auto_print_tx', $transaction->id);
     }
+
+    /**
+     * Petakan item aktif ke slot form edit (frame/lensa/aksesori).
+     * Item terkunci bila: nota batal, ada item refund, item tanpa produk,
+     * qty > 1, atau >1 item dalam kategori yang sama — edit item pada
+     * kondisi itu berisiko mengacaukan stok/riwayat refund.
+     * @return array{slots: array<string, ?TransactionItem>, locked: ?string}
+     */
+    private function editItemSlots(Transaction $transaction): array {
+        $slots = ['frame_id'=>null, 'lens_id'=>null, 'accessory_id'=>null];
+        if ($transaction->status === 'batal' || $transaction->refunded_at) {
+            return ['slots'=>$slots, 'locked'=>'Nota ini sudah batal/refund semua — item & diskon terkunci, hanya data lain yang bisa diubah.'];
+        }
+        if ($transaction->items->contains(fn ($i) => $i->is_refunded)) {
+            return ['slots'=>$slots, 'locked'=>'Nota ini sudah ada item yang di-refund — item & diskon terkunci agar stok dan riwayat refund tidak kacau. Item lain bisa di-refund dari detail transaksi.'];
+        }
+        foreach ($transaction->items as $item) {
+            $slug = $item->product?->category;
+            $slot = match (true) {
+                $slug === 'frame' => 'frame_id',
+                in_array($slug, ['lensa','softlens'], true) => 'lens_id',
+                $slug === 'aksesori' => 'accessory_id',
+                default => null,
+            };
+            if (!$item->product_id || $slot === null || $item->qty > 1 || $slots[$slot] !== null) {
+                return ['slots'=>['frame_id'=>null,'lens_id'=>null,'accessory_id'=>null],
+                    'locked'=>'Susunan item nota ini tidak bisa diedit lewat form ini (qty/kategori khusus) — item & diskon terkunci, gunakan refund dari detail bila perlu.'];
+            }
+            $slots[$slot] = $item;
+        }
+        return ['slots'=>$slots, 'locked'=>null];
+    }
+
+    /** Form edit transaksi — khusus Admin RO (route middleware admin). */
+    public function edit(Transaction $transaction) {
+        $transaction->load(['customer','items.product','payments']);
+        ['slots'=>$slots, 'locked'=>$itemsLocked] = $this->editItemSlots($transaction);
+        $customers = Customer::orderBy('name')->get();
+        // Produk terpilih saat ini tetap bisa dipilih walau stoknya 0
+        // (unit-nya sedang dipakai nota ini sendiri).
+        $selectedIds = collect($slots)->filter()->map(fn ($i) => $i->product_id)->all();
+        $withSelected = fn ($list) => $list->map(function ($p) use ($selectedIds) {
+            $p->edit_disabled = $p->stock <= 0 && !in_array($p->id, $selectedIds, true);
+            return $p;
+        });
+        $frames = $withSelected(Product::active()->where('category','frame')->orderBy('name')->get());
+        $lenses = $withSelected(Product::active()->whereIn('category',['lensa','softlens'])->orderBy('name')->get());
+        $accessories = $withSelected(Product::active()->where('category','aksesori')->orderBy('name')->get());
+        return view('transactions.edit', compact(
+            'transaction','customers','frames','lenses','accessories','slots','itemsLocked'));
+    }
+
+    /** Simpan edit transaksi (Admin RO): stok lama kembali, stok baru berkurang. */
+    public function update(Request $request, Transaction $transaction) {
+        $rx = 'nullable|numeric|between:-30,30';
+        $data = $request->validate([
+            'customer_id'=>'required|exists:customers,id',
+            'frame_id'=>'nullable|exists:products,id','lens_id'=>'nullable|exists:products,id',
+            'accessory_id'=>'nullable|exists:products,id',
+            'pickup_date'=>'nullable|date|after_or_equal:'.$transaction->transaction_date->toDateString(),
+            'status'=>['nullable', Rule::in(['diterima','diproses','selesai','diambil'])],
+            'discount'=>'nullable|numeric|min:0',
+            'od_sph'=>$rx,'od_cyl'=>$rx,'od_axis'=>'nullable|integer|between:0,180','od_add'=>$rx,
+            'os_sph'=>$rx,'os_cyl'=>$rx,'os_axis'=>'nullable|integer|between:0,180','os_add'=>$rx,
+            'pd'=>'nullable|numeric|between:30,90','notes'=>'nullable|string|max:2000',
+        ], [
+            'customer_id.required'=>'Pelanggan wajib dipilih.',
+            'pickup_date.after_or_equal'=>'Tanggal ambil tidak boleh sebelum tanggal transaksi.',
+            'status.in'=>'Status tidak valid. Pembatalan nota lewat Refund / Batal Semua di detail transaksi.',
+        ]);
+
+        $summary = DB::transaction(function () use ($transaction, $data) {
+            $fresh = Transaction::whereKey($transaction->id)->lockForUpdate()
+                ->with(['items.product'])->firstOrFail();
+            ['locked'=>$itemsLocked] = $this->editItemSlots($fresh);
+            $changes = [];
+
+            if (!$itemsLocked) {
+                $ids = array_values(array_filter([$data['frame_id'] ?? null, $data['lens_id'] ?? null, $data['accessory_id'] ?? null]));
+                if (count($ids) === 0) {
+                    throw ValidationException::withMessages(['frame_id'=>'Pilih minimal satu item: frame, lensa, atau aksesori.']);
+                }
+                $newQty = array_count_values($ids);
+                $oldQty = [];
+                foreach ($fresh->items->whereNull('refunded_at') as $item) {
+                    $oldQty[$item->product_id] = ($oldQty[$item->product_id] ?? 0) + $item->qty;
+                }
+                $products = Product::whereIn('id', array_unique([...array_keys($newQty), ...array_keys($oldQty)]))
+                    ->lockForUpdate()->get()->keyBy('id');
+                $subtotal = 0;
+                foreach ($newQty as $id => $qty) {
+                    $p = $products[$id] ?? null;
+                    if (!$p || !$p->is_active) {
+                        throw ValidationException::withMessages(['frame_id'=>'Salah satu produk tidak aktif / tidak ditemukan.']);
+                    }
+                    // Stok yang dibutuhkan hanya selisih dari item lama nota ini.
+                    $delta = $qty - ($oldQty[$id] ?? 0);
+                    if ($delta > 0 && $p->stock < $delta) {
+                        throw ValidationException::withMessages(['frame_id'=>"Stok {$p->name} tidak cukup (tersisa {$p->stock})."]);
+                    }
+                    $subtotal += (float) $p->selling_price * $qty;
+                }
+                $discount = (float) ($data['discount'] ?? 0);
+                if ($discount > $subtotal) {
+                    throw ValidationException::withMessages(['discount'=>'Diskon tidak boleh melebihi subtotal.']);
+                }
+                $total = $subtotal - $discount;
+                if ($total < (float) $fresh->paid_amount) {
+                    throw ValidationException::withMessages(['discount'=>
+                        'Total baru '.rupiah($total).' lebih kecil dari yang sudah dibayar '.rupiah($fresh->paid_amount).
+                        '. Nota yang sudah dibayar tidak bisa diturunkan totalnya lewat edit — gunakan refund dari detail transaksi.']);
+                }
+                // Sesuaikan stok: delta positif mengurangi, negatif mengembalikan.
+                foreach (array_unique([...array_keys($newQty), ...array_keys($oldQty)]) as $id) {
+                    $delta = ($newQty[$id] ?? 0) - ($oldQty[$id] ?? 0);
+                    if ($delta !== 0 && isset($products[$id])) {
+                        $products[$id]->decrement('stock', $delta);
+                    }
+                }
+                $fresh->items()->whereNull('refunded_at')->delete();
+                foreach ($newQty as $id => $qty) {
+                    $p = $products[$id];
+                    $fresh->items()->create(['product_id'=>$p->id,
+                        'product_name'=>trim(($p->brand ? $p->brand.' ' : '').$p->name),
+                        'category'=>$p->category_name,'price'=>$p->selling_price,
+                        'cost_price'=>$p->purchase_price,'qty'=>$qty,
+                        'subtotal'=>(float) $p->selling_price * $qty]);
+                }
+                if ((float) $fresh->total !== $total) {
+                    $changes[] = 'total '.rupiah($fresh->total).' → '.rupiah($total);
+                }
+                $fresh->subtotal = $subtotal;
+                $fresh->discount = $discount;
+                $fresh->total = $total;
+            }
+
+            if ((int) $fresh->customer_id !== (int) $data['customer_id']) $changes[] = 'pelanggan diganti';
+            $fresh->customer_id = $data['customer_id'];
+            $fresh->pickup_date = $data['pickup_date'] ?? null;
+            if ($fresh->status !== 'batal' && !empty($data['status']) && $data['status'] !== $fresh->status) {
+                $changes[] = 'status '.status_label($fresh->status).' → '.status_label($data['status']);
+                $fresh->status = $data['status'];
+            }
+            foreach (['od_sph','od_cyl','od_axis','od_add','os_sph','os_cyl','os_axis','os_add','pd','notes'] as $f) {
+                $fresh->{$f} = $data[$f] ?? null;
+            }
+            $fresh->refreshPaymentStatus();
+            $fresh->save();
+            return $changes;
+        });
+
+        ActivityLog::record('transaksi', 'Mengedit transaksi '.$transaction->code
+            .($summary ? ' ('.implode(', ', $summary).')' : '').' oleh Admin RO.');
+        return redirect()->route('transactions.show', $transaction)
+            ->with('success', 'Transaksi '.$transaction->code.' berhasil diubah. Stok, total, dan sisa tagihan sudah disesuaikan.');
+    }
     public function show(Transaction $transaction) {
         $transaction->load(['customer','items.product','payments.user','user']);
         $settings = Setting::allValues();

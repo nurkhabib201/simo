@@ -1,7 +1,7 @@
 @extends('layouts.app')@section('title','Transaksi Baru')
 @section('content')
 <div class="page-header"><div class="page-pretitle">Pesanan kacamata baru</div><h2 class="page-title">Buat Transaksi</h2>
-<div class="text-secondary mt-1">Pelanggan, produk, resep, lalu bayar.</div></div>
+</div>
 <form method="post" action="{{ route('transactions.store') }}" id="trxForm">@csrf
 <div class="row row-cards"><div class="col-lg-8">
 <div class="card mb-3"><div class="card-header"><h3 class="card-title"><i class="ti ti-user me-2"></i>Pelanggan & Jadwal</h3></div><div class="card-body"><div class="row g-3">
@@ -15,7 +15,7 @@
         'search' => $c->name.' '.$c->phone,
     ])->all(),
 ])
-<div class="form-hint">Ketik nama / no HP lalu klik / tekan Enter. Belum terdaftar? Isi <strong>Pelanggan Baru</strong> di bawah — langsung tersimpan saat transaksi dibuat.</div>
+<div class="form-hint">Belum terdaftar? Isi <strong>Pelanggan Baru</strong> di bawah.</div>
 <div class="mt-2 d-flex align-items-center gap-2 flex-wrap">
 <button type="button" class="btn btn-outline-primary btn-sm" id="useLastPrescription" disabled><i class="ti ti-eye"></i> Pakai Resep Terakhir</button>
 <span class="text-secondary small" id="lastPrescriptionInfo">Pilih pelanggan terdaftar dulu untuk memakai resep terakhirnya.</span>
@@ -32,7 +32,7 @@
 <div class="col-md-5"><label class="form-label">Alamat Pelanggan Baru <span class="text-secondary">(opsional)</span></label>
 <input name="new_customer_address" value="{{ old('new_customer_address') }}" class="form-control @error('new_customer_address') is-invalid @enderror" placeholder="Alamat singkat (opsional)">
 @error('new_customer_address')<div class="text-red small mt-1">{{ $message }}</div>@enderror</div>
-<div class="col-12"><div class="form-hint">Isi pelanggan baru hanya bila belum terdaftar. Bila pelanggan terdaftar sudah dipilih di atas, isian pelanggan baru diabaikan.</div></div>
+<div class="col-12"><div class="form-hint"></div></div>
 </div></div></div>
 <div class="card mb-3"><div class="card-header"><h3 class="card-title"><i class="ti ti-eyeglass me-2"></i>Frame, Lensa & Aksesori</h3></div><div class="card-body"><div class="row g-3">
 @php $groups=[['frame_id','Frame','Ketik nama / merek / SKU frame…',$frames],

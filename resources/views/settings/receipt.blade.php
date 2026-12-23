@@ -12,7 +12,7 @@
 @endif
 <input type="file" name="logo" accept="image/*" class="form-control @error('logo') is-invalid @enderror">
 @error('logo')<div class="invalid-feedback">{{ $message }}</div>@enderror
-<div class="form-hint">JPG/PNG/WebP/GIF, maksimal 2 MB. Kosong = logo SIMO. Pastikan <code>php artisan storage:link</code> sudah dijalankan agar logo upload tampil.</div></div>
+<div class="form-hint">JPG/PNG/WebP/GIF, maks 2 MB. Kosong = logo SIMO.</div></div>
 <div class="col-12"><label class="form-label">Teks Header Struk</label><input name="receipt_header" value="{{ old('receipt_header',$settings['receipt_header']) }}" class="form-control" placeholder="Terima kasih sudah berkunjung"></div>
 <div class="col-12"><label class="form-label">Teks Footer Struk</label><textarea name="receipt_footer" rows="3" class="form-control">{{ old('receipt_footer',$settings['receipt_footer']) }}</textarea></div>
 <div class="col-md-4"><label class="form-label required">Lebar Kertas</label>
@@ -65,6 +65,6 @@
 <div class="rp-sep-eq"></div>
 <div class="rp-footer">{{ $settings['receipt_footer'] ?: 'Barang yang sudah dibeli tidak bisa dikembalikan, kecuali ada perjanjian/garansi. Terima kasih.' }}</div>
 </div>
-<div class="text-secondary small text-center mt-3">Preview {{ $settings['receipt_paper_width'] }}mm memakai pengaturan tersimpan. Simpan dulu untuk melihat perubahan.</div>
+<div class="text-secondary small text-center mt-3">Preview {{ $settings['receipt_paper_width'] }}mm.</div>
 </div></div></div></div>
 @endsection

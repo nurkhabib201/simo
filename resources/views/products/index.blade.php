@@ -1,7 +1,7 @@
 @extends('layouts.app')@section('title','Produk & Stok')
 @section('content')
 <div class="page-header"><div class="row align-items-center"><div class="col"><div class="page-pretitle">Master Data</div><h2 class="page-title">Produk & Stok</h2>
-<div class="text-secondary mt-1">Kategori & supplier dari master data.@if(auth()->user()->isAdmin()) Stok diubah lewat <a href="{{ route('stock-opnames.index') }}">Stok Opname</a>, bukan diedit langsung.@endif</div></div>
+<div class="text-secondary mt-1">@if(auth()->user()->isAdmin())Stok via <a href="{{ route('stock-opnames.index') }}">Stok Opname</a>.@endif</div></div>
 @if(auth()->user()->isAdmin())<div class="col-auto d-flex gap-2 flex-wrap"><a href="{{ route('stock-opnames.create') }}" class="btn btn-outline-primary"><i class="ti ti-clipboard-check"></i> Stok Opname</a>
 <a href="{{ route('products.create') }}" class="btn btn-primary"><i class="ti ti-plus"></i> Tambah Produk</a></div>@endif</div></div>
 <div class="card"><div class="card-header"><form method="get" class="row g-3 w-100 toolbar-form"><div class="col-md-4"><div class="input-icon"><span class="input-icon-addon"><i class="ti ti-search"></i></span>

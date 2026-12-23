@@ -1,7 +1,7 @@
 @extends('layouts.app')@section('title','Stok Opname')
 @section('content')
 <div class="page-header"><div class="row align-items-center"><div class="col"><div class="page-pretitle">Master Data</div><h2 class="page-title">Stok Opname</h2>
-<div class="text-secondary mt-1">Satu-satunya cara mengubah stok produk: sesuaikan stok sistem dengan stok fisik, riwayatnya tercatat di sini.</div></div>
+<div class="text-secondary mt-1">Sesuaikan stok sistem dengan stok fisik.</div></div>
 <div class="col-auto"><a href="{{ route('stock-opnames.create') }}" class="btn btn-primary"><i class="ti ti-plus"></i> Opname Baru</a></div></div></div>
 @if($lowStock->isNotEmpty())
 <div class="alert alert-warning"><div class="fw-semibold mb-2"><i class="ti ti-alert-triangle me-2"></i>{{ $lowStock->count() }} produk stoknya kurang dari 5, perlu diisi lagi:</div>

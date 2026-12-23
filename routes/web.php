@@ -83,7 +83,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/stock-opnames/create', [StockOpnameController::class,'create'])->name('stock-opnames.create');
         Route::post('/stock-opnames', [StockOpnameController::class,'store'])->name('stock-opnames.store');
 
-        // Refund & hapus transaksi khusus admin
+        // Edit, refund & hapus transaksi khusus admin (kasir 403)
+        Route::get('/transactions/{transaction}/edit', [TransactionController::class,'edit'])->name('transactions.edit');
+        Route::match(['put','patch'], '/transactions/{transaction}', [TransactionController::class,'update'])->name('transactions.update');
         Route::post('/transactions/{transaction}/items/{item}/refund', [TransactionController::class,'refundItem'])->name('transactions.items.refund');
         Route::post('/transactions/{transaction}/refund-all', [TransactionController::class,'refundAll'])->name('transactions.refund-all');
         Route::delete('/transactions/{transaction}', [TransactionController::class,'destroy'])->name('transactions.destroy');

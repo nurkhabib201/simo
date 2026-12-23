@@ -61,7 +61,7 @@
 <div class="d-flex align-items-center gap-2"><span class="badge {{ $p->stock<=0?'bg-red-lt text-red':'bg-orange-lt text-orange' }}">{{ $p->stock }} {{ $p->unit }}</span>
 @if($isAdmin)<a href="{{ route('stock-opnames.create', ['product_id'=>$p->id]) }}" class="btn btn-sm btn-primary">Isi Stok</a>@endif</div></div>
 @empty<div class="empty"><div class="empty-icon"><i class="ti ti-package"></i></div>Stok aman.</div>@endforelse</div>
-@if(!$isAdmin && $lowStock->isNotEmpty())<div class="card-footer text-secondary small">Stok menipis di atas cukup dilaporkan ke Admin (petugas RO).</div>@endif</div>
+@if(!$isAdmin && $lowStock->isNotEmpty())<div class="card-footer text-secondary small">Laporkan ke Admin RO.</div>@endif</div>
 </div></div>
 @endsection
 @if($isAdmin)@push('scripts')<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>

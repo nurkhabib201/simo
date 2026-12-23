@@ -1,7 +1,7 @@
 @extends('layouts.app')@section('title','Stok Opname Baru')
 @section('content')
 <div class="page-header"><div class="page-pretitle">Master Data · Stok Opname</div><h2 class="page-title">Stok Opname Baru</h2>
-<div class="text-secondary mt-1">Hitung stok fisik di rak, lalu masukkan jumlahnya. Selisih dengan stok sistem akan tercatat.</div></div>
+<div class="text-secondary mt-1">Masukkan jumlah stok fisik.</div></div>
 <div class="card"><form method="post" action="{{ route('stock-opnames.store') }}">@csrf
 <div class="card-body"><div class="row g-3">
 <div class="col-md-6"><label class="form-label required">Produk</label>

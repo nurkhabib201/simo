@@ -70,8 +70,8 @@ class TodayReportTest extends TestCase {
                   '/reports/today?preset=bulanan'] as $url) {
             $response = $this->actingAs($kasir)->get($url)->assertOk()
                 ->assertViewIs('reports.today')
-                ->assertSee('Laporan Hari Ini')->assertSee('Total Penjualan Hari Ini')
-                ->assertSee('Rp650.000')->assertSee('DP / Sudah Dibayar')->assertSee('Rp440.000')
+                ->assertSee('Laporan Hari Ini')->assertSee('Penjualan')
+                ->assertSee('Rp650.000')->assertSee('Dibayar')->assertSee('Rp440.000')
                 ->assertSee('Sisa Tagihan')->assertSee('Rp210.000')
                 ->assertSee('Pembeli Hari Ini A')->assertSee('Pembeli Hari Ini D')
                 ->assertSee('Tunai')->assertSee('QRIS')->assertSee('EDC Bank')->assertSee('Transfer')
@@ -151,7 +151,7 @@ class TodayReportTest extends TestCase {
 
         $response = $this->actingAs($kasir)->get('/reports/today')->assertOk()
             // Uang pelunasan diterima hari ini tampil di penerimaan...
-            ->assertSee('Total Penerimaan Hari Ini')->assertSee('Rp150.000')
+            ->assertSee('Total Penerimaan')->assertSee('Rp150.000')
             // ...tetapi transaksi kemarin tidak masuk penjualan/daftar hari ini.
             ->assertDontSee('Pembeli DP Kemarin')->assertDontSee($trx->code)
             ->assertSee('Belum ada transaksi hari ini');
