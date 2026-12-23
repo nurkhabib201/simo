@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIMO — Simulator Sistem Informasi Manajemen Optikal</title>
-<meta name="description" content="Simulator interaktif SIMO: aplikasi transaksi kacamata optik (Laravel 12 + MySQL + Tabler UI). Coba dashboard, transaksi, resep OD/OS, stok, dan laporan langsung di browser.">
+<meta name="description" content="Simulator interaktif SIMO: aplikasi transaksi kacamata optik (Laravel 12 + MySQL + Tabler UI). Coba dashboard, transaksi, resep OD/OS, master data lengkap (kategori, supplier, harga beli/jual), alert stok, stok opname, refund, pengaturan struk, backup, dan laporan langsung di browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -76,7 +76,7 @@ input,select,textarea{font-family:inherit;font-size:14px;color:var(--text)}
 .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;padding:12px 28px;width:100%;
   background:rgba(246,247,249,.82);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
   border-bottom:1px solid var(--border)}
-.topbar .search{flex:1;max-width:460px;position:relative}
+.topbar .search{flex:1;max-width:560px;position:relative}
 .topbar .search input{width:100%;padding:10px 14px 10px 38px;border:1px solid var(--border);border-radius:12px;background:#fff;outline:none}
 .topbar .search input:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(94,106,210,.18)}
 .topbar .search span{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted)}
@@ -110,6 +110,7 @@ input,select,textarea{font-family:inherit;font-size:14px;color:var(--text)}
 .card-h{padding:16px 20px;border-bottom:1px solid var(--border);font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .card-b{padding:18px 20px}
 .grid{display:grid;gap:18px}
+.grid>*{min-width:0}
 .stats{grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}
 .stat{padding:18px 20px}
 .stat .lbl{color:var(--muted);font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
@@ -123,6 +124,7 @@ td{padding:12px 20px;border-bottom:1px solid rgba(15,23,42,.05);vertical-align:m
 tr:last-child td{border-bottom:0}
 tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:rgba(94,106,210,.045)}
 .tbl-wrap{overflow-x:auto}
+.tbl-wrap table.wide-table{min-width:1120px}
 .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
 .b-diterima{background:rgba(46,144,250,.13);color:#175cd3}
 .b-diproses{background:rgba(247,144,9,.15);color:#b54708}
@@ -156,7 +158,7 @@ tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:rgba(94,10
 .list-item{display:flex;justify-content:space-between;gap:12px;padding:13px 20px;border-bottom:1px solid rgba(15,23,42,.05)}
 .list-item:last-child{border-bottom:0}
 .chart{display:flex;align-items:flex-end;gap:14px;height:210px;padding:10px 6px 0}
-.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}
+.bar-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}
 .bar{width:100%;max-width:54px;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,#7c86dd,var(--indigo));min-height:4px;transition:height .5s}
 .bar-lbl{font-size:12px;color:var(--muted);text-align:center}
 .bar-val{font-size:11.5px;font-weight:700;color:var(--indigo-dark)}
@@ -187,6 +189,46 @@ tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:rgba(94,10
   th,td{padding:10px 12px}
 }
 @media(max-width:520px){.stats{grid-template-columns:1fr 1fr}.stat .val{font-size:20px}}
+
+/* ---------- Alert stok / lonceng ---------- */
+.alert-warn{background:rgba(247,144,9,.10);border-color:rgba(247,144,9,.35);color:#b54708}
+.bell-wrap{position:relative;flex:0 0 auto}
+.bell-btn{position:relative;width:42px;height:42px;border:1px solid var(--border);background:#fff;
+  border-radius:11px;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;transition:all .15s}
+.bell-btn:hover{border-color:rgba(240,68,56,.45);background:rgba(240,68,56,.05)}
+.bell-badge{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;
+  background:var(--red);color:#fff;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 10px rgba(240,68,56,.4)}
+.bell-panel{position:absolute;right:0;top:calc(100% + 10px);width:min(360px,92vw);max-height:70vh;overflow-y:auto;
+  background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:0 24px 50px rgba(16,24,40,.18);
+  z-index:70;opacity:0;pointer-events:none;transform:translateY(-6px);transition:all .18s ease}
+.bell-panel.show{opacity:1;pointer-events:auto;transform:translateY(0)}
+.bell-head{padding:14px 16px;border-bottom:1px solid var(--border);font-weight:800;display:flex;
+  justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.bell-item{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 16px;
+  border-bottom:1px solid rgba(15,23,42,.05);font-size:14px}
+.bell-item:last-child{border-bottom:0}
+/* ---------- Refund / form extras ---------- */
+.btn-danger{background:rgba(240,68,56,.08);border-color:rgba(240,68,56,.35);color:#b42318}
+.btn-danger:hover{background:rgba(240,68,56,.14);border-color:rgba(240,68,56,.55);color:#b42318}
+.struck{text-decoration:line-through;opacity:.65}
+.modal.wide{max-width:920px}
+.check-list{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.check-row{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;cursor:pointer}
+.check-row input{width:18px;height:18px;accent-color:var(--indigo)}
+.logo-thumb{max-height:56px;max-width:160px;border:1px solid var(--border);border-radius:10px;padding:4px;background:#fff}
+input[readonly],input:disabled{background:#f2f4f7;color:var(--muted)}
+/* ---------- Struk / nota ---------- */
+.receipt{background:#fff;border:1px solid var(--border);border-radius:6px;box-shadow:var(--shadow);
+  margin:0 auto;padding:18px 16px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:12.5px;line-height:1.55;max-width:100%}
+.receipt-name{text-align:center;font-weight:800;font-size:17px;letter-spacing:-.01em}
+.receipt-center{text-align:center}
+.receipt-logo{max-height:70px;max-width:170px;object-fit:contain}
+.receipt-sep{border-top:1px dashed rgba(15,23,42,.35);margin:9px 0}
+.receipt-row{display:flex;justify-content:space-between;gap:14px}
+.receipt-row span:last-child{text-align:right;white-space:nowrap}
+@media(max-width:860px){.bell-panel{position:fixed;right:12px;top:64px}.chart{gap:6px}.bar-val{font-size:10px}.bar-lbl{font-size:10.5px}}
 </style>
 </head>
 <body>
@@ -239,7 +281,22 @@ tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:rgba(94,10
         </button>
         <div class="acc-panel"><div class="acc-panel-inner">
           <button class="acc-item" data-view="customers">Pelanggan</button>
+          <button class="acc-item" data-view="categories">Kategori</button>
           <button class="acc-item" data-view="products">Produk &amp; Stok</button>
+          <button class="acc-item" data-view="suppliers">Supplier</button>
+          <button class="acc-item" data-view="opname">Stok Opname</button>
+        </div></div>
+      </div>
+
+      <div class="acc-group" data-group="settings">
+        <button type="button" class="acc-head" aria-expanded="false" onclick="toggleAccordion(this)">
+          <span class="ico">⚙️</span><span class="acc-label">Pengaturan</span><span class="acc-chevron">▾</span>
+        </button>
+        <div class="acc-panel"><div class="acc-panel-inner">
+          <button class="acc-item" data-view="profile">Profil Usaha</button>
+          <button class="acc-item" data-view="receipt">Pengaturan Struk</button>
+          <button class="acc-item" data-view="backup">Backup</button>
+          <button class="acc-item" data-view="logs">Log Sistem</button>
         </div></div>
       </div>
 
@@ -257,7 +314,6 @@ tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:rgba(94,10
       <div class="side-card">
         <b>Sistem Informasi Manajemen Optikal</b>
         Transaksi kacamata, resep, stok, dan laporan dalam satu tempat.
-        <button class="btn btn-primary btn-block btn-sm" style="margin-top:12px" onclick="go('newTx')">＋ Transaksi Baru</button>
         <button class="btn btn-block btn-sm" style="margin-top:12px" onclick="resetDemo()">↺ Reset Demo</button>
       </div>
     </div>
@@ -269,7 +325,11 @@ tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:rgba(94,10
       <div class="search"><span>🔍</span>
         <input id="globalSearch" placeholder="Cari kode transaksi, pelanggan, no HP…" onkeydown="if(event.key==='Enter')globalSearchGo()">
       </div>
-      <button class="btn btn-primary" onclick="go('newTx')">Transaksi Baru</button>
+      <div class="bell-wrap">
+        <button class="bell-btn" id="bellBtn" onclick="toggleBell(event)" aria-label="Alert stok kurang dari 5" title="Alert stok < 5">🔔
+          <span class="bell-badge hidden" id="bellBadge">0</span></button>
+        <div class="bell-panel" id="bellPanel" role="menu" aria-label="Daftar produk stok kurang dari 5"></div>
+      </div>
       <div class="user-chip">
         <div class="avatar">A</div>
         <div class="who"><b>Admin SIMO</b><small>admin@simo.test</small></div>
@@ -294,14 +354,46 @@ const rp = n => "Rp" + Math.round(Number(n)||0).toLocaleString("id-ID");
 const iso = d => { const x=new Date(d); x.setMinutes(x.getMinutes()-x.getTimezoneOffset()); return x.toISOString().slice(0,10); };
 const todayISO = () => iso(new Date());
 const offsetISO = days => { const d=new Date(); d.setDate(d.getDate()+days); return iso(d); };
+const nowISO = () => new Date().toISOString();
 const fmtDate = s => s ? new Date(s+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}) : "-";
-const STATUS = {diterima:"Diterima",diproses:"Diproses",selesai:"Selesai",diambil:"Diambil",batal:"Batal"};
-const CATS = {frame:"Frame",lensa:"Lensa",softlens:"Softlens",aksesori:"Aksesori"};
+const fmtDateTime = s => s ? new Date(s).toLocaleString("id-ID",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "-";
+const STATUS = {diterima:"Diterima",diproses:"Diproses",selesai:"Selesai",diambil:"Diambil",batal:"Batal / Refund"};
+const LOW_STOCK = 5; /* alert bila stok < 5 */
 let toastTimer;
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show");
-  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),3200); }
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),3400); }
 
-/* ================= Seed data ================= */
+/* ================= Seed data (v2) ================= */
+function defaultCategories(){
+  return [
+    {id:1,name:"Frame",desc:"Bingkai kacamata berbagai bahan dan merek",active:true},
+    {id:2,name:"Lensa",desc:"Lensa single vision, progressive, photochromic, dll.",active:true},
+    {id:3,name:"Softlens",desc:"Softlens bening dan warna, harian/bulanan",active:true},
+    {id:4,name:"Aksesori",desc:"Hard case, cairan pembersih, tali kacamata, dll.",active:true},
+  ];
+}
+function defaultSuppliers(){
+  return [
+    {id:1,name:"PT Lensa Nusantara",contact:"Bapak Hendra",phone:"0812-9000-1122",email:"order@lensanusantara.id",
+     address:"Jl. Industri Raya No. 45",city:"Jakarta",note:"Distributor lensa Essilor, Hoya, Zeiss. Pengiriman 2–3 hari.",active:true},
+    {id:2,name:"PT Frame Optika Indonesia",contact:"Ibu Ratna",phone:"0813-8000-3344",email:"sales@frameoptika.id",
+     address:"Jl. Cendana No. 9",city:"Bandung",note:"Frame Ray-Ban, Oakley, Gucci, Nike. Garansi frame 1 tahun.",active:true},
+    {id:3,name:"CV Softlens Prima",contact:"Mbak Dina",phone:"0857-7000-5566",email:"cs@softlensprima.id",
+     address:"Ruko Alam Sutera Blok B2",city:"Tangerang",note:"Softlens Acuvue & FreshLook, cek tanggal kedaluwarsa tiap kiriman.",active:true},
+    {id:4,name:"UD Aksesori Optik Jaya",contact:"Bapak Slamet",phone:"0821-6000-7788",email:"jaya@aksesorioptik.id",
+     address:"Jl. Kenjeran No. 120",city:"Surabaya",note:"Hard case, cairan pembersih, dan tali kacamata.",active:true},
+  ];
+}
+function defaultProfile(){
+  return {name:"Optik SIMO Sejahtera",owner:"Sakur",address:"Jl. Merdeka No. 88, Jakarta",
+    phone:"021-5550-1234",whatsapp:"0812-3456-7890",email:"halo@optiksimo.id",
+    hours:"Senin–Sabtu 09.00–20.00",npwp:""};
+}
+function defaultReceipt(){
+  return {logo:"",header:"Terima kasih sudah mempercayakan kacamata Anda kepada kami",
+    footer:"Garansi servis frame 6 bulan. Barang yang sudah dibeli dapat ditukar maks. 7 hari dengan nota ini.",
+    showLogo:true,showAddress:true,showPhone:true,width:"80"};
+}
 function seed(){
   const customers = [
     ["Siti Rahmawati","0812-3456-7801","siti.rahma@email.com","Jl. Melati No. 12, Jakarta"],
@@ -313,29 +405,34 @@ function seed(){
     ["Agus Salim","0815-3344-5566","agus.s@email.com","Jl. Kamboja No. 29, Bekasi"],
     ["Maya Putri","0878-4455-6677","maya.p@email.com","Jl. Teratai No. 6, Depok"],
   ].map((c,i)=>({id:i+1,name:c[0],phone:c[1],email:c[2],address:c[3]}));
+  /* sku, nama, merek, categoryId, supplierId, hargaBeli, hargaJual, stok, satuan */
   const products = [
-    ["FRM-001","Frame Titanium Classic","Ray-Ban","frame",850000,12,3,"pcs"],
-    ["FRM-002","Frame Acetate Round","Oakley","frame",650000,8,3,"pcs"],
-    ["FRM-003","Frame Metal Slim Gold","Gucci","frame",1250000,5,2,"pcs"],
-    ["FRM-004","Frame Sport Flex","Nike","frame",475000,15,4,"pcs"],
-    ["FRM-005","Frame Kids Colorful","Polaroid","frame",325000,2,3,"pcs"],
-    ["LEN-001","Lensa Single Vision 1.56","Essilor","lensa",450000,40,10,"pasang"],
-    ["LEN-002","Lensa Anti Radiasi Bluecut","Hoya","lensa",675000,28,10,"pasang"],
-    ["LEN-003","Lensa Progressive 1.60","Essilor","lensa",1450000,14,5,"pasang"],
-    ["LEN-004","Lensa Photochromic","Transitions","lensa",975000,9,5,"pasang"],
-    ["LEN-005","Lensa Hi-Index 1.67","Zeiss","lensa",1150000,3,5,"pasang"],
-    ["SOF-001","Softlens Bening Bulanan","Acuvue","softlens",185000,30,8,"box"],
-    ["SOF-002","Softlens Warna Cokelat","FreshLook","softlens",225000,0,8,"box"],
-    ["AKS-001","Hard Case Kacamata Premium","SIMO","aksesori",75000,50,10,"pcs"],
-    ["AKS-002","Cairan Pembersih Lensa 60ml","SIMO","aksesori",45000,36,10,"botol"],
-    ["AKS-003","Tali Kacamata Sport","SIMO","aksesori",35000,22,10,"pcs"],
-  ].map((p,i)=>({id:i+1,sku:p[0],name:p[1],brand:p[2],cat:p[3],price:p[4],stock:p[5],min:p[6],unit:p[7]}));
-  const P = id => { const p=products.find(x=>x.id===id); return {productId:p.id,name:p.name,cat:p.cat,price:p.price}; };
+    ["FRM-001","Frame Titanium Classic","Ray-Ban",1,2,550000,850000,12,"pcs"],
+    ["FRM-002","Frame Acetate Round","Oakley",1,2,420000,650000,8,"pcs"],
+    ["FRM-003","Frame Metal Slim Gold","Gucci",1,2,800000,1250000,5,"pcs"],
+    ["FRM-004","Frame Sport Flex","Nike",1,2,300000,475000,15,"pcs"],
+    ["FRM-005","Frame Kids Colorful","Polaroid",1,2,200000,325000,2,"pcs"],
+    ["LEN-001","Lensa Single Vision 1.56","Essilor",2,1,280000,450000,40,"pasang"],
+    ["LEN-002","Lensa Anti Radiasi Bluecut","Hoya",2,1,420000,675000,28,"pasang"],
+    ["LEN-003","Lensa Progressive 1.60","Essilor",2,1,900000,1450000,14,"pasang"],
+    ["LEN-004","Lensa Photochromic","Transitions",2,1,600000,975000,9,"pasang"],
+    ["LEN-005","Lensa Hi-Index 1.67","Zeiss",2,1,720000,1150000,3,"pasang"],
+    ["SOF-001","Softlens Bening Bulanan","Acuvue",3,3,110000,185000,30,"box"],
+    ["SOF-002","Softlens Warna Cokelat","FreshLook",3,3,135000,225000,0,"box"],
+    ["AKS-001","Hard Case Kacamata Premium","SIMO",4,4,35000,75000,50,"pcs"],
+    ["AKS-002","Cairan Pembersih Lensa 60ml","SIMO",4,4,20000,45000,36,"botol"],
+    ["AKS-003","Tali Kacamata Sport","SIMO",4,4,15000,35000,22,"pcs"],
+  ].map((p,i)=>({id:i+1,sku:p[0],name:p[1],brand:p[2],categoryId:p[3],supplierId:p[4],
+    costPrice:p[5],price:p[6],stock:p[7],unit:p[8]}));
+  const cats=defaultCategories();
+  const P = id => { const p=products.find(x=>x.id===id);
+    return {productId:p.id,name:p.name,cat:cats.find(c=>c.id===p.categoryId).name,
+      price:p.price,refunded:false,refundReason:"",refundAt:""}; };
   const rx = (a,b,c,d,e,f,g,h,pd)=>({od:{sph:a,cyl:b,axis:c,add:d},os:{sph:e,cyl:f,axis:g,add:h},pd});
   const T = (n,cust,dOff,pOff,items,disc,paid,method,status,r,note)=>({
     id:n, code:"TRX-"+todayISO().replaceAll("-","")+"-"+String(n).padStart(3,"0"),
     customerId:cust, date:offsetISO(dOff), pickup:offsetISO(pOff), items, discount:disc,
-    paid, method, status, rx:r, note:note||""});
+    paid, method, status, rx:r, note:note||"", refundedAll:status==="batal", refundAllReason:status==="batal"?"Dibatalkan pelanggan":""});
   const transactions = [
     T(1,2,0,3,[P(2),P(7)],0,500000,"Tunai","diproses",rx(-2.25,-0.5,90,0,-2.5,-0.75,85,0,63),"Lensa anti radiasi"),
     T(2,1,0,3,[P(1),P(8),P(13)],100000,547500,"Transfer","diterima",rx(-1.5,0,0,1.25,-1.75,-0.25,100,1.25,62),"Progressive, frame hitam"),
@@ -348,31 +445,128 @@ function seed(){
     T(9,3,-14,-11,[P(10)],0,1150000,"Transfer","diambil",rx(-6.5,-1.25,10,0,-6.75,-1,15,0,64),"Ganti lensa saja"),
     T(10,6,-20,-17,[P(12)],0,0,"Tunai","batal",rx(-1,0,0,0,-1,0,0,0,61),"Dibatalkan pelanggan"),
   ];
-  return {customers,products,transactions,seq:11};
+  transactions[9].items[0].refunded=true;
+  transactions[9].items[0].refundReason="Dibatalkan pelanggan";
+  const opnames=[
+    {id:1,date:offsetISO(-7),productId:6,productName:"Lensa Single Vision 1.56",systemStock:25,physicalStock:40,diff:15,reason:"Barang masuk",note:"Kiriman dari PT Lensa Nusantara"},
+    {id:2,date:offsetISO(-4),productId:5,productName:"Frame Kids Colorful",systemStock:4,physicalStock:3,diff:-1,reason:"Rusak",note:"Engsel patah, tidak bisa dijual"},
+    {id:3,date:offsetISO(-1),productId:13,productName:"Hard Case Kacamata Premium",systemStock:48,physicalStock:50,diff:2,reason:"Opname rutin",note:"Hitung ulang etalase"},
+  ];
+  return {version:2,customers,categories:cats,suppliers:defaultSuppliers(),products,transactions,
+    opnames,profile:defaultProfile(),receipt:defaultReceipt(),
+    logs:[{id:1,time:nowISO(),type:"Sistem",desc:"Data demo SIMO dimuat"}],
+    lastBackup:null,seq:11,seqCust:9,seqCat:5,seqSup:5,seqProd:16,seqOpname:4,seqLog:2};
+}
+
+/* ================= Migrasi & normalisasi state ================= */
+function normalizeState(raw){
+  if(!raw || !Array.isArray(raw.customers) || !Array.isArray(raw.products) || !Array.isArray(raw.transactions))
+    return null;
+  const s=Object.assign({},raw);
+  const isV1 = s.version!==2;
+  if(!Array.isArray(s.categories)||!s.categories.length) s.categories=defaultCategories();
+  if(!Array.isArray(s.suppliers)) s.suppliers=isV1?defaultSuppliers():[];
+  const catIdByKey={frame:1,lensa:2,softlens:3,aksesori:4};
+  const supByCat={1:2,2:1,3:3,4:4};
+  s.products=s.products.map(p=>{
+    const categoryId=p.categoryId||catIdByKey[p.cat]||1;
+    return {id:p.id,sku:p.sku||("PRD-"+p.id),name:p.name||"-",brand:p.brand||"-",categoryId,
+      supplierId:(p.supplierId!==undefined?p.supplierId:(isV1?supByCat[categoryId]||null:null)),
+      costPrice:(p.costPrice!==undefined?p.costPrice:Math.round((p.price||0)*0.65)),
+      price:p.price||0,stock:p.stock||0,unit:p.unit||"pcs"};
+  });
+  s.transactions=s.transactions.map(t=>Object.assign({},t,{
+    refundedAll:!!t.refundedAll||t.status==="batal",
+    refundAllReason:t.refundAllReason||"",
+    items:(t.items||[]).map(i=>Object.assign({},i,{
+      refunded:!!i.refunded||t.status==="batal",
+      refundReason:i.refundReason||(t.status==="batal"?"Dibatalkan":""),
+      refundAt:i.refundAt||""}))}));
+  if(!Array.isArray(s.opnames)) s.opnames=[];
+  s.profile=Object.assign(defaultProfile(),s.profile||{});
+  s.receipt=Object.assign(defaultReceipt(),s.receipt||{});
+  if(!Array.isArray(s.logs)) s.logs=[];
+  if(s.lastBackup===undefined) s.lastBackup=null;
+  const next=(arr)=>Math.max(0,...arr.map(x=>x.id||0))+1;
+  s.seq=s.seq||next(s.transactions); s.seqCust=s.seqCust||next(s.customers);
+  s.seqCat=s.seqCat||next(s.categories); s.seqSup=s.seqSup||next(s.suppliers);
+  s.seqProd=s.seqProd||next(s.products); s.seqOpname=s.seqOpname||next(s.opnames);
+  s.seqLog=s.seqLog||next(s.logs);
+  s.version=2;
+  return s;
 }
 
 /* ================= State ================= */
-const LS_KEY="simo-simulator-v1", LS_LOGIN="simo-simulator-login";
-let state;
-try{ state = JSON.parse(localStorage.getItem(LS_KEY)) || seed(); }
-catch(e){ state = seed(); }
-function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
-save();
+const LS_KEY="simo-simulator-v2", LS_KEY_V1="simo-simulator-v1", LS_LOGIN="simo-simulator-login";
+let state=null;
+try{ state=normalizeState(JSON.parse(localStorage.getItem(LS_KEY))); }catch(e){ state=null; }
+if(!state){ try{ state=normalizeState(JSON.parse(localStorage.getItem(LS_KEY_V1))); }catch(e){ state=null; } }
+if(!state) state=seed();
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); updateBell(); }
 const custById = id => state.customers.find(c=>c.id===id);
 const prodById = id => state.products.find(p=>p.id===id);
-const txTotal = t => Math.max(0, t.items.reduce((s,i)=>s+i.price,0) - (t.discount||0));
+const catById = id => state.categories.find(c=>c.id===id);
+const supById = id => state.suppliers.find(s=>s.id===id);
+const catName = p => catById(p.categoryId)?.name||"-";
+const activeItems = t => t.items.filter(i=>!i.refunded);
+const txSubtotal = t => activeItems(t).reduce((s,i)=>s+i.price,0);
+const txTotal = t => Math.max(0, txSubtotal(t) - (t.discount||0));
 const txRemain = t => Math.max(0, txTotal(t) - (t.paid||0));
+const txExcess = t => Math.max(0, (t.paid||0) - txTotal(t));
+const txRefundTotal = t => t.items.filter(i=>i.refunded).reduce((s,i)=>s+i.price,0);
 function payBadge(t){
-  if(t.status==="batal") return '<span class="badge b-batal">Batal</span>';
+  if(t.status==="batal"||t.refundedAll) return '<span class="badge b-batal">Refund / Batal</span>';
+  if(txExcess(t)>0) return '<span class="badge b-dp">Kelebihan / Refund</span>';
   if(txRemain(t)<=0) return '<span class="badge b-lunas">Lunas</span>';
   if((t.paid||0)>0) return '<span class="badge b-dp">DP / Sebagian</span>';
   return '<span class="badge b-belum">Belum Bayar</span>';
 }
-const statusBadge = t => `<span class="badge b-${t.status}">${STATUS[t.status]}</span>`;
+const statusBadge = t => `<span class="badge b-${t.status}">${STATUS[t.status]||t.status}</span>`;
+const lowStockProducts = () => state.products.filter(p=>p.stock<LOW_STOCK).sort((a,b)=>a.stock-b.stock);
+function addLog(type,desc){
+  state.logs.push({id:state.seqLog++,time:nowISO(),type,desc});
+  if(state.logs.length>500) state.logs=state.logs.slice(-500);
+}
+
+/* ================= Alert stok (lonceng topbar) ================= */
+function updateBell(){
+  const badge=$("#bellBadge"), panel=$("#bellPanel");
+  if(!badge||!panel) return;
+  const low=lowStockProducts();
+  badge.textContent=low.length;
+  badge.classList.toggle("hidden",low.length===0);
+  panel.innerHTML = `<div class="bell-head">⚠️ Alert Stok &lt; ${LOW_STOCK}
+      <span class="muted small">${low.length} produk perlu diisi lagi</span></div>` +
+    (low.length ? low.map(p=>`<div class="bell-item"><div>
+        <b>${esc(p.name)}</b><div class="muted small">${esc(p.sku)} · ${esc(catName(p))} ·
+        stok <b style="color:var(--red)">${p.stock} ${esc(p.unit)}</b>${p.stock<=0?" (habis)":""}</div></div>
+        <button class="btn btn-primary btn-sm" onclick="goOpname(${p.id})">Isi Stok</button></div>`).join("")
+      : `<div class="empty">Semua stok aman, tidak ada yang di bawah ${LOW_STOCK} ✅</div>`);
+}
+function toggleBell(ev){
+  ev?.stopPropagation();
+  $("#bellPanel")?.classList.toggle("show");
+}
+document.addEventListener("click",e=>{
+  if(!e.target.closest(".bell-wrap")) $("#bellPanel")?.classList.remove("show");
+});
+let opnamePrefillId=null;
+function goOpname(productId){
+  opnamePrefillId=productId||null;
+  $("#bellPanel")?.classList.remove("show");
+  go("opname");
+}
 
 /* ================= Navigation ================= */
-let currentView="dashboard", txFilter={q:"",status:""}, custQ="", prodFilter={q:"",cat:""};
-const VIEW_GROUP={transactions:"transactions",newTx:"transactions",customers:"master",products:"master",reports:"reports"};
+let currentView="dashboard", txFilter={q:"",status:""}, custQ="",
+    prodFilter={q:"",cat:"",sup:""}, catQ="", supQ="", logFilter={q:"",type:""};
+const VIEW_GROUP={transactions:"transactions",newTx:"transactions",
+  customers:"master",categories:"master",products:"master",suppliers:"master",opname:"master",
+  profile:"settings",receipt:"settings",backup:"settings",logs:"settings",reports:"reports"};
+const RENDERERS=()=>({dashboard:renderDashboard,transactions:renderTransactions,newTx:renderNewTx,
+  customers:renderCustomers,categories:renderCategories,products:renderProducts,suppliers:renderSuppliers,
+  opname:renderOpname,profile:renderProfile,receipt:renderReceiptSettings,backup:renderBackup,
+  logs:renderLogs,reports:renderReports});
 function setAccordion(openGroup){
   document.querySelectorAll(".acc-group").forEach(g=>{
     const open=g.dataset.group===openGroup;
@@ -418,15 +612,21 @@ function go(view){
     g.querySelector(".acc-head")?.classList.toggle("has-active", g.dataset.group===VIEW_GROUP[view]));
   setAccordion(VIEW_GROUP[view]||null);
   closeDrawer();
-  ({dashboard:renderDashboard,transactions:renderTransactions,newTx:renderNewTx,
-    customers:renderCustomers,products:renderProducts,reports:renderReports}[view]||renderDashboard)();
+  (RENDERERS()[view]||renderDashboard)();
+  updateBell();
   window.scrollTo({top:0});
 }
+function refreshView(){ (RENDERERS()[currentView]||renderDashboard)(); updateBell(); }
 document.querySelectorAll("#mainNav [data-view]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.view)));
 function globalSearchGo(){ txFilter={q:$("#globalSearch").value.trim(),status:""}; go("transactions"); }
 function head(pre,title,sub,extra=""){
   return `<div class="head-row"><div><p class="page-pretitle">${pre}</p>
     <h2 class="page-title">${title}</h2><p class="page-sub">${sub}</p></div><div>${extra}</div></div>`;
+}
+function bindSearch(id,fn){
+  const el=$(id); if(!el) return;
+  el.addEventListener("input",e=>{const p=e.target.selectionStart; fn(e.target.value);
+    const n=$(id); if(n){n.focus(); try{n.setSelectionRange(p,p);}catch(_){}}});
 }
 
 /* ================= Dashboard ================= */
@@ -436,7 +636,7 @@ function renderDashboard(){
   const sum=(arr)=>arr.reduce((s,t)=>s+txTotal(t),0);
   const salesToday=sum(valid.filter(t=>t.date===today));
   const salesMonth=sum(valid.filter(t=>t.date.startsWith(month)));
-  const low=state.products.filter(p=>p.stock<=p.min);
+  const low=lowStockProducts();
   const notPicked=valid.filter(t=>["diterima","diproses","selesai"].includes(t.status));
   const receivable=valid.reduce((s,t)=>s+txRemain(t),0);
   const days=[...Array(7)].map((_,i)=>offsetISO(i-6));
@@ -449,14 +649,17 @@ function renderDashboard(){
     ${head(new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"}),
       "Dashboard SIMO","Ringkasan penjualan, stok, dan pesanan optik Anda hari ini.",
       `<button class="btn btn-primary" onclick="go('newTx')">＋ Transaksi Baru</button>`)}
-    <div class="alert alert-ok">👋 Selamat datang di <b>simulator SIMO</b> — semua menu bisa diklik dan dicoba. Perubahan tersimpan di browser ini.</div>
+    ${low.length?`<div class="alert alert-warn" id="lowStockBanner">⚠️ <b>Alert stok:</b> ${low.length} produk stoknya kurang dari ${LOW_STOCK}
+      (${low.map(p=>esc(p.name)+" ("+p.stock+")").join(", ")}). Segera isi lagi lewat Stok Opname.
+      <button class="btn btn-primary btn-sm" style="margin-left:10px" onclick="goOpname(${low[0].id})">Isi Stok Sekarang</button></div>`
+      :`<div class="alert alert-ok">👋 Selamat datang di <b>simulator SIMO</b> — semua menu bisa diklik dan dicoba. Perubahan tersimpan di browser ini.</div>`}
     <div class="grid stats">
       ${stat("Penjualan Hari Ini",rp(salesToday),"💰")}
       ${stat("Penjualan Bulan Ini",rp(salesMonth),"📈")}
       ${stat("Total Transaksi",valid.length,"🧾")}
       ${stat("Pelanggan",state.customers.length,"👥")}
       ${stat("Produk Aktif",state.products.length,"👓")}
-      ${stat("Stok Menipis",low.length,"⚠️")}
+      ${stat("Stok < "+LOW_STOCK+" (Alert)",low.length,"⚠️")}
       ${stat("Belum Diambil",notPicked.length,"🕐")}
       ${stat("Sisa Tagihan",rp(receivable),"💳")}
     </div>
@@ -485,11 +688,13 @@ function renderDashboard(){
               <div class="muted small">${esc(t.code)} · Ambil ${fmtDate(t.pickup)} · Sisa ${rp(txRemain(t))}</div></div>
             ${statusBadge(t)}</div>`).join(""):'<div class="empty">Tidak ada pesanan menunggu 🎉</div>'}
         </div>
-        <div class="card" style="margin-top:16px"><div class="card-h">Stok Menipis
-          <button class="btn btn-sm" onclick="go('products')">Produk</button></div>
+        <div class="card" style="margin-top:16px"><div class="card-h">⚠️ Stok Kurang dari ${LOW_STOCK}
+          <button class="btn btn-sm" onclick="go('opname')">Stok Opname</button></div>
           ${low.length?low.map(p=>`<div class="list-item"><div><b>${esc(p.name)}</b>
-              <div class="muted small">${esc(p.sku)} · ${CATS[p.cat]}</div></div>
-            <span class="badge b-low">${p.stock} ${esc(p.unit)}</span></div>`).join("")
+              <div class="muted small">${esc(p.sku)} · ${esc(catName(p))}</div></div>
+            <span style="display:flex;gap:10px;align-items:center">
+              <span class="badge b-low">${p.stock} ${esc(p.unit)}</span>
+              <button class="btn btn-sm" onclick="goOpname(${p.id})">Isi Stok</button></span></div>`).join("")
             :'<div class="empty">Semua stok aman ✅</div>'}
         </div>
       </div>
@@ -505,7 +710,7 @@ function renderTransactions(){
     return hit && (!txFilter.status||t.status===txFilter.status);
   });
   $("#view").innerHTML = `
-    ${head("Pesanan kacamata","Transaksi","Klik transaksi untuk detail, ubah status, dan pelunasan.",
+    ${head("Pesanan kacamata","Transaksi","Klik transaksi untuk detail nota, refund, ubah status, dan pelunasan.",
       `<button class="btn btn-primary" onclick="go('newTx')">＋ Transaksi Baru</button>`)}
     <div class="toolbar">
       <input class="inp grow" id="txQ" placeholder="Cari kode, nama pelanggan, no HP…" value="${esc(txFilter.q)}">
@@ -524,8 +729,7 @@ function renderTransactions(){
         <td>${statusBadge(t)}</td><td>${payBadge(t)}</td></tr>`).join("")
         :'<tr><td colspan="9"><div class="empty">Tidak ada transaksi yang cocok.</div></td></tr>'}
       </tbody></table></div></div>`;
-  $("#txQ").addEventListener("input",e=>{txFilter.q=e.target.value;const v=e.target.value,p=e.target.selectionStart;
-    renderTransactions();const el=$("#txQ");el.focus();el.setSelectionRange(p,p);});
+  bindSearch("#txQ",v=>{txFilter.q=v;renderTransactions();});
   $("#txStatus").addEventListener("change",e=>{txFilter.status=e.target.value;renderTransactions();});
 }
 function rxText(r){
@@ -536,58 +740,148 @@ function rxText(r){
 function txDetail(id){
   const t=state.transactions.find(x=>x.id===id); if(!t) return;
   const c=custById(t.customerId);
+  const canRefund = t.status!=="batal" && !t.refundedAll && activeItems(t).length>0;
+  const statusOptions = Object.entries(STATUS)
+    .filter(([k])=> k!=="batal" || t.status==="batal")
+    .map(([k,v])=>`<option value="${k}" ${t.status===k?"selected":""}>${v}</option>`).join("");
   openModal(`
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
       <div><h3>${esc(t.code)}</h3><div class="muted small">${fmtDate(t.date)} · Ambil ${fmtDate(t.pickup)}</div></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">${statusBadge(t)} ${payBadge(t)}</div>
     </div>
-    <dl class="kv">
-      <dt>Pelanggan</dt><dd>${esc(c?.name||"-")} <span class="muted">(${esc(c?.phone||"")})</span></dd>
-      <dt>Item</dt><dd>${t.items.map(i=>`${esc(i.name)} — ${rp(i.price)}`).join("<br>")}</dd>
-      <dt>Resep</dt><dd>${esc(rxText(t.rx))}</dd>
-      <dt>Diskon</dt><dd>${rp(t.discount)}</dd>
-      <dt>Total</dt><dd>${rp(txTotal(t))}</dd>
-      <dt>Dibayar (${esc(t.method)})</dt><dd>${rp(t.paid)}</dd>
-      <dt>Sisa Tagihan</dt><dd style="color:${txRemain(t)>0?'var(--red)':'var(--green)'}">${rp(txRemain(t))}</dd>
-      ${t.note?`<dt>Catatan</dt><dd>${esc(t.note)}</dd>`:""}
-    </dl>
-    <div class="form-grid" style="grid-template-columns:1fr 1fr">
-      <div class="field"><label>Status Pengerjaan</label>
-        <select class="inp" id="mStatus">${Object.entries(STATUS).map(([k,v])=>
-          `<option value="${k}" ${t.status===k?"selected":""}>${v}</option>`).join("")}</select></div>
-      <div class="field"><label>Tambah Pembayaran (Rp)</label>
-        <input class="inp" id="mPay" type="number" min="0" step="1000" placeholder="0" ${txRemain(t)<=0?"disabled":""}></div>
-    </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
-      <button class="btn btn-primary" onclick="saveTxDetail(${t.id})">Simpan Perubahan</button>
-      ${txRemain(t)>0?`<button class="btn" onclick="payOff(${t.id})">Lunasi ${rp(txRemain(t))}</button>`:""}
-      <button class="btn btn-ghost" onclick="closeModal()">Tutup</button>
-    </div>`);
+    <div class="grid cols-2" style="margin-top:10px">
+      <div>
+        <dl class="kv">
+          <dt>Pelanggan</dt><dd>${esc(c?.name||"-")} <span class="muted">(${esc(c?.phone||"")})</span></dd>
+          <dt>Resep</dt><dd>${esc(rxText(t.rx))}</dd>
+          ${t.note?`<dt>Catatan</dt><dd>${esc(t.note)}</dd>`:""}
+          ${t.refundedAll?`<dt>Refund Semua</dt><dd style="color:var(--red)">${esc(t.refundAllReason||"Nota dibatalkan / refund semua")}</dd>`:""}
+        </dl>
+        <div class="bold" style="margin:8px 0">Item Nota</div>
+        ${t.items.map((i,idx)=>`<div class="list-item" style="padding-left:0;padding-right:0">
+          <div><span class="${i.refunded?'struck':''}"><b>${esc(i.name)}</b></span>
+            <div class="muted small">${esc(i.cat||"")} · ${rp(i.price)}
+            ${i.refunded?`· <span class="badge b-batal">Refund</span> ${esc(i.refundReason||"")}`:""}</div></div>
+          ${(!i.refunded && canRefund)?`<button class="btn btn-sm btn-danger" onclick="refundItemModal(${t.id},${idx})">Refund</button>`:""}
+        </div>`).join("")}
+        <div class="sum-row"><span class="muted">Subtotal item aktif</span><b>${rp(txSubtotal(t))}</b></div>
+        <div class="sum-row"><span class="muted">Diskon</span><b>−${rp(t.discount)}</b></div>
+        ${txRefundTotal(t)>0?`<div class="sum-row"><span class="muted">Total refund item</span><b style="color:var(--red)">${rp(txRefundTotal(t))}</b></div>`:""}
+        <div class="sum-row total"><span>Total Nota</span><span>${rp(txTotal(t))}</span></div>
+        <div class="sum-row"><span class="muted">Dibayar (${esc(t.method)})</span><b>${rp(t.paid)}</b></div>
+        <div class="sum-row"><span class="muted">Sisa Tagihan</span>
+          <b style="color:${txRemain(t)>0?'var(--red)':'var(--green)'}">${rp(txRemain(t))}</b></div>
+        ${txExcess(t)>0?`<div class="alert alert-warn" style="margin-top:10px">💸 Kelebihan bayar <b>${rp(txExcess(t))}</b> — kembalikan/refund ke pelanggan.</div>`:""}
+        <div class="form-grid" style="grid-template-columns:1fr 1fr;margin-top:12px">
+          <div class="field"><label>Status Pengerjaan</label>
+            <select class="inp" id="mStatus" ${t.status==="batal"?"disabled":""}>${statusOptions}</select>
+            <div class="small muted" style="margin-top:6px">Pembatalan nota lewat tombol Refund / Batal Semua di bawah.</div></div>
+          <div class="field"><label>Tambah Pembayaran (Rp)</label>
+            <input class="inp" id="mPay" type="number" min="0" step="1000" placeholder="0" ${txRemain(t)<=0?"disabled":""}></div>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px">
+          <button class="btn btn-primary" onclick="saveTxDetail(${t.id})">Simpan Perubahan</button>
+          ${txRemain(t)>0?`<button class="btn" onclick="payOff(${t.id})">Lunasi ${rp(txRemain(t))}</button>`:""}
+          ${canRefund?`<button class="btn btn-danger" onclick="refundAllModal(${t.id})">Refund / Batal Semua 1 Nota</button>`:""}
+          <button class="btn btn-ghost" onclick="closeModal()">Tutup</button>
+        </div>
+      </div>
+      <div>
+        <div class="bold" style="margin-bottom:8px">Nota / Struk</div>
+        ${receiptHTML(t)}
+        <button class="btn btn-block" style="margin-top:12px" onclick="printReceipt(${t.id})">🖨️ Cetak Struk</button>
+        <div class="small muted" style="margin-top:8px;text-align:center">Tampilan mengikuti Pengaturan Struk &amp; Profil Usaha.</div>
+      </div>
+    </div>`, true);
 }
 function saveTxDetail(id){
   const t=state.transactions.find(x=>x.id===id);
   const newStatus=$("#mStatus").value, pay=Number($("#mPay").value||0);
-  if(newStatus==="batal" && t.status!=="batal"){
-    t.items.forEach(i=>{const p=prodById(i.productId); if(p) p.stock++;});
-    toast("Transaksi dibatalkan, stok dikembalikan 📦");
-  } else if(t.status==="batal" && newStatus!=="batal"){
-    t.items.forEach(i=>{const p=prodById(i.productId); if(p) p.stock=Math.max(0,p.stock-1);});
+  if(newStatus!==t.status){
+    addLog("Transaksi",`Status ${t.code} diubah ${STATUS[t.status]} → ${STATUS[newStatus]}`);
+    t.status=newStatus;
   }
-  t.status=newStatus;
-  if(pay>0){ t.paid=Math.min(txTotal(t), t.paid+pay); toast("Pembayaran "+rp(pay)+" diterima 💰"); }
-  else if(newStatus!=="batal") toast("Status diperbarui: "+STATUS[newStatus]+" ✅");
-  save(); closeModal(); go(currentView==="dashboard"?"dashboard":"transactions");
+  if(pay>0){
+    const applied=Math.min(pay,txRemain(t));
+    t.paid+=applied;
+    addLog("Pembayaran",`Pembayaran ${rp(applied)} untuk ${t.code} (total dibayar ${rp(t.paid)}, sisa ${rp(txRemain(t))})`);
+    toast("Pembayaran "+rp(applied)+" diterima 💰");
+  } else toast("Perubahan disimpan ✅");
+  save(); closeModal(); refreshView();
 }
 function payOff(id){
   const t=state.transactions.find(x=>x.id===id);
-  t.paid=txTotal(t); save(); closeModal(); toast("Transaksi "+t.code+" lunas 🎉");
-  go(currentView==="dashboard"?"dashboard":"transactions");
+  const amount=txRemain(t);
+  t.paid=txTotal(t);
+  addLog("Pembayaran",`Pelunasan ${rp(amount)} untuk ${t.code} — lunas`);
+  save(); closeModal(); toast("Transaksi "+t.code+" lunas 🎉"); refreshView();
+}
+/* ---------- Refund ---------- */
+function refundItemModal(txId,idx){
+  const t=state.transactions.find(x=>x.id===txId); const item=t?.items[idx];
+  if(!t||!item||item.refunded) return toast("Item ini sudah di-refund, tidak bisa refund dua kali ⚠️");
+  openModal(`<h3>Refund Item</h3>
+    <p class="muted">Refund <b>${esc(item.name)}</b> sebesar <b>${rp(item.price)}</b> dari nota ${esc(t.code)}?
+    Stok produk kembali +1 dan total nota dihitung ulang.</p>
+    <div class="field"><label>Alasan Refund <span class="req">*</span></label>
+      <textarea class="inp" id="refundReason" rows="3" placeholder="Mis. pelanggan berubah pikiran / salah ukuran">Permintaan pelanggan</textarea></div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap">
+      <button class="btn btn-danger" onclick="doRefundItem(${txId},${idx})">Ya, Refund Item Ini</button>
+      <button class="btn btn-ghost" onclick="txDetail(${txId})">Batal</button></div>`);
+  $("#refundReason").focus();
+}
+function doRefundItem(txId,idx){
+  const t=state.transactions.find(x=>x.id===txId); const item=t?.items[idx];
+  if(!t||!item) return;
+  if(item.refunded) return toast("Item ini sudah di-refund, tidak bisa refund dua kali ⚠️");
+  if(t.status==="batal"||t.refundedAll) return toast("Nota sudah batal/refund semua ⚠️");
+  const reason=$("#refundReason").value.trim();
+  if(!reason) return toast("Alasan refund wajib diisi ⚠️");
+  item.refunded=true; item.refundReason=reason; item.refundAt=nowISO();
+  const p=prodById(item.productId); if(p) p.stock+=1;
+  addLog("Refund",`Refund item ${item.name} (${rp(item.price)}) dari nota ${t.code} — alasan: ${reason}. Stok kembali +1.`);
+  save(); refreshView(); txDetail(txId);
+  toast("Refund "+item.name+" berhasil, stok kembali +1 ↩️");
+}
+function refundAllModal(txId){
+  const t=state.transactions.find(x=>x.id===txId);
+  if(!t||t.status==="batal"||t.refundedAll||!activeItems(t).length)
+    return toast("Nota ini sudah batal/refund semua, tidak bisa di-refund lagi ⚠️");
+  openModal(`<h3>Refund / Batal Semua 1 Nota</h3>
+    <p class="muted">Semua item aktif di nota <b>${esc(t.code)}</b> (${activeItems(t).length} item, total ${rp(txTotal(t))})
+    akan di-refund, status transaksi jadi <b>Batal / Refund</b>, dan semua stok kembali.
+    ${t.paid>0?`Uang yang sudah dibayar ${rp(t.paid)} menjadi kelebihan yang harus dikembalikan ke pelanggan.`:""}</p>
+    <div class="field"><label>Alasan Refund / Pembatalan <span class="req">*</span></label>
+      <textarea class="inp" id="refundAllReason" rows="3" placeholder="Mis. pelanggan membatalkan pesanan">Pelanggan membatalkan pesanan</textarea></div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap">
+      <button class="btn btn-danger" onclick="doRefundAll(${txId})">Ya, Refund Semua 1 Nota</button>
+      <button class="btn btn-ghost" onclick="txDetail(${txId})">Batal</button></div>`);
+  $("#refundAllReason").focus();
+}
+function doRefundAll(txId){
+  const t=state.transactions.find(x=>x.id===txId);
+  if(!t||t.status==="batal"||t.refundedAll) return toast("Nota sudah batal/refund semua ⚠️");
+  const reason=$("#refundAllReason").value.trim();
+  if(!reason) return toast("Alasan refund wajib diisi ⚠️");
+  let returned=0;
+  t.items.forEach(i=>{ if(!i.refunded){ i.refunded=true; i.refundReason=reason; i.refundAt=nowISO();
+    const p=prodById(i.productId); if(p){p.stock+=1;returned++;} }});
+  t.status="batal"; t.refundedAll=true; t.refundAllReason=reason;
+  addLog("Refund",`Refund / batal semua nota ${t.code} — alasan: ${reason}. ${returned} item stok kembali.`);
+  save(); refreshView(); txDetail(txId);
+  toast("Nota "+t.code+" dibatalkan/refund semua, stok kembali ↩️");
 }
 
 /* ================= New transaction ================= */
-function productOptions(cat){
-  return `<option value="">— Tidak pakai —</option>` + state.products
-    .filter(p=>p.cat===cat && p.stock>0)
+function txProducts(kind){
+  const patterns={frame:/frame/i,lens:/lensa|softlens/i,acc:/aksesori|aksesoris/i};
+  let list=state.products.filter(p=>p.stock>0 && (catById(p.categoryId)?.active!==false) &&
+    patterns[kind].test(catName(p)));
+  if(!list.length) list=state.products.filter(p=>p.stock>0 && (catById(p.categoryId)?.active!==false));
+  return list;
+}
+function productOptions(kind){
+  return `<option value="">— Tidak pakai —</option>` + txProducts(kind)
     .map(p=>`<option value="${p.id}">${esc(p.name)} · ${rp(p.price)} (stok ${p.stock})</option>`).join("");
 }
 function renderNewTx(){
@@ -612,13 +906,10 @@ function renderNewTx(){
         <div class="card" style="margin-top:16px"><div class="card-h">👓 Frame, Lensa &amp; Aksesori</div><div class="card-b">
           <div class="form-grid">
             <div class="field"><label>Frame</label><select class="inp itemSel" id="fFrame">${productOptions("frame")}</select></div>
-            <div class="field"><label>Lensa / Softlens</label>
-              <select class="inp itemSel" id="fLens"><option value="">— Tidak pakai —</option>
-              ${state.products.filter(p=>["lensa","softlens"].includes(p.cat)&&p.stock>0)
-                .map(p=>`<option value="${p.id}">${esc(p.name)} · ${rp(p.price)} (stok ${p.stock})</option>`).join("")}</select></div>
-            <div class="field"><label>Aksesori (opsional)</label><select class="inp itemSel" id="fAcc">${productOptions("aksesori")}</select></div>
+            <div class="field"><label>Lensa / Softlens</label><select class="inp itemSel" id="fLens">${productOptions("lens")}</select></div>
+            <div class="field"><label>Aksesori (opsional)</label><select class="inp itemSel" id="fAcc">${productOptions("acc")}</select></div>
           </div>
-          <p class="muted small" style="margin:0">Minimal satu item harus dipilih. Hanya produk dengan stok &gt; 0 yang ditampilkan; stok berkurang saat disimpan.</p>
+          <p class="muted small" style="margin:0">Minimal satu item harus dipilih. Hanya produk kategori aktif dengan stok &gt; 0 yang ditampilkan; stok berkurang saat disimpan.</p>
         </div></div>
         <div class="card" style="margin-top:16px"><div class="card-h">📋 Resep Kacamata</div><div class="card-b">
           <div class="tbl-wrap"><table class="rx-table"><thead><tr><th></th><th>SPH</th><th>CYL</th><th>AXIS</th><th>ADD</th></tr></thead>
@@ -659,109 +950,650 @@ function saveNewTx(){
   const customerId=Number($("#fCustomer").value);
   if(!customerId) return err("Pilih pelanggan terlebih dahulu.");
   const items=["fFrame","fLens","fAcc"].map(id=>prodById(Number($("#"+id).value))).filter(Boolean)
-    .map(p=>({productId:p.id,name:p.name,cat:p.cat,price:p.price}));
+    .map(p=>({productId:p.id,name:p.name,cat:catName(p),price:p.price,refunded:false,refundReason:"",refundAt:""}));
   if(!items.length) return err("Pilih minimal satu item (frame, lensa/softlens, atau aksesori).");
   const num=id=>Number($("#"+id).value||0);
   const eye=e=>({sph:num(`rx_${e}_sph`),cyl:num(`rx_${e}_cyl`),axis:num(`rx_${e}_axis`),add:num(`rx_${e}_add`)});
   const t={ id:state.seq, code:"TRX-"+todayISO().replaceAll("-","")+"-"+String(state.seq).padStart(3,"0"),
     customerId, date:$("#fDate").value||todayISO(), pickup:$("#fPickup").value||offsetISO(3),
     items, discount:num("fDiscount"), paid:0, method:$("#fMethod").value, status:"diterima",
-    rx:{od:eye("od"),os:eye("os"),pd:num("fPd")}, note:$("#fNote").value.trim() };
+    rx:{od:eye("od"),os:eye("os"),pd:num("fPd")}, note:$("#fNote").value.trim(),
+    refundedAll:false, refundAllReason:"" };
   t.paid=Math.min(txTotal(t), num("fPaid"));
   items.forEach(i=>{const p=prodById(i.productId); if(p) p.stock=Math.max(0,p.stock-1);});
-  state.transactions.push(t); state.seq++; save();
+  state.transactions.push(t); state.seq++;
+  addLog("Transaksi",`Transaksi baru ${t.code} untuk ${custById(customerId)?.name||"-"} total ${rp(txTotal(t))}`);
+  if(t.paid>0) addLog("Pembayaran",`Pembayaran awal/DP ${rp(t.paid)} untuk ${t.code} (${t.method})`);
+  save();
   toast("Transaksi "+t.code+" tersimpan 🎉 Stok sudah berkurang.");
   txFilter={q:"",status:""}; go("transactions");
 }
 
-/* ================= Customers ================= */
+/* ================= Customers (Master Data) ================= */
 function renderCustomers(){
   const q=custQ.toLowerCase();
-  const rows=state.customers.filter(c=>!q||c.name.toLowerCase().includes(q)||c.phone.includes(q)||c.email.toLowerCase().includes(q));
+  const rows=state.customers.filter(c=>!q||c.name.toLowerCase().includes(q)||c.phone.includes(q)||(c.email||"").toLowerCase().includes(q));
   $("#view").innerHTML = `
-    ${head("Data pasien","Pelanggan","Daftar pelanggan optik beserta riwayat transaksinya.",
-      `<button class="btn btn-primary" onclick="addCustomer()">＋ Pelanggan Baru</button>`)}
+    ${head("Master Data","Pelanggan","Daftar pelanggan optik beserta riwayat transaksinya.",
+      `<button class="btn btn-primary" onclick="customerModal()">＋ Pelanggan Baru</button>`)}
     <div class="toolbar"><input class="inp grow" id="custQ" placeholder="Cari nama, no HP, email…" value="${esc(custQ)}"></div>
     <div class="card"><div class="tbl-wrap"><table>
-      <thead><tr><th>Nama</th><th>No HP / WA</th><th>Email</th><th>Alamat</th><th>Transaksi</th></tr></thead>
+      <thead><tr><th>Nama</th><th>No HP / WA</th><th>Email</th><th>Alamat</th><th>Transaksi</th><th>Aksi</th></tr></thead>
       <tbody>${rows.length?rows.map(c=>`<tr><td class="bold">${esc(c.name)}</td><td>${esc(c.phone)}</td>
         <td>${esc(c.email)}</td><td class="muted">${esc(c.address)}</td>
-        <td><span class="badge b-cat">${state.transactions.filter(t=>t.customerId===c.id&&t.status!=="batal").length}×</span></td></tr>`).join("")
-        :'<tr><td colspan="5"><div class="empty">Pelanggan tidak ditemukan.</div></td></tr>'}
+        <td><span class="badge b-cat">${state.transactions.filter(t=>t.customerId===c.id&&t.status!=="batal").length}×</span></td>
+        <td><span style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-sm" onclick="customerModal(${c.id})">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteCustomer(${c.id})">Hapus</button></span></td></tr>`).join("")
+        :'<tr><td colspan="6"><div class="empty">Pelanggan tidak ditemukan.</div></td></tr>'}
       </tbody></table></div></div>`;
-  $("#custQ").addEventListener("input",e=>{custQ=e.target.value;const p=e.target.selectionStart;
-    renderCustomers();const el=$("#custQ");el.focus();el.setSelectionRange(p,p);});
+  bindSearch("#custQ",v=>{custQ=v;renderCustomers();});
 }
-function addCustomer(){
-  openModal(`<h3>Pelanggan Baru</h3><p class="muted small">Isi data pelanggan optik.</p>
-    <div class="field"><label>Nama <span class="req">*</span></label><input class="inp" id="cName" placeholder="Nama lengkap"></div>
+function customerModal(id){
+  const c=id?custById(id):null;
+  openModal(`<h3>${c?"Edit Pelanggan":"Pelanggan Baru"}</h3><p class="muted small">Isi data pelanggan optik.</p>
+    <div class="field"><label>Nama <span class="req">*</span></label><input class="inp" id="cName" placeholder="Nama lengkap" value="${esc(c?.name||"")}"></div>
     <div class="form-grid" style="grid-template-columns:1fr 1fr">
-      <div class="field"><label>No HP / WA <span class="req">*</span></label><input class="inp" id="cPhone" placeholder="08xx-xxxx-xxxx"></div>
-      <div class="field"><label>Email</label><input class="inp" id="cEmail" type="email" placeholder="nama@email.com"></div>
+      <div class="field"><label>No HP / WA <span class="req">*</span></label><input class="inp" id="cPhone" placeholder="08xx-xxxx-xxxx" value="${esc(c?.phone||"")}"></div>
+      <div class="field"><label>Email</label><input class="inp" id="cEmail" type="email" placeholder="nama@email.com" value="${esc(c?.email||"")}"></div>
     </div>
-    <div class="field"><label>Alamat</label><input class="inp" id="cAddr" placeholder="Alamat singkat"></div>
-    <div style="display:flex;gap:14px;flex-wrap:wrap"><button class="btn btn-primary" onclick="saveCustomer()">Simpan Pelanggan</button>
+    <div class="field"><label>Alamat</label><input class="inp" id="cAddr" placeholder="Alamat singkat" value="${esc(c?.address||"")}"></div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap"><button class="btn btn-primary" onclick="saveCustomer(${c?c.id:"null"})">Simpan Pelanggan</button>
     <button class="btn btn-ghost" onclick="closeModal()">Batal</button></div>`);
   $("#cName").focus();
 }
-function saveCustomer(){
+function saveCustomer(id){
   const name=$("#cName").value.trim(), phone=$("#cPhone").value.trim();
   if(!name||!phone) return toast("Nama dan no HP wajib diisi ⚠️");
-  state.customers.push({id:Math.max(0,...state.customers.map(c=>c.id))+1,name,phone,
-    email:$("#cEmail").value.trim(),address:$("#cAddr").value.trim()});
-  save(); closeModal(); toast("Pelanggan "+name+" ditambahkan ✅"); renderCustomers();
+  const data={name,phone,email:$("#cEmail").value.trim(),address:$("#cAddr").value.trim()};
+  if(id){ Object.assign(custById(id),data); addLog("Pelanggan",`Edit pelanggan ${name} (${phone})`); }
+  else{ state.customers.push({id:state.seqCust++,...data}); addLog("Pelanggan",`Tambah pelanggan ${name} (${phone})`); }
+  save(); closeModal(); toast("Pelanggan "+name+" disimpan ✅"); renderCustomers();
+}
+function deleteCustomer(id){
+  const c=custById(id); if(!c) return;
+  if(state.transactions.some(t=>t.customerId===id))
+    return toast("Pelanggan "+c.name+" punya riwayat transaksi, tidak bisa dihapus ⚠️");
+  if(!confirm("Hapus pelanggan "+c.name+"?")) return;
+  state.customers=state.customers.filter(x=>x.id!==id);
+  addLog("Pelanggan",`Hapus pelanggan ${c.name} (${c.phone})`);
+  save(); toast("Pelanggan "+c.name+" dihapus 🗑️"); renderCustomers();
 }
 
-/* ================= Products ================= */
+/* ================= Categories (Master Data) ================= */
+function renderCategories(){
+  const q=catQ.toLowerCase();
+  const rows=state.categories.filter(c=>!q||c.name.toLowerCase().includes(q)||(c.desc||"").toLowerCase().includes(q));
+  $("#view").innerHTML = `
+    ${head("Master Data","Kategori","Kategori produk yang dipakai di Produk &amp; Stok sebagai pilihan dan filter.",
+      `<button class="btn btn-primary" onclick="categoryModal()">＋ Kategori Baru</button>`)}
+    <div class="toolbar"><input class="inp grow" id="catQ" placeholder="Cari kategori…" value="${esc(catQ)}"></div>
+    <div class="card"><div class="tbl-wrap"><table>
+      <thead><tr><th>Nama Kategori</th><th>Deskripsi</th><th>Jumlah Produk</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody>${rows.length?rows.map(c=>`<tr><td class="bold">${esc(c.name)}</td>
+        <td class="muted">${esc(c.desc||"-")}</td>
+        <td><span class="badge b-cat">${state.products.filter(p=>p.categoryId===c.id).length} produk</span></td>
+        <td>${c.active?'<span class="badge b-ok">Aktif</span>':'<span class="badge b-low">Nonaktif</span>'}</td>
+        <td><span style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-sm" onclick="categoryModal(${c.id})">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteCategory(${c.id})">Hapus</button></span></td></tr>`).join("")
+        :'<tr><td colspan="5"><div class="empty">Kategori tidak ditemukan.</div></td></tr>'}
+      </tbody></table></div></div>`;
+  bindSearch("#catQ",v=>{catQ=v;renderCategories();});
+}
+function categoryModal(id){
+  const c=id?catById(id):null;
+  openModal(`<h3>${c?"Edit Kategori":"Kategori Baru"}</h3><p class="muted small">Kategori ini muncul sebagai pilihan &amp; filter di Produk &amp; Stok.</p>
+    <div class="field"><label>Nama Kategori <span class="req">*</span></label>
+      <input class="inp" id="catName" placeholder="Mis. Kacamata Baca" value="${esc(c?.name||"")}"></div>
+    <div class="field"><label>Deskripsi</label>
+      <textarea class="inp" id="catDesc" rows="3" placeholder="Keterangan kategori…">${esc(c?.desc||"")}</textarea></div>
+    <div class="field"><label>Status</label><select class="inp" id="catActive">
+      <option value="1" ${!c||c.active?"selected":""}>Aktif</option>
+      <option value="0" ${c&&!c.active?"selected":""}>Nonaktif</option></select></div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap"><button class="btn btn-primary" onclick="saveCategory(${c?c.id:"null"})">Simpan Kategori</button>
+    <button class="btn btn-ghost" onclick="closeModal()">Batal</button></div>`);
+  $("#catName").focus();
+}
+function saveCategory(id){
+  const name=$("#catName").value.trim();
+  if(!name) return toast("Nama kategori wajib diisi ⚠️");
+  if(state.categories.some(c=>c.id!==id&&c.name.toLowerCase()===name.toLowerCase()))
+    return toast("Kategori "+name+" sudah ada ⚠️");
+  const data={name,desc:$("#catDesc").value.trim(),active:$("#catActive").value==="1"};
+  if(id){ Object.assign(catById(id),data); addLog("Kategori",`Edit kategori ${name} (${data.active?"aktif":"nonaktif"})`); }
+  else{ state.categories.push({id:state.seqCat++,...data}); addLog("Kategori",`Tambah kategori ${name}`); }
+  save(); closeModal(); toast("Kategori "+name+" disimpan ✅"); renderCategories();
+}
+function deleteCategory(id){
+  const c=catById(id); if(!c) return;
+  const used=state.products.filter(p=>p.categoryId===id).length;
+  if(used) return toast("Kategori "+c.name+" masih dipakai "+used+" produk — pindahkan produknya dulu atau nonaktifkan kategori ⚠️");
+  if(!confirm("Hapus kategori "+c.name+"?")) return;
+  state.categories=state.categories.filter(x=>x.id!==id);
+  addLog("Kategori",`Hapus kategori ${c.name}`);
+  save(); toast("Kategori "+c.name+" dihapus 🗑️"); renderCategories();
+}
+
+/* ================= Suppliers (Master Data) ================= */
+function renderSuppliers(){
+  const q=supQ.toLowerCase();
+  const rows=state.suppliers.filter(s=>!q||s.name.toLowerCase().includes(q)||
+    (s.contact||"").toLowerCase().includes(q)||(s.city||"").toLowerCase().includes(q)||(s.phone||"").includes(q));
+  $("#view").innerHTML = `
+    ${head("Master Data","Supplier","Pemasok frame, lensa, softlens, dan aksesori optik.",
+      `<button class="btn btn-primary" onclick="supplierModal()">＋ Supplier Baru</button>`)}
+    <div class="toolbar"><input class="inp grow" id="supQ" placeholder="Cari nama supplier, kontak, kota, telepon…" value="${esc(supQ)}"></div>
+    <div class="card"><div class="tbl-wrap"><table>
+      <thead><tr><th>Supplier</th><th>Kontak</th><th>Telepon / WA</th><th>Email</th><th>Kota</th><th>Produk</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody>${rows.length?rows.map(s=>`<tr>
+        <td><b>${esc(s.name)}</b><div class="muted small">${esc(s.address||"")}</div></td>
+        <td>${esc(s.contact||"-")}</td><td>${esc(s.phone||"-")}</td><td>${esc(s.email||"-")}</td>
+        <td>${esc(s.city||"-")}</td>
+        <td><span class="badge b-cat">${state.products.filter(p=>p.supplierId===s.id).length} produk</span></td>
+        <td>${s.active?'<span class="badge b-ok">Aktif</span>':'<span class="badge b-low">Nonaktif</span>'}</td>
+        <td><span style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-sm" onclick="supplierModal(${s.id})">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteSupplier(${s.id})">Hapus</button></span></td></tr>`).join("")
+        :'<tr><td colspan="8"><div class="empty">Supplier tidak ditemukan.</div></td></tr>'}
+      </tbody></table></div></div>`;
+  bindSearch("#supQ",v=>{supQ=v;renderSuppliers();});
+}
+function supplierModal(id){
+  const s=id?supById(id):null;
+  openModal(`<h3>${s?"Edit Supplier":"Supplier Baru"}</h3><p class="muted small">Data pemasok untuk master produk.</p>
+    <div class="field"><label>Nama Supplier <span class="req">*</span></label>
+      <input class="inp" id="supName" placeholder="Mis. PT Lensa Nusantara" value="${esc(s?.name||"")}"></div>
+    <div class="form-grid" style="grid-template-columns:1fr 1fr">
+      <div class="field"><label>Nama Kontak</label><input class="inp" id="supContact" placeholder="Nama PIC" value="${esc(s?.contact||"")}"></div>
+      <div class="field"><label>Telepon / WA</label><input class="inp" id="supPhone" placeholder="08xx-xxxx-xxxx" value="${esc(s?.phone||"")}"></div>
+      <div class="field"><label>Email</label><input class="inp" id="supEmail" type="email" placeholder="order@supplier.id" value="${esc(s?.email||"")}"></div>
+      <div class="field"><label>Kota</label><input class="inp" id="supCity" placeholder="Kota" value="${esc(s?.city||"")}"></div>
+    </div>
+    <div class="field"><label>Alamat</label><input class="inp" id="supAddr" placeholder="Alamat supplier" value="${esc(s?.address||"")}"></div>
+    <div class="field"><label>Catatan</label><textarea class="inp" id="supNote" rows="2" placeholder="Syarat order, lead time, dll.">${esc(s?.note||"")}</textarea></div>
+    <div class="field"><label>Status</label><select class="inp" id="supActive">
+      <option value="1" ${!s||s.active?"selected":""}>Aktif</option>
+      <option value="0" ${s&&!s.active?"selected":""}>Nonaktif</option></select></div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap"><button class="btn btn-primary" onclick="saveSupplier(${s?s.id:"null"})">Simpan Supplier</button>
+    <button class="btn btn-ghost" onclick="closeModal()">Batal</button></div>`);
+  $("#supName").focus();
+}
+function saveSupplier(id){
+  const name=$("#supName").value.trim();
+  if(!name) return toast("Nama supplier wajib diisi ⚠️");
+  const data={name,contact:$("#supContact").value.trim(),phone:$("#supPhone").value.trim(),
+    email:$("#supEmail").value.trim(),address:$("#supAddr").value.trim(),city:$("#supCity").value.trim(),
+    note:$("#supNote").value.trim(),active:$("#supActive").value==="1"};
+  if(id){ Object.assign(supById(id),data); addLog("Supplier",`Edit supplier ${name} (${data.city||"-"})`); }
+  else{ state.suppliers.push({id:state.seqSup++,...data}); addLog("Supplier",`Tambah supplier ${name} (${data.city||"-"})`); }
+  save(); closeModal(); toast("Supplier "+name+" disimpan ✅"); renderSuppliers();
+}
+function deleteSupplier(id){
+  const s=supById(id); if(!s) return;
+  const used=state.products.filter(p=>p.supplierId===id).length;
+  if(!confirm("Hapus supplier "+s.name+"?"+(used?" "+used+" produk akan dilepas dari supplier ini.":""))) return;
+  state.products.forEach(p=>{ if(p.supplierId===id) p.supplierId=null; });
+  state.suppliers=state.suppliers.filter(x=>x.id!==id);
+  addLog("Supplier",`Hapus supplier ${s.name}${used?" ("+used+" produk dilepas)":""}`);
+  save(); toast("Supplier "+s.name+" dihapus 🗑️"); renderSuppliers();
+}
+
+/* ================= Products (Master Data) ================= */
+const marginOf = p => (p.price||0)-(p.costPrice||0);
+const marginPct = p => p.costPrice>0 ? Math.round(marginOf(p)/p.costPrice*100) : 0;
 function renderProducts(){
   const q=prodFilter.q.toLowerCase();
   const rows=state.products.filter(p=>
     (!q||p.name.toLowerCase().includes(q)||p.sku.toLowerCase().includes(q)||p.brand.toLowerCase().includes(q)) &&
-    (!prodFilter.cat||p.cat===prodFilter.cat));
+    (!prodFilter.cat||p.categoryId===Number(prodFilter.cat)) &&
+    (!prodFilter.sup||p.supplierId===Number(prodFilter.sup)));
+  const low=lowStockProducts();
   $("#view").innerHTML = `
-    ${head("Inventaris","Produk &amp; Stok","Frame, lensa, softlens, dan aksesori beserta stoknya.",
-      `<button class="btn btn-primary" onclick="addProduct()">＋ Produk Baru</button>`)}
+    ${head("Master Data","Produk &amp; Stok","Kategori &amp; supplier dari master data, harga beli, harga jual, dan margin. Stok hanya diubah lewat Stok Opname.",
+      `<button class="btn btn-primary" onclick="productModal()">＋ Produk Baru</button>`)}
+    ${low.length?`<div class="alert alert-warn">⚠️ <b>${low.length} produk stoknya kurang dari ${LOW_STOCK}</b> — ditandai badge merah di tabel. Klik <b>Isi Stok</b> untuk mengisi lewat Stok Opname.</div>`:""}
     <div class="toolbar">
       <input class="inp grow" id="prodQ" placeholder="Cari nama, SKU, merek…" value="${esc(prodFilter.q)}">
       <select class="inp" id="prodCat" style="width:auto"><option value="">Semua Kategori</option>
-        ${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${prodFilter.cat===k?"selected":""}>${v}</option>`).join("")}
+        ${state.categories.map(c=>`<option value="${c.id}" ${String(prodFilter.cat)===String(c.id)?"selected":""}>${esc(c.name)}${c.active?"":" (nonaktif)"}</option>`).join("")}
+      </select>
+      <select class="inp" id="prodSup" style="width:auto"><option value="">Semua Supplier</option>
+        ${state.suppliers.map(s=>`<option value="${s.id}" ${String(prodFilter.sup)===String(s.id)?"selected":""}>${esc(s.name)}</option>`).join("")}
       </select></div>
-    <div class="card"><div class="tbl-wrap"><table>
-      <thead><tr><th>SKU</th><th>Produk</th><th>Kategori</th><th>Harga Jual</th><th>Stok</th><th>Status</th></tr></thead>
+    <div class="card"><div class="tbl-wrap"><table class="wide-table">
+      <thead><tr><th>SKU</th><th>Produk</th><th>Kategori</th><th>Supplier</th><th>Harga Beli</th><th>Harga Jual</th><th>Margin</th><th>Stok</th><th>Status</th><th>Aksi</th></tr></thead>
       <tbody>${rows.length?rows.map(p=>`<tr><td class="muted">${esc(p.sku)}</td>
         <td><b>${esc(p.name)}</b><div class="muted small">${esc(p.brand)}</div></td>
-        <td><span class="badge b-cat">${CATS[p.cat]}</span></td><td class="bold">${rp(p.price)}</td>
-        <td>${p.stock} ${esc(p.unit)}</td>
-        <td>${p.stock<=0?'<span class="badge b-low">Habis</span>':p.stock<=p.min?'<span class="badge b-low">Menipis</span>':'<span class="badge b-ok">Aman</span>'}</td></tr>`).join("")
-        :'<tr><td colspan="6"><div class="empty">Produk tidak ditemukan.</div></td></tr>'}
+        <td><span class="badge b-cat">${esc(catName(p))}</span></td>
+        <td>${esc(supById(p.supplierId)?.name||"-")}</td>
+        <td>${rp(p.costPrice)}</td><td class="bold">${rp(p.price)}</td>
+        <td><b style="color:${marginOf(p)>=0?'var(--green)':'var(--red)'}">${rp(marginOf(p))}</b>
+          <div class="muted small">${marginPct(p)}% dari harga beli</div></td>
+        <td class="bold">${p.stock} ${esc(p.unit)}</td>
+        <td>${p.stock<=0?'<span class="badge b-low">⚠ Habis</span>':p.stock<LOW_STOCK?'<span class="badge b-low">⚠ Stok &lt; '+LOW_STOCK+'</span>':'<span class="badge b-ok">Aman</span>'}</td>
+        <td><span style="display:flex;gap:10px;flex-wrap:wrap">
+          ${p.stock<LOW_STOCK?`<button class="btn btn-sm btn-primary" onclick="goOpname(${p.id})">Isi Stok</button>`:""}
+          <button class="btn btn-sm" onclick="productModal(${p.id})">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})">Hapus</button></span></td></tr>`).join("")
+        :'<tr><td colspan="10"><div class="empty">Produk tidak ditemukan.</div></td></tr>'}
       </tbody></table></div></div>`;
-  $("#prodQ").addEventListener("input",e=>{prodFilter.q=e.target.value;const p=e.target.selectionStart;
-    renderProducts();const el=$("#prodQ");el.focus();el.setSelectionRange(p,p);});
+  bindSearch("#prodQ",v=>{prodFilter.q=v;renderProducts();});
   $("#prodCat").addEventListener("change",e=>{prodFilter.cat=e.target.value;renderProducts();});
+  $("#prodSup").addEventListener("change",e=>{prodFilter.sup=e.target.value;renderProducts();});
 }
-function addProduct(){
-  openModal(`<h3>Produk Baru</h3><p class="muted small">Tambahkan frame, lensa, softlens, atau aksesori.</p>
-    <div class="field"><label>Nama Produk <span class="req">*</span></label><input class="inp" id="pName" placeholder="Mis. Frame Acetate Black"></div>
+function productModal(id){
+  const p=id?prodById(id):null;
+  const catOptions=state.categories.filter(c=>c.active||c.id===p?.categoryId)
+    .map(c=>`<option value="${c.id}" ${p&&p.categoryId===c.id?"selected":""}>${esc(c.name)}${c.active?"":" (nonaktif)"}</option>`).join("");
+  const supOptions=`<option value="">— Tanpa supplier —</option>`+state.suppliers
+    .filter(s=>s.active||s.id===p?.supplierId)
+    .map(s=>`<option value="${s.id}" ${p&&p.supplierId===s.id?"selected":""}>${esc(s.name)}${s.active?"":" (nonaktif)"}</option>`).join("");
+  openModal(`<h3>${p?"Edit Produk":"Produk Baru"}</h3>
+    <p class="muted small">${p?"SKU "+esc(p.sku)+" · ":""}Kategori &amp; supplier diambil dari Master Data.</p>
+    <div class="field"><label>Nama Produk <span class="req">*</span></label>
+      <input class="inp" id="pName" placeholder="Mis. Frame Acetate Black" value="${esc(p?.name||"")}"></div>
     <div class="form-grid" style="grid-template-columns:1fr 1fr">
-      <div class="field"><label>Merek</label><input class="inp" id="pBrand" placeholder="Merek"></div>
-      <div class="field"><label>Kategori</label><select class="inp" id="pCat">
-        ${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div>
-      <div class="field"><label>Harga Jual (Rp) <span class="req">*</span></label><input class="inp" id="pPrice" type="number" min="0" step="1000" placeholder="500000"></div>
-      <div class="field"><label>Stok Awal</label><input class="inp" id="pStock" type="number" min="0" value="10"></div>
+      <div class="field"><label>Merek</label><input class="inp" id="pBrand" placeholder="Merek" value="${esc(p?.brand||"")}"></div>
+      <div class="field"><label>Kategori <span class="req">*</span></label><select class="inp" id="pCat">${catOptions}</select></div>
+      <div class="field"><label>Supplier</label><select class="inp" id="pSup">${supOptions}</select></div>
+      <div class="field"><label>Satuan</label><select class="inp" id="pUnit">
+        ${["pcs","pasang","box","botol","set"].map(u=>`<option ${p&&p.unit===u?"selected":""}>${u}</option>`).join("")}</select></div>
+      <div class="field"><label>Harga Beli (Rp)</label>
+        <input class="inp" id="pCost" type="number" min="0" step="1000" placeholder="300000" value="${p?p.costPrice:""}"></div>
+      <div class="field"><label>Harga Jual (Rp) <span class="req">*</span></label>
+        <input class="inp" id="pPrice" type="number" min="0" step="1000" placeholder="500000" value="${p?p.price:""}"></div>
     </div>
-    <div style="display:flex;gap:14px;flex-wrap:wrap"><button class="btn btn-primary" onclick="saveProduct()">Simpan Produk</button>
+    <div class="alert alert-ok" id="pMarginInfo">Margin: —</div>
+    ${p?`<div class="field"><label>Stok Saat Ini</label>
+      <input class="inp" id="pStockReadonly" type="number" value="${p.stock}" readonly disabled>
+      <div class="small muted" style="margin-top:6px">🔒 Stok tidak bisa diedit langsung dari form produk — ubah lewat <b>Stok Opname</b> agar tercatat riwayatnya.
+      <a href="#" onclick="closeModal();goOpname(${p.id});return false">Buka Stok Opname</a></div></div>`
+    :`<div class="field"><label>Stok Awal (khusus produk baru)</label>
+      <input class="inp" id="pStockInitial" type="number" min="0" value="0">
+      <div class="small muted" style="margin-top:6px">Stok awal tercatat otomatis sebagai riwayat Stok Opname “Barang masuk — stok awal produk baru”. Setelah ini, stok hanya diubah lewat Stok Opname.</div></div>`}
+    <div style="display:flex;gap:14px;flex-wrap:wrap"><button class="btn btn-primary" onclick="saveProduct(${p?p.id:"null"})">Simpan Produk</button>
     <button class="btn btn-ghost" onclick="closeModal()">Batal</button></div>`);
+  const updMargin=()=>{
+    const cost=Number($("#pCost").value||0), price=Number($("#pPrice").value||0);
+    $("#pMarginInfo").textContent = (cost||price)
+      ? `Margin: ${rp(price-cost)}${cost>0?" ("+Math.round((price-cost)/cost*100)+"% dari harga beli)":""}`
+      : "Margin: —";
+  };
+  $("#pCost").addEventListener("input",updMargin);
+  $("#pPrice").addEventListener("input",updMargin);
+  updMargin();
   $("#pName").focus();
 }
-function saveProduct(){
-  const name=$("#pName").value.trim(), price=Number($("#pPrice").value||0), cat=$("#pCat").value;
-  if(!name||price<=0) return toast("Nama dan harga jual wajib diisi ⚠️");
-  const prefix={frame:"FRM",lensa:"LEN",softlens:"SOF",aksesori:"AKS"}[cat];
-  const n=state.products.filter(p=>p.cat===cat).length+1;
-  state.products.push({id:Math.max(0,...state.products.map(p=>p.id))+1,
-    sku:prefix+"-"+String(n).padStart(3,"0"),name,brand:$("#pBrand").value.trim()||"-",
-    cat,price,stock:Number($("#pStock").value||0),min:3,unit:cat==="lensa"?"pasang":cat==="softlens"?"box":"pcs"});
-  save(); closeModal(); toast("Produk "+name+" ditambahkan ✅"); renderProducts();
+function saveProduct(id){
+  const name=$("#pName").value.trim(), price=Number($("#pPrice").value||0),
+        costPrice=Number($("#pCost").value||0), categoryId=Number($("#pCat").value);
+  if(!name||price<=0||!categoryId) return toast("Nama, kategori, dan harga jual wajib diisi ⚠️");
+  const data={name,brand:$("#pBrand").value.trim()||"-",categoryId,
+    supplierId:Number($("#pSup").value)||null,costPrice,price,unit:$("#pUnit").value};
+  if(id){
+    Object.assign(prodById(id),data);
+    addLog("Produk",`Edit produk ${name} (beli ${rp(costPrice)}, jual ${rp(price)}, kategori ${catName(data)}, supplier ${supById(data.supplierId)?.name||"-"})`);
+  }else{
+    const cat=catById(categoryId);
+    const prefix=(cat?.name||"PRD").replace(/[^A-Za-z]/g,"").slice(0,3).toUpperCase()||"PRD";
+    const initialStock=Math.max(0,Number($("#pStockInitial").value||0));
+    const newId=state.seqProd++;
+    const prod={id:newId,sku:prefix+"-"+String(newId).padStart(3,"0"),
+      ...data,stock:initialStock};
+    state.products.push(prod);
+    addLog("Produk",`Tambah produk ${name} (${prod.sku}, beli ${rp(costPrice)}, jual ${rp(price)}, kategori ${catName(prod)}, supplier ${supById(data.supplierId)?.name||"-"})`);
+    if(initialStock>0){
+      state.opnames.push({id:state.seqOpname++,date:todayISO(),productId:prod.id,productName:name,
+        systemStock:0,physicalStock:initialStock,diff:initialStock,reason:"Barang masuk",
+        note:"Stok awal produk baru"});
+      addLog("Stok Opname",`Stok awal ${name}: 0 → ${initialStock} ${prod.unit} (Barang masuk)`);
+    }
+  }
+  save(); closeModal(); toast("Produk "+name+" disimpan ✅"); renderProducts();
+}
+function deleteProduct(id){
+  const p=prodById(id); if(!p) return;
+  if(state.transactions.some(t=>t.items.some(i=>i.productId===id)))
+    return toast("Produk "+p.name+" pernah dipakai di transaksi, tidak bisa dihapus ⚠️");
+  if(!confirm("Hapus produk "+p.name+"?")) return;
+  state.products=state.products.filter(x=>x.id!==id);
+  addLog("Produk",`Hapus produk ${p.name} (${p.sku})`);
+  save(); toast("Produk "+p.name+" dihapus 🗑️"); renderProducts();
+}
+
+/* ================= Stok Opname (Master Data) ================= */
+const OPNAME_REASONS=["Opname rutin","Barang masuk","Rusak","Hilang","Koreksi"];
+function renderOpname(){
+  const selectedId=opnamePrefillId||state.products[0]?.id;
+  const sel=prodById(selectedId);
+  const history=[...state.opnames].sort((a,b)=>b.id-a.id);
+  $("#view").innerHTML = `
+    ${head("Master Data","Stok Opname","Satu-satunya jalur mengubah stok manual: hitung stok fisik, selisih tercatat di riwayat.")}
+    <div class="grid cols-2">
+      <div class="card"><div class="card-h">📦 Buat Stok Opname</div><div class="card-b">
+        <div class="field"><label>Produk <span class="req">*</span></label>
+          <select class="inp" id="opProduct">
+            ${state.products.map(p=>`<option value="${p.id}" ${sel&&p.id===sel.id?"selected":""}>${esc(p.name)} · ${esc(p.sku)} (stok sistem ${p.stock} ${esc(p.unit)})</option>`).join("")}
+          </select></div>
+        <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr">
+          <div class="field"><label>Stok Sistem</label>
+            <input class="inp" id="opSystem" type="number" readonly disabled value="${sel?sel.stock:0}"></div>
+          <div class="field"><label>Stok Fisik (hasil hitung) <span class="req">*</span></label>
+            <input class="inp" id="opPhysical" type="number" min="0" placeholder="0"></div>
+          <div class="field"><label>Selisih</label>
+            <input class="inp" id="opDiff" type="text" readonly disabled value="—"></div>
+        </div>
+        <div class="form-grid" style="grid-template-columns:1fr 1fr">
+          <div class="field"><label>Alasan <span class="req">*</span></label>
+            <select class="inp" id="opReason">${OPNAME_REASONS.map(r=>`<option>${r}</option>`).join("")}</select></div>
+          <div class="field"><label>Tanggal</label>
+            <input class="inp" id="opDate" type="date" value="${todayISO()}"></div>
+        </div>
+        <div class="field"><label>Catatan</label>
+          <input class="inp" id="opNote" placeholder="Mis. kiriman supplier, hitung ulang etalase…"></div>
+        <div id="opInfo" class="small muted" style="margin-bottom:12px"></div>
+        <button class="btn btn-primary" onclick="saveOpname()">Simpan Opname &amp; Perbarui Stok</button>
+      </div></div>
+      <div class="card"><div class="card-h">⚠️ Produk Stok &lt; ${LOW_STOCK}
+        <span class="badge b-low">${lowStockProducts().length} produk</span></div>
+        ${lowStockProducts().length?lowStockProducts().map(p=>`<div class="list-item"><div>
+            <b>${esc(p.name)}</b><div class="muted small">${esc(p.sku)} · ${esc(catName(p))} · supplier ${esc(supById(p.supplierId)?.name||"-")}</div></div>
+          <span style="display:flex;gap:10px;align-items:center">
+            <span class="badge b-low">${p.stock} ${esc(p.unit)}</span>
+            <button class="btn btn-sm btn-primary" onclick="goOpname(${p.id})">Isi Stok</button></span></div>`).join("")
+          :'<div class="empty">Semua stok aman, tidak ada yang di bawah '+LOW_STOCK+' ✅</div>'}
+      </div>
+    </div>
+    <div class="card" style="margin-top:18px"><div class="card-h">Riwayat Stok Opname</div>
+      <div class="tbl-wrap"><table>
+      <thead><tr><th>Tanggal</th><th>Produk</th><th>Stok Sistem</th><th>Stok Fisik</th><th>Selisih</th><th>Alasan</th><th>Catatan</th></tr></thead>
+      <tbody>${history.length?history.map(o=>`<tr><td>${fmtDate(o.date)}</td>
+        <td class="bold">${esc(o.productName)}</td><td>${o.systemStock}</td><td class="bold">${o.physicalStock}</td>
+        <td><span class="badge ${o.diff>0?'b-ok':o.diff<0?'b-low':'b-cat'}">${o.diff>0?"+":""}${o.diff}</span></td>
+        <td>${esc(o.reason)}</td><td class="muted">${esc(o.note||"-")}</td></tr>`).join("")
+        :'<tr><td colspan="7"><div class="empty">Belum ada riwayat opname.</div></td></tr>'}
+      </tbody></table></div></div>`;
+  const upd=()=>{
+    const p=prodById(Number($("#opProduct").value));
+    if(!p) return;
+    $("#opSystem").value=p.stock;
+    const physRaw=$("#opPhysical").value;
+    if(physRaw===""){ $("#opDiff").value="—"; $("#opInfo").textContent=
+      `Stok sistem ${p.name} saat ini ${p.stock} ${p.unit}. Isi stok fisik hasil hitung/isi ulang.`; return; }
+    const phys=Number(physRaw), diff=phys-p.stock;
+    $("#opDiff").value=(diff>0?"+":"")+diff;
+    $("#opInfo").innerHTML=`Stok <b>${esc(p.name)}</b> akan berubah <b>${p.stock} → ${phys} ${esc(p.unit)}</b> (selisih ${diff>0?"+":""}${diff}).`+
+      (phys<LOW_STOCK?` <span style="color:var(--red)"><b>Masih di bawah ${LOW_STOCK}, alert tetap muncul.</b></span>`
+                   :` <span style="color:var(--green)"><b>Alert stok produk ini akan hilang.</b></span>`);
+  };
+  $("#opProduct").addEventListener("change",()=>{opnamePrefillId=Number($("#opProduct").value);upd();});
+  $("#opPhysical").addEventListener("input",upd);
+  upd();
+  if(opnamePrefillId) $("#opPhysical").focus();
+}
+function saveOpname(){
+  const p=prodById(Number($("#opProduct").value));
+  if(!p) return toast("Pilih produk dulu ⚠️");
+  if($("#opPhysical").value==="") return toast("Isi stok fisik dulu ⚠️");
+  const physical=Math.max(0,Math.floor(Number($("#opPhysical").value||0)));
+  const system=p.stock, diff=physical-system;
+  const reason=$("#opReason").value, note=$("#opNote").value.trim(), date=$("#opDate").value||todayISO();
+  p.stock=physical;
+  state.opnames.push({id:state.seqOpname++,date,productId:p.id,productName:p.name,
+    systemStock:system,physicalStock:physical,diff,reason,note});
+  addLog("Stok Opname",`Opname ${p.name}: stok ${system} → ${physical} ${p.unit} (selisih ${diff>0?"+":""}${diff}, ${reason}${note?": "+note:""})`);
+  opnamePrefillId=null;
+  save(); toast(`Stok ${p.name} diperbarui: ${system} → ${physical} ${p.unit} 📦`);
+  renderOpname();
+}
+
+/* ================= Profil Usaha (Pengaturan) ================= */
+function renderProfile(){
+  const p=state.profile;
+  const field=(id,label,val,ph,type="text")=>`<div class="field"><label>${label}</label>
+    <input class="inp" id="${id}" type="${type}" placeholder="${ph}" value="${esc(val||"")}"></div>`;
+  $("#view").innerHTML = `
+    ${head("Pengaturan","Profil Usaha","Identitas optik Anda — dipakai di nota/struk transaksi.")}
+    <div class="card"><div class="card-h">🏪 Data Usaha</div><div class="card-b">
+      <div class="form-grid" style="grid-template-columns:1fr 1fr">
+        ${field("pfName","Nama Usaha / Optik *",p.name,"Mis. Optik SIMO Sejahtera")}
+        ${field("pfOwner","Nama Pemilik",p.owner,"Nama pemilik")}
+        ${field("pfPhone","Telepon",p.phone,"021-xxxx-xxxx")}
+        ${field("pfWhatsapp","WhatsApp",p.whatsapp,"08xx-xxxx-xxxx")}
+        ${field("pfEmail","Email",p.email,"halo@optik.id","email")}
+        ${field("pfHours","Jam Operasional",p.hours,"Senin–Sabtu 09.00–20.00")}
+        ${field("pfNpwp","NPWP (opsional)",p.npwp,"00.000.000.0-000.000")}
+      </div>
+      <div class="field"><label>Alamat</label>
+        <textarea class="inp" id="pfAddress" rows="2" placeholder="Alamat lengkap optik">${esc(p.address||"")}</textarea></div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="saveProfile()">Simpan Profil Usaha</button>
+        <button class="btn" onclick="go('receipt')">Lihat di Pengaturan Struk →</button>
+      </div>
+    </div></div>`;
+}
+function saveProfile(){
+  const name=$("#pfName").value.trim();
+  if(!name) return toast("Nama usaha wajib diisi ⚠️");
+  state.profile={name,owner:$("#pfOwner").value.trim(),phone:$("#pfPhone").value.trim(),
+    whatsapp:$("#pfWhatsapp").value.trim(),email:$("#pfEmail").value.trim(),
+    hours:$("#pfHours").value.trim(),npwp:$("#pfNpwp").value.trim(),address:$("#pfAddress").value.trim()};
+  addLog("Pengaturan",`Ubah profil usaha: ${name}`);
+  save(); toast("Profil usaha disimpan ✅"); renderProfile();
+}
+
+/* ================= Struk / Nota ================= */
+function receiptHTML(t,receipt,profile){
+  const r=receipt||state.receipt, p=profile||state.profile;
+  const widthPx=r.width==="58"?220:302;
+  const c=custById(t.customerId);
+  const line=(l,v,bold,struck)=>`<div class="receipt-row ${bold?'bold':''}">
+    <span class="${struck?'struck':''}">${l}</span><span class="${struck?'struck':''}">${v}</span></div>`;
+  return `<div class="receipt" style="width:${widthPx}px" data-width="${esc(r.width)}">
+    ${r.showLogo&&r.logo?`<div style="text-align:center"><img class="receipt-logo" src="${r.logo}" alt="Logo usaha"></div>`:""}
+    <div class="receipt-name">${esc(p.name||"Optik")}</div>
+    ${r.showAddress&&p.address?`<div class="receipt-center">${esc(p.address)}</div>`:""}
+    ${r.showPhone&&(p.phone||p.whatsapp)?`<div class="receipt-center">${esc([p.phone,p.whatsapp].filter(Boolean).join(" · "))}</div>`:""}
+    ${r.header?`<div class="receipt-center" style="margin-top:6px">${esc(r.header)}</div>`:""}
+    <div class="receipt-sep"></div>
+    ${line("No. Nota",esc(t.code))}${line("Tanggal",fmtDate(t.date))}
+    ${line("Pelanggan",esc(c?.name||"-"))}${line("Ambil",fmtDate(t.pickup))}
+    <div class="receipt-sep"></div>
+    ${t.items.map(i=>line(esc(i.name)+(i.refunded?" [REFUND]":""),rp(i.price),false,i.refunded)).join("")}
+    <div class="receipt-sep"></div>
+    ${line("Subtotal",rp(txSubtotal(t)))}
+    ${(t.discount||0)>0?line("Diskon","−"+rp(t.discount)):""}
+    ${txRefundTotal(t)>0?line("Refund item","−"+rp(txRefundTotal(t))):""}
+    ${line("TOTAL",rp(txTotal(t)),true)}
+    ${line("Dibayar ("+esc(t.method)+")",rp(t.paid))}
+    ${txRemain(t)>0?line("Sisa tagihan",rp(txRemain(t)),true):""}
+    ${txExcess(t)>0?line("Kelebihan / refund ke pelanggan",rp(txExcess(t)),true):""}
+    ${t.status==="batal"?`<div class="receipt-center bold" style="color:var(--red);margin-top:6px">*** NOTA BATAL / REFUND SEMUA ***</div>`:""}
+    <div class="receipt-sep"></div>
+    <div class="receipt-center">Resep: ${esc(rxText(t.rx))}</div>
+    ${r.footer?`<div class="receipt-center" style="margin-top:6px">${esc(r.footer)}</div>`:""}
+    <div class="receipt-center" style="margin-top:6px">Terima kasih 🙏</div>
+  </div>`;
+}
+function printReceipt(id){
+  const t=state.transactions.find(x=>x.id===id); if(!t) return;
+  const w=window.open("","_blank","width=420,height=640");
+  if(!w) return toast("Popup diblokir browser — izinkan popup untuk cetak struk ⚠️");
+  w.document.write(`<!doctype html><html><head><title>Struk ${esc(t.code)}</title><style>
+    body{font-family:ui-monospace,Menlo,monospace;font-size:12px;margin:12px}
+    .receipt{margin:0 auto}.receipt-name{text-align:center;font-weight:800;font-size:16px}
+    .receipt-center{text-align:center}.receipt-logo{max-height:64px;max-width:160px}
+    .receipt-sep{border-top:1px dashed #999;margin:8px 0}
+    .receipt-row{display:flex;justify-content:space-between;gap:12px}
+    .bold{font-weight:800}.struck{text-decoration:line-through}
+    </style></head><body>${receiptHTML(t)}<script>window.print()<\/script></body></html>`);
+  w.document.close();
+}
+let pendingLogo=null; /* null = tidak diubah, "" = dihapus, dataURL = logo baru */
+function renderReceiptSettings(){
+  const r=state.receipt;
+  pendingLogo=null;
+  const sample=[...state.transactions].reverse().find(t=>t.status!=="batal")||state.transactions[0];
+  $("#view").innerHTML = `
+    ${head("Pengaturan","Pengaturan Struk","Logo, header, footer, dan lebar kertas nota. Preview berubah langsung.")}
+    <div class="grid cols-2">
+      <div class="card"><div class="card-h">🧾 Tampilan Struk</div><div class="card-b">
+        <div class="field"><label>Logo Usaha</label>
+          <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+            <span id="logoPreview">${r.logo?`<img class="logo-thumb" src="${r.logo}" alt="Logo">`:'<span class="muted small">Belum ada logo</span>'}</span>
+            <label class="btn btn-sm" style="cursor:pointer">Upload Logo
+              <input type="file" id="logoFile" accept="image/*" class="hidden"></label>
+            <button class="btn btn-sm btn-danger" onclick="removeLogo()">Hapus Logo</button>
+          </div>
+          <div class="small muted" style="margin-top:6px">Gambar kecil (PNG/JPG) disimpan di browser ini. Maks ±1 MB.</div></div>
+        <div class="field"><label>Teks Header</label>
+          <textarea class="inp" id="rcHeader" rows="2" placeholder="Teks di bawah nama usaha…">${esc(r.header||"")}</textarea></div>
+        <div class="field"><label>Teks Footer</label>
+          <textarea class="inp" id="rcFooter" rows="3" placeholder="Garansi, syarat tukar, dll.">${esc(r.footer||"")}</textarea></div>
+        <div class="form-grid" style="grid-template-columns:1fr 1fr">
+          <div class="field"><label>Lebar Kertas</label><select class="inp" id="rcWidth">
+            <option value="58" ${r.width==="58"?"selected":""}>58 mm (kecil)</option>
+            <option value="80" ${r.width==="80"?"selected":""}>80 mm (standar)</option></select></div>
+        </div>
+        <div class="check-list">
+          <label class="check-row"><input type="checkbox" id="rcShowLogo" ${r.showLogo?"checked":""}> Tampilkan logo di struk</label>
+          <label class="check-row"><input type="checkbox" id="rcShowAddress" ${r.showAddress?"checked":""}> Tampilkan alamat usaha</label>
+          <label class="check-row"><input type="checkbox" id="rcShowPhone" ${r.showPhone?"checked":""}> Tampilkan telepon / WhatsApp</label>
+        </div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:16px">
+          <button class="btn btn-primary" onclick="saveReceiptSettings()">Simpan Pengaturan Struk</button>
+          <button class="btn" onclick="go('profile')">Edit Profil Usaha</button>
+        </div>
+      </div></div>
+      <div class="card"><div class="card-h">👀 Preview Struk Langsung</div><div class="card-b">
+        <div id="receiptPreview">${sample?receiptHTML(sample):'<div class="empty">Belum ada transaksi untuk contoh struk.</div>'}</div>
+        <div class="small muted" style="text-align:center;margin-top:10px">Contoh memakai transaksi terakhir &amp; profil usaha saat ini.</div>
+      </div></div>
+    </div>`;
+  const currentSettings=()=>({logo:pendingLogo!==null?pendingLogo:state.receipt.logo,
+    header:$("#rcHeader").value,footer:$("#rcFooter").value,width:$("#rcWidth").value,
+    showLogo:$("#rcShowLogo").checked,showAddress:$("#rcShowAddress").checked,showPhone:$("#rcShowPhone").checked});
+  const updPreview=()=>{ if(sample) $("#receiptPreview").innerHTML=receiptHTML(sample,currentSettings()); };
+  ["rcHeader","rcFooter","rcWidth","rcShowLogo","rcShowAddress","rcShowPhone"].forEach(id=>
+    $("#"+id).addEventListener("input",updPreview));
+  $("#logoFile").addEventListener("change",e=>{
+    const file=e.target.files[0]; if(!file) return;
+    if(file.size>1024*1024) return toast("Logo terlalu besar (maks ±1 MB) ⚠️");
+    const reader=new FileReader();
+    reader.onload=()=>{
+      pendingLogo=String(reader.result);
+      $("#logoPreview").innerHTML=`<img class="logo-thumb" src="${pendingLogo}" alt="Logo">`;
+      updPreview();
+      toast("Logo dimuat — klik Simpan Pengaturan Struk untuk menyimpan 🖼️");
+    };
+    reader.readAsDataURL(file);
+  });
+  window.__receiptCurrentSettings=currentSettings;
+}
+function removeLogo(){
+  pendingLogo="";
+  $("#logoPreview").innerHTML='<span class="muted small">Logo akan dihapus saat disimpan</span>';
+  window.__receiptCurrentSettings && $("#receiptPreview") &&
+    ($("#receiptPreview").innerHTML=receiptHTML(
+      [...state.transactions].reverse().find(t=>t.status!=="batal")||state.transactions[0],
+      window.__receiptCurrentSettings()));
+}
+function saveReceiptSettings(){
+  const s=window.__receiptCurrentSettings ? window.__receiptCurrentSettings() : {...state.receipt};
+  state.receipt=s; pendingLogo=null;
+  addLog("Pengaturan",`Ubah pengaturan struk (kertas ${s.width}mm, logo ${s.logo?"ada":"tidak ada"}, header/footer diperbarui)`);
+  save(); toast("Pengaturan struk disimpan ✅"); renderReceiptSettings();
+}
+
+/* ================= Backup & Restore (Pengaturan) ================= */
+function renderBackup(){
+  $("#view").innerHTML = `
+    ${head("Pengaturan","Backup","Download seluruh data simulator sebagai JSON, atau pulihkan dari file backup.")}
+    <div class="grid cols-eq">
+      <div class="card"><div class="card-h">⬇ Backup Data</div><div class="card-b">
+        <p class="muted" style="margin-top:0">File JSON berisi pelanggan, kategori, produk, supplier, transaksi,
+        stok opname, profil usaha, pengaturan struk, dan log sistem.</p>
+        <dl class="kv">
+          <dt>Backup terakhir</dt><dd id="lastBackupInfo">${state.lastBackup?fmtDateTime(state.lastBackup):"Belum pernah backup"}</dd>
+          <dt>Isi data</dt><dd>${state.customers.length} pelanggan · ${state.products.length} produk ·
+            ${state.transactions.length} transaksi · ${state.opnames.length} opname</dd>
+        </dl>
+        <button class="btn btn-primary" onclick="downloadBackup()">Download Backup JSON</button>
+      </div></div>
+      <div class="card"><div class="card-h">⬆ Restore / Import</div><div class="card-b">
+        <p class="muted" style="margin-top:0">Pilih file backup JSON SIMO. Data saat ini akan <b>diganti</b> isi backup
+        (ada konfirmasi dulu). Backup versi lama otomatis dimigrasi.</p>
+        <label class="btn" style="cursor:pointer">Pilih File Backup JSON
+          <input type="file" id="restoreFile" accept=".json,application/json" class="hidden"></label>
+        <div id="restoreInfo" class="small muted" style="margin-top:10px"></div>
+      </div></div>
+    </div>
+    <div class="card" style="margin-top:18px"><div class="card-b" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+      <div style="flex:1;min-width:240px"><b>Reset Demo</b>
+        <div class="muted small">Kembalikan semua data ke data demo awal versi terbaru. Terpisah dari backup/restore.</div></div>
+      <button class="btn btn-danger" onclick="resetDemo()">↺ Reset Demo</button>
+    </div></div>`;
+  $("#restoreFile").addEventListener("change",e=>{
+    const file=e.target.files[0]; if(!file) return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      let parsed=null;
+      try{ parsed=JSON.parse(String(reader.result)); }catch(err){ parsed=null; }
+      const normalized=normalizeState(parsed?.data||parsed);
+      if(!normalized){
+        $("#restoreInfo").innerHTML='<span style="color:var(--red)">File tidak valid — bukan backup SIMO yang dikenali.</span>';
+        return toast("File backup tidak valid ⚠️");
+      }
+      const summary=`${normalized.customers.length} pelanggan, ${normalized.products.length} produk, ${normalized.transactions.length} transaksi`;
+      if(!confirm("Restore backup ini ("+summary+")? Data simulator saat ini akan diganti.")){
+        $("#restoreInfo").textContent="Restore dibatalkan.";
+        return;
+      }
+      state=normalized;
+      addLog("Restore",`Restore data dari file backup ${file.name} (${summary})`);
+      save(); updateBell();
+      toast("Data berhasil dipulihkan dari backup ✅");
+      go("backup");
+    };
+    reader.readAsText(file);
+  });
+}
+function downloadBackup(){
+  state.lastBackup=nowISO();
+  addLog("Backup","Download backup JSON seluruh data simulator");
+  save();
+  const payload={app:"SIMO Simulator",version:2,exportedAt:state.lastBackup,data:state};
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
+  a.download="simo-backup-"+todayISO().replaceAll("-","")+".json";
+  a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast("Backup JSON diunduh ⬇");
+  if(currentView==="backup") renderBackup();
+}
+
+/* ================= Log Sistem (Pengaturan) ================= */
+function renderLogs(){
+  const types=[...new Set(state.logs.map(l=>l.type))].sort();
+  const q=logFilter.q.toLowerCase();
+  const rows=[...state.logs].sort((a,b)=>b.id-a.id).filter(l=>
+    (!logFilter.type||l.type===logFilter.type) &&
+    (!q||l.desc.toLowerCase().includes(q)||l.type.toLowerCase().includes(q))).slice(0,300);
+  $("#view").innerHTML = `
+    ${head("Pengaturan","Log Sistem","Semua aktivitas tercatat otomatis: login, master data, transaksi, pembayaran, refund, opname, pengaturan, backup.")}
+    <div class="toolbar">
+      <input class="inp grow" id="logQ" placeholder="Cari keterangan log…" value="${esc(logFilter.q)}">
+      <select class="inp" id="logType" style="width:auto"><option value="">Semua Jenis</option>
+        ${types.map(t=>`<option ${logFilter.type===t?"selected":""}>${esc(t)}</option>`).join("")}
+      </select></div>
+    <div class="card"><div class="tbl-wrap"><table>
+      <thead><tr><th>Waktu</th><th>Jenis</th><th>Keterangan</th></tr></thead>
+      <tbody>${rows.length?rows.map(l=>`<tr><td class="muted" style="white-space:nowrap">${fmtDateTime(l.time)}</td>
+        <td><span class="badge b-cat">${esc(l.type)}</span></td><td>${esc(l.desc)}</td></tr>`).join("")
+        :'<tr><td colspan="3"><div class="empty">Tidak ada log yang cocok.</div></td></tr>'}
+      </tbody></table></div></div>`;
+  bindSearch("#logQ",v=>{logFilter.q=v;renderLogs();});
+  $("#logType").addEventListener("change",e=>{logFilter.type=e.target.value;renderLogs();});
 }
 
 /* ================= Reports ================= */
@@ -771,16 +1603,18 @@ function renderReports(){
   const paid=valid.reduce((s,t)=>s+Math.min(t.paid,txTotal(t)),0);
   const remain=valid.reduce((s,t)=>s+txRemain(t),0);
   const discount=valid.reduce((s,t)=>s+(t.discount||0),0);
+  const refundTotal=state.transactions.reduce((s,t)=>s+txRefundTotal(t),0);
   const byStatus=Object.keys(STATUS).map(k=>({k,n:state.transactions.filter(t=>t.status===k).length}));
   const count={};
-  valid.forEach(t=>t.items.forEach(i=>{count[i.name]=(count[i.name]||0)+1;}));
+  valid.forEach(t=>activeItems(t).forEach(i=>{count[i.name]=(count[i.name]||0)+1;}));
   const top=Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,6);
   const stat=(lbl,val,ico)=>`<div class="card stat"><div class="lbl">${lbl}<span class="ico">${ico}</span></div><div class="val">${val}</div></div>`;
   $("#view").innerHTML = `
-    ${head("Ringkasan penjualan","Laporan","Omzet, pembayaran, dan produk terlaris dari data demo.")}
+    ${head("Ringkasan penjualan","Laporan","Omzet, pembayaran, refund, dan produk terlaris dari data demo.")}
     <div class="grid stats">
       ${stat("Total Omzet",rp(omzet),"💰")}${stat("Sudah Dibayar",rp(paid),"✅")}
       ${stat("Sisa Tagihan",rp(remain),"💳")}${stat("Total Diskon",rp(discount),"🏷️")}
+      ${stat("Total Refund Item",rp(refundTotal),"↩️")}
     </div>
     <div class="grid cols-eq" style="margin-top:16px">
       <div class="card"><div class="card-h">Transaksi per Status</div>
@@ -798,9 +1632,9 @@ function renderReports(){
     </div></div>`;
 }
 function exportCSV(){
-  const rows=[["Kode","Pelanggan","Tanggal","Ambil","Total","Dibayar","Sisa","Status","Metode"]];
+  const rows=[["Kode","Pelanggan","Tanggal","Ambil","Total","Dibayar","Sisa","Refund Item","Status","Metode"]];
   state.transactions.forEach(t=>rows.push([t.code,custById(t.customerId)?.name||"",t.date,t.pickup,
-    txTotal(t),t.paid,txRemain(t),STATUS[t.status],t.method]));
+    txTotal(t),t.paid,txRemain(t),txRefundTotal(t),STATUS[t.status],t.method]));
   const csv="\ufeff"+rows.map(r=>r.map(x=>`"${String(x).replaceAll('"','""')}"`).join(";")).join("\n");
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
@@ -809,33 +1643,40 @@ function exportCSV(){
 }
 
 /* ================= Modal / auth / misc ================= */
-function openModal(html){
+function openModal(html,wide){
   $("#modalRoot").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()">
-    <div class="modal">${html}</div></div>`;
+    <div class="modal ${wide?"wide":""}">${html}</div></div>`;
 }
 function closeModal(){ $("#modalRoot").innerHTML=""; }
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeModal(); });
 function showApp(){
-  $("#loginView").classList.add("hidden"); $("#appView").classList.remove("hidden"); go("dashboard");
+  $("#loginView").classList.add("hidden"); $("#appView").classList.remove("hidden");
+  updateBell(); go("dashboard");
 }
 function logout(){ localStorage.removeItem(LS_LOGIN);
   $("#appView").classList.add("hidden"); $("#loginView").classList.remove("hidden"); }
 function resetDemo(){
   if(!confirm("Reset demo ke data awal? Semua perubahan simulasi akan hilang.")) return;
-  state=seed(); save(); txFilter={q:"",status:""}; custQ=""; prodFilter={q:"",cat:""};
-  go("dashboard"); toast("Demo direset ke data awal ↺");
+  state=seed();
+  addLog("Sistem","Reset demo ke data awal versi terbaru");
+  txFilter={q:"",status:""}; custQ=""; catQ=""; supQ="";
+  prodFilter={q:"",cat:"",sup:""}; logFilter={q:"",type:""}; opnamePrefillId=null;
+  save(); closeModal(); go("dashboard"); toast("Demo direset ke data awal ↺");
 }
 $("#loginForm").addEventListener("submit",e=>{
   e.preventDefault();
   const email=$("#loginEmail").value.trim().toLowerCase(), pass=$("#loginPass").value;
   if(email==="admin@simo.test" && pass==="password"){
-    localStorage.setItem(LS_LOGIN,"1"); $("#loginErr").classList.add("hidden"); showApp();
+    localStorage.setItem(LS_LOGIN,"1"); $("#loginErr").classList.add("hidden");
+    addLog("Login","Admin SIMO (admin@simo.test) masuk ke simulator");
+    save(); showApp();
     toast("Selamat datang kembali di SIMO 👋");
   } else {
     const el=$("#loginErr"); el.textContent="Email atau kata sandi salah. Pakai akun demo: admin@simo.test / password";
     el.classList.remove("hidden");
   }
 });
+save();
 if(localStorage.getItem(LS_LOGIN)==="1") showApp();
 </script>
 </body>
