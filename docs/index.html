@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIMO — Simulator Sistem Informasi Manajemen Optikal</title>
-<meta name="description" content="Simulator interaktif SIMO: aplikasi transaksi kacamata optik (Laravel 12 + MySQL + Tabler UI). Coba dashboard, transaksi, resep OD/OS, master data lengkap (kategori, supplier, harga beli/jual), alert stok, stok opname, refund, pengaturan struk, backup, dan laporan langsung di browser.">
+<meta name="description" content="Simulator interaktif SIMO: aplikasi transaksi kacamata optik (Laravel 12 + MySQL + Tabler UI). Coba dashboard, transaksi, resep OD/OS, master data lengkap (kategori, supplier, harga beli/jual), alert stok, stok opname, refund, pengaturan struk, backup, pembayaran kasir Tunai/QRIS/EDC Bank, dan laporan langsung di browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -229,6 +229,37 @@ input[readonly],input:disabled{background:#f2f4f7;color:var(--muted)}
 .receipt-row{display:flex;justify-content:space-between;gap:14px}
 .receipt-row span:last-child{text-align:right;white-space:nowrap}
 @media(max-width:860px){.bell-panel{position:fixed;right:12px;top:64px}.chart{gap:6px}.bar-val{font-size:10px}.bar-lbl{font-size:10.5px}}
+/* ---------- Panel pembayaran kasir ---------- */
+.pay-total-box{background:linear-gradient(150deg,rgba(94,106,210,.13),rgba(139,92,246,.10));
+  border:1px solid rgba(94,106,210,.28);border-radius:14px;padding:16px 18px;text-align:center;margin:14px 0}
+.pay-total-box .pay-total-lbl{font-size:12px;font-weight:800;letter-spacing:.09em;color:var(--indigo-dark);text-transform:uppercase}
+.pay-total-box .pay-total-val{font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1.15;margin-top:2px;word-break:break-word}
+.pay-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.pay-tab{border:1.5px solid var(--border);background:#fff;border-radius:13px;padding:12px 6px;
+  font-weight:700;font-size:14px;color:#3f4450;display:flex;flex-direction:column;align-items:center;gap:4px;transition:all .15s}
+.pay-tab .pay-tab-ico{font-size:20px;line-height:1}
+.pay-tab:hover{border-color:rgba(94,106,210,.5);color:var(--indigo-dark)}
+.pay-tab.active{border-color:var(--indigo);background:rgba(94,106,210,.11);color:var(--indigo-dark);
+  box-shadow:0 6px 16px rgba(94,106,210,.20)}
+.pay-sec{border:1px solid var(--border);border-radius:14px;padding:16px;background:#fbfbfc;margin-bottom:14px}
+.pay-quick{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px}
+.pay-quick .btn{flex:1 1 auto;justify-content:center;padding:10px 12px}
+.pay-quick .btn-uangpas{background:var(--green);border-color:var(--green);color:#fff;font-weight:800}
+.pay-quick .btn-uangpas:hover{background:#0e9f5d;color:#fff}
+.pay-change-box{text-align:center;border-radius:13px;padding:14px;margin-top:14px;
+  background:rgba(18,183,106,.10);border:1px solid rgba(18,183,106,.32)}
+.pay-change-box .pay-change-lbl{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#067647}
+.pay-change-box .pay-change-val{font-size:32px;font-weight:800;letter-spacing:-.03em;color:#067647;line-height:1.2;word-break:break-word}
+.pay-summary{border-radius:12px;padding:12px 16px;background:rgba(94,106,210,.08);
+  border:1px solid rgba(94,106,210,.22);font-size:14px;line-height:1.65;margin-bottom:14px}
+.pay-hint{font-size:12.5px;color:var(--muted);background:rgba(247,144,9,.09);
+  border:1px solid rgba(247,144,9,.30);border-radius:10px;padding:9px 12px;margin:0 0 14px}
+.pay-history-item{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding:12px 0;border-bottom:1px solid rgba(15,23,42,.06)}
+.pay-history-item:last-child{border-bottom:0}
+.receipt-row span:first-child{overflow-wrap:anywhere}
+@media(max-width:520px){.pay-tabs{grid-template-columns:repeat(2,1fr)}
+  .pay-total-box .pay-total-val{font-size:30px}.pay-change-box .pay-change-val{font-size:27px}}
 </style>
 </head>
 <body>
@@ -432,12 +463,12 @@ function seed(){
   const T = (n,cust,dOff,pOff,items,disc,paid,method,status,r,note)=>({
     id:n, code:"TRX-"+todayISO().replaceAll("-","")+"-"+String(n).padStart(3,"0"),
     customerId:cust, date:offsetISO(dOff), pickup:offsetISO(pOff), items, discount:disc,
-    paid, method, status, rx:r, note:note||"", refundedAll:status==="batal", refundAllReason:status==="batal"?"Dibatalkan pelanggan":""});
+    paid, method, payments:[], status, rx:r, note:note||"", refundedAll:status==="batal", refundAllReason:status==="batal"?"Dibatalkan pelanggan":""});
   const transactions = [
     T(1,2,0,3,[P(2),P(7)],0,500000,"Tunai","diproses",rx(-2.25,-0.5,90,0,-2.5,-0.75,85,0,63),"Lensa anti radiasi"),
     T(2,1,0,3,[P(1),P(8),P(13)],100000,547500,"Transfer","diterima",rx(-1.5,0,0,1.25,-1.75,-0.25,100,1.25,62),"Progressive, frame hitam"),
     T(3,3,-1,2,[P(4),P(6)],0,925000,"QRIS","selesai",rx(-3,0,0,0,-2.75,0,0,0,64),""),
-    T(4,6,-2,1,[P(3),P(9)],150000,1000000,"Kartu Debit","diproses",rx(-0.75,-1,45,0,-1,-0.5,60,0,61),"Photochromic"),
+    T(4,6,-2,1,[P(3),P(9)],150000,1000000,"EDC Bank","diproses",rx(-0.75,-1,45,0,-1,-0.5,60,0,61),"Photochromic"),
     T(5,4,-3,0,[P(2),P(6)],0,587500,"Tunai","diproses",rx(-4.25,-0.75,170,0,-4,0,0,0,65),""),
     T(6,5,-5,-2,[P(1),P(7)],0,1000000,"Transfer","selesai",rx(-2,0,0,0,-2.25,-0.5,95,0,63),""),
     T(7,7,-6,-3,[P(11),P(14)],0,230000,"QRIS","diambil",rx(-1.25,0,0,0,-1.25,0,0,0,62),"Softlens bulanan"),
@@ -447,6 +478,25 @@ function seed(){
   ];
   transactions[9].items[0].refunded=true;
   transactions[9].items[0].refundReason="Dibatalkan pelanggan";
+  /* Contoh riwayat pembayaran kasir (pencatatan mesin QRIS/EDC bank) */
+  const paySeed={
+    1:{cashReceived:500000,change:0,note:"Tunai"},
+    2:{provider:"BRI",note:"Transfer BRI",ref:"TRF-BRI-884120"},
+    3:{provider:"Bank Jateng",note:"QRIS Bank Jateng",ref:"QRIS-JTG-20261222-001"},
+    4:{provider:"Bank Jateng",note:"EDC Bank Jateng",ref:"APPR-482910",cardType:"Debit",cardLast4:"4321"},
+    5:{cashReceived:600000,change:12500,note:"Tunai"},
+    6:{provider:"BCA",note:"Transfer BCA",ref:"TRF-BCA-771205"},
+    7:{provider:"DANA",note:"QRIS DANA",ref:"QRIS-DANA-556677"},
+    8:{cashReceived:800000,change:0,note:"Tunai"},
+    9:{provider:"Mandiri",note:"Transfer Mandiri",ref:"TRF-MDR-330198"},
+  };
+  let paySeq=1;
+  transactions.forEach(t=>{
+    if(t.paid>0) t.payments=[Object.assign(
+      {id:paySeq++,time:t.date+"T10:00:00",amount:t.paid,method:t.method,provider:"",note:t.method,
+       ref:"",cashReceived:null,change:null,cardType:"",cardLast4:"",legacy:false},
+      paySeed[t.id]||{})];
+  });
   const opnames=[
     {id:1,date:offsetISO(-7),productId:6,productName:"Lensa Single Vision 1.56",systemStock:25,physicalStock:40,diff:15,reason:"Barang masuk",note:"Kiriman dari PT Lensa Nusantara"},
     {id:2,date:offsetISO(-4),productId:5,productName:"Frame Kids Colorful",systemStock:4,physicalStock:3,diff:-1,reason:"Rusak",note:"Engsel patah, tidak bisa dijual"},
@@ -455,7 +505,7 @@ function seed(){
   return {version:2,customers,categories:cats,suppliers:defaultSuppliers(),products,transactions,
     opnames,profile:defaultProfile(),receipt:defaultReceipt(),
     logs:[{id:1,time:nowISO(),type:"Sistem",desc:"Data demo SIMO dimuat"}],
-    lastBackup:null,seq:11,seqCust:9,seqCat:5,seqSup:5,seqProd:16,seqOpname:4,seqLog:2};
+    lastBackup:null,seq:11,seqCust:9,seqCat:5,seqSup:5,seqProd:16,seqOpname:4,seqLog:2,seqPay:paySeq};
 }
 
 /* ================= Migrasi & normalisasi state ================= */
@@ -475,13 +525,30 @@ function normalizeState(raw){
       costPrice:(p.costPrice!==undefined?p.costPrice:Math.round((p.price||0)*0.65)),
       price:p.price||0,stock:p.stock||0,unit:p.unit||"pcs"};
   });
-  s.transactions=s.transactions.map(t=>Object.assign({},t,{
-    refundedAll:!!t.refundedAll||t.status==="batal",
-    refundAllReason:t.refundAllReason||"",
-    items:(t.items||[]).map(i=>Object.assign({},i,{
-      refunded:!!i.refunded||t.status==="batal",
-      refundReason:i.refundReason||(t.status==="batal"?"Dibatalkan":""),
-      refundAt:i.refundAt||""}))}));
+  s.transactions=s.transactions.map(t=>{
+    /* Migrasi pembayaran: data lama hanya punya paid+method -> jadikan 1 entri riwayat "legacy" */
+    let payments=Array.isArray(t.payments)?t.payments.filter(x=>x&&Number(x.amount)>0).map(x=>({
+      id:x.id||0,time:x.time||"",amount:Number(x.amount)||0,method:x.method||t.method||"Tunai",
+      provider:x.provider||"",note:x.note||"",ref:x.ref||"",
+      cashReceived:(x.cashReceived===null||x.cashReceived===undefined)?null:Number(x.cashReceived),
+      change:(x.change===null||x.change===undefined)?null:Number(x.change),
+      cardType:x.cardType||"",cardLast4:x.cardLast4||"",legacy:!!x.legacy})):[];
+    if(!payments.length && Number(t.paid)>0){
+      payments=[{id:0,time:t.date?t.date+"T10:00:00":"",amount:Number(t.paid),
+        method:t.method||"Tunai",provider:"",note:t.method||"Tunai",ref:"",
+        cashReceived:null,change:null,cardType:"",cardLast4:"",legacy:true}];
+    }
+    const paid=payments.length?payments.reduce((sum,x)=>sum+x.amount,0):(Number(t.paid)||0);
+    return Object.assign({},t,{
+      paid, payments,
+      method:t.method||payments[payments.length-1]?.method||"Tunai",
+      refundedAll:!!t.refundedAll||t.status==="batal",
+      refundAllReason:t.refundAllReason||"",
+      items:(t.items||[]).map(i=>Object.assign({},i,{
+        refunded:!!i.refunded||t.status==="batal",
+        refundReason:i.refundReason||(t.status==="batal"?"Dibatalkan":""),
+        refundAt:i.refundAt||""}))});
+  });
   if(!Array.isArray(s.opnames)) s.opnames=[];
   s.profile=Object.assign(defaultProfile(),s.profile||{});
   s.receipt=Object.assign(defaultReceipt(),s.receipt||{});
@@ -492,6 +559,7 @@ function normalizeState(raw){
   s.seqCat=s.seqCat||next(s.categories); s.seqSup=s.seqSup||next(s.suppliers);
   s.seqProd=s.seqProd||next(s.products); s.seqOpname=s.seqOpname||next(s.opnames);
   s.seqLog=s.seqLog||next(s.logs);
+  s.seqPay=s.seqPay||(Math.max(0,...s.transactions.flatMap(t=>(t.payments||[]).map(x=>x.id||0)))+1);
   s.version=2;
   return s;
 }
@@ -526,6 +594,230 @@ const lowStockProducts = () => state.products.filter(p=>p.stock<LOW_STOCK).sort(
 function addLog(type,desc){
   state.logs.push({id:state.seqLog++,time:nowISO(),type,desc});
   if(state.logs.length>500) state.logs=state.logs.slice(-500);
+}
+
+/* ================= Pembayaran kasir (Tunai / QRIS / EDC Bank / Transfer) =================
+   Sistem hanya MENCATAT pembayaran. QRIS & EDC diproses mesin dari bank
+   (mis. QRIS/EDC Bank Jateng), bukan payment gateway di aplikasi ini. */
+const PAY_METHODS=["Tunai","QRIS","EDC Bank","Transfer"];
+const QRIS_PROVIDERS=["Bank Jateng","BRI","BCA","Mandiri","BNI","BTN","DANA","OVO","GoPay","ShopeePay","Lainnya"];
+const BANK_LIST=["Bank Jateng","BRI","BCA","Mandiri","BNI","BTN","Lainnya"];
+const QUICK_CASH=[50000,100000,150000,200000,300000,500000,1000000];
+const payDue={}; /* pfx -> total/sisa yang harus dibayar pada panel itu */
+const payEl=(pfx,suffix)=>document.getElementById(pfx+suffix);
+const quickLabel=n=>n>=1000000?"Rp1jt":"Rp"+(n/1000)+"rb";
+/* Metode lama "Kartu Debit/Kredit" dikelompokkan sebagai EDC Bank di laporan */
+function payGroup(method){
+  if(/kartu|edc/i.test(method||"")) return "EDC Bank";
+  if(/qris/i.test(method||"")) return "QRIS";
+  if(/transfer/i.test(method||"")) return "Transfer";
+  return "Tunai";
+}
+function paymentLabel(e){
+  if(e.note) return e.note;
+  return e.provider ? `${e.method} ${e.provider}` : (e.method||"Tunai");
+}
+function paymentDetailParts(e){
+  const parts=[];
+  if(e.provider && !(e.note||"").includes(e.provider)) parts.push(e.provider);
+  if(e.ref) parts.push((e.method==="EDC Bank"?"Approval/Trace: ":
+    e.method==="QRIS"?"No. Transaksi/Referensi: ":"No. Referensi: ")+e.ref);
+  if(e.cardType||e.cardLast4) parts.push(`Kartu ${e.cardType||""}${e.cardLast4?" ••••"+e.cardLast4:""}`.trim());
+  if(e.cashReceived!==null&&e.cashReceived!==undefined)
+    parts.push(`Uang diterima ${rp(e.cashReceived)} · Kembalian ${rp(e.change||0)}`);
+  if(e.legacy) parts.push("Pembayaran lama (sebelum panel kasir)");
+  return parts;
+}
+function paymentHistoryHTML(t){
+  const list=t.payments||[];
+  return `<div class="bold" style="margin:16px 0 4px">Riwayat Pembayaran</div>`+
+    (list.length?list.map(e=>`<div class="pay-history-item">
+      <div><b>${esc(paymentLabel(e))}</b>
+        <span class="badge b-cat">${esc(payGroup(e.method))}</span>
+        <div class="muted small">${e.time?fmtDateTime(e.time):"-"}${
+          paymentDetailParts(e).length?" · "+esc(paymentDetailParts(e).join(" · ")):""}</div></div>
+      <b>${rp(e.amount)}</b></div>`).join("")
+      :'<div class="muted small" style="padding:8px 0">Belum ada pembayaran tercatat.</div>');
+}
+/* Panel pembayaran reusable: pfx unik per form ("new" = buat transaksi, "pay" = pelunasan) */
+function payPanelHTML(pfx,dueLabel){
+  const tab=(m,ico)=>`<button type="button" class="pay-tab ${m==="Tunai"?"active":""}" id="${pfx}Tab${m.replace(/\s/g,"")}"
+    onclick="setPayMethod('${pfx}','${m}')"><span class="pay-tab-ico">${ico}</span>${m}</button>`;
+  const opts=(list)=>list.map(x=>`<option>${esc(x)}</option>`).join("");
+  return `
+  <div class="pay-total-box"><div class="pay-total-lbl">${esc(dueLabel)}</div>
+    <div class="pay-total-val" id="${pfx}DueBig">Rp0</div></div>
+  <div class="bold">Metode Pembayaran</div>
+  <div class="pay-tabs" role="tablist" aria-label="Metode pembayaran">
+    ${tab("Tunai","💵")}${tab("QRIS","📱")}${tab("EDC Bank","💳")}${tab("Transfer","🏦")}
+  </div>
+  <input type="hidden" id="${pfx}Method" value="Tunai">
+  <div class="pay-sec" id="${pfx}SecTunai">
+    <div class="field" style="margin-bottom:6px"><label>Uang Diterima dari Pelanggan (Rp)</label>
+      <input class="inp" id="${pfx}Cash" type="number" min="0" step="1000" placeholder="0"
+        oninput="updatePayPanel('${pfx}')"></div>
+    <div class="pay-quick">
+      <button type="button" class="btn btn-uangpas" onclick="setCashQuick('${pfx}','pas')">Uang Pas</button>
+      ${QUICK_CASH.map(n=>`<button type="button" class="btn" onclick="setCashQuick('${pfx}',${n})">${quickLabel(n)}</button>`).join("")}
+    </div>
+    <div class="small muted" id="${pfx}CashInfo">Tekan <b>Uang Pas</b> atau nominal cepat, atau ketik uang yang diterima.</div>
+    <div class="pay-change-box"><div class="pay-change-lbl">Kembalian</div>
+      <div class="pay-change-val" id="${pfx}Change">Rp0</div></div>
+  </div>
+  <div class="pay-sec hidden" id="${pfx}SecQRIS">
+    <p class="pay-hint">📱 Pembayaran diproses mesin QRIS bank, sistem hanya mencatat.</p>
+    <div class="field"><label>Penyedia QRIS</label>
+      <select class="inp" id="${pfx}QrisProvider" onchange="onProviderChange('${pfx}','Qris')">${opts(QRIS_PROVIDERS)}</select></div>
+    <div class="field"><label>Catatan Pembayaran</label>
+      <input class="inp" id="${pfx}QrisNote" value="QRIS Bank Jateng" data-auto="QRIS Bank Jateng"
+        oninput="updatePayPanel('${pfx}')"></div>
+    <div class="field"><label>Nomor Transaksi / Referensi QRIS (jika ada)</label>
+      <input class="inp" id="${pfx}QrisRef" placeholder="Mis. QRIS-JTG-20261223-001 (opsional)"></div>
+    <div class="field" style="margin-bottom:0"><label>Nominal Dibayar (Rp)</label>
+      <input class="inp" id="${pfx}QrisAmount" type="number" min="0" step="1000" value="0"
+        oninput="this.dataset.touched='1';updatePayPanel('${pfx}')">
+      <div class="small muted" style="margin-top:6px">Otomatis sebesar total/sisa. Kurangi bila pelanggan DP / bayar sebagian.</div></div>
+  </div>
+  <div class="pay-sec hidden" id="${pfx}SecEDC">
+    <p class="pay-hint">💳 Pembayaran diproses mesin EDC bank, sistem hanya mencatat.</p>
+    <div class="field"><label>Bank Mesin EDC</label>
+      <select class="inp" id="${pfx}EdcBank" onchange="onProviderChange('${pfx}','Edc')">${opts(BANK_LIST)}</select></div>
+    <div class="field"><label>Catatan Pembayaran</label>
+      <input class="inp" id="${pfx}EdcNote" value="EDC Bank Jateng" data-auto="EDC Bank Jateng"
+        oninput="updatePayPanel('${pfx}')"></div>
+    <div class="field"><label>Nomor Transaksi / Approval Code / Trace Number (jika ada)</label>
+      <input class="inp" id="${pfx}EdcRef" placeholder="Mis. APPR-482910 (opsional, dari struk EDC)"></div>
+    <div class="form-grid" style="grid-template-columns:1fr 1fr">
+      <div class="field"><label>Jenis Kartu</label>
+        <select class="inp" id="${pfx}EdcCardType"><option>Debit</option><option>Kredit</option></select></div>
+      <div class="field"><label>4 Digit Terakhir Kartu (opsional)</label>
+        <input class="inp" id="${pfx}EdcLast4" type="text" inputmode="numeric" maxlength="4" placeholder="Mis. 4321"></div>
+    </div>
+    <div class="field" style="margin-bottom:0"><label>Nominal Dibayar (Rp)</label>
+      <input class="inp" id="${pfx}EdcAmount" type="number" min="0" step="1000" value="0"
+        oninput="this.dataset.touched='1';updatePayPanel('${pfx}')">
+      <div class="small muted" style="margin-top:6px">Otomatis sebesar total/sisa. Kurangi bila pelanggan DP / bayar sebagian.</div></div>
+  </div>
+  <div class="pay-sec hidden" id="${pfx}SecTransfer">
+    <div class="field"><label>Bank Tujuan Transfer</label>
+      <select class="inp" id="${pfx}TrfBank" onchange="onProviderChange('${pfx}','Trf')">${opts(BANK_LIST)}</select></div>
+    <div class="field"><label>Catatan Pembayaran</label>
+      <input class="inp" id="${pfx}TrfNote" value="Transfer Bank Jateng" data-auto="Transfer Bank Jateng"
+        oninput="updatePayPanel('${pfx}')"></div>
+    <div class="field"><label>Nomor Referensi Transfer (jika ada)</label>
+      <input class="inp" id="${pfx}TrfRef" placeholder="Opsional"></div>
+    <div class="field" style="margin-bottom:0"><label>Nominal Dibayar (Rp)</label>
+      <input class="inp" id="${pfx}TrfAmount" type="number" min="0" step="1000" value="0"
+        oninput="this.dataset.touched='1';updatePayPanel('${pfx}')"></div>
+  </div>
+  <div class="pay-summary" id="${pfx}PaySummary"></div>`;
+}
+function setPayMethod(pfx,method){
+  const hidden=payEl(pfx,"Method"); if(!hidden) return;
+  hidden.value=method;
+  PAY_METHODS.forEach(m=>{
+    payEl(pfx,"Tab"+m.replace(/\s/g,""))?.classList.toggle("active",m===method);
+    payEl(pfx,"Sec"+(m==="EDC Bank"?"EDC":m))?.classList.toggle("hidden",m!==method);
+  });
+  updatePayPanel(pfx);
+}
+/* Catatan otomatis mengikuti penyedia/bank, tapi tidak menimpa edit manual kasir */
+function onProviderChange(pfx,kind){
+  const conf={Qris:["QrisProvider","QrisNote","QRIS "],Edc:["EdcBank","EdcNote","EDC "],
+              Trf:["TrfBank","TrfNote","Transfer "]}[kind];
+  const sel=payEl(pfx,conf[0]), note=payEl(pfx,conf[1]);
+  if(sel&&note){
+    const auto=conf[2]+sel.value;
+    if(!note.value.trim()||note.value===note.dataset.auto) note.value=auto;
+    note.dataset.auto=auto;
+  }
+  updatePayPanel(pfx);
+}
+function setCashQuick(pfx,amount){
+  const cash=payEl(pfx,"Cash"); if(!cash) return;
+  cash.value=amount==="pas"?(payDue[pfx]||0):amount;
+  updatePayPanel(pfx);
+}
+/* Set total/sisa panel; nominal QRIS/EDC/Transfer mengikuti selama belum diedit manual (DP) */
+function setPayDue(pfx,due){
+  payDue[pfx]=Math.max(0,Number(due)||0);
+  const big=payEl(pfx,"DueBig"); if(big) big.textContent=rp(payDue[pfx]);
+  ["QrisAmount","EdcAmount","TrfAmount"].forEach(id=>{
+    const el=payEl(pfx,id);
+    if(el&&!el.dataset.touched) el.value=payDue[pfx];
+  });
+  updatePayPanel(pfx);
+}
+function payPanelCalc(pfx){
+  const due=payDue[pfx]||0, method=payEl(pfx,"Method")?.value||"Tunai";
+  let entered=0;
+  if(method==="Tunai") entered=Number(payEl(pfx,"Cash")?.value||0);
+  else if(method==="QRIS") entered=Number(payEl(pfx,"QrisAmount")?.value||0);
+  else if(method==="EDC Bank") entered=Number(payEl(pfx,"EdcAmount")?.value||0);
+  else entered=Number(payEl(pfx,"TrfAmount")?.value||0);
+  entered=Math.max(0,entered);
+  const recorded=Math.min(entered,due);
+  const change=method==="Tunai"?Math.max(0,entered-due):0;
+  return {due,method,entered,recorded,change,remainAfter:Math.max(0,due-recorded)};
+}
+function updatePayPanel(pfx){
+  const box=payEl(pfx,"PaySummary"); if(!box) return;
+  const c=payPanelCalc(pfx);
+  const noteEl=payEl(pfx,{QRIS:"QrisNote","EDC Bank":"EdcNote",Transfer:"TrfNote"}[c.method]||"");
+  const label=c.method==="Tunai"?"Tunai":(noteEl?.value.trim()||c.method);
+  box.innerHTML=`Tercatat: <b>${rp(c.recorded)}</b> via <b>${esc(label)}</b>`+
+    (c.change>0?`<br>Kembalian ke pelanggan: <b>${rp(c.change)}</b>`:"")+
+    (c.entered>c.due&&c.method!=="Tunai"?`<br><span style="color:var(--red)">Nominal melebihi sisa — yang tercatat sebesar sisa ${rp(c.due)}.</span>`:"")+
+    `<br>Sisa tagihan setelah pembayaran ini: <b style="color:${c.remainAfter>0?"var(--red)":"var(--green)"}">${rp(c.remainAfter)}</b>`+
+    (c.remainAfter<=0&&c.due>0?" — <b>LUNAS</b> 🎉":c.recorded>0?" (DP / bayar sebagian)":"");
+  const ch=payEl(pfx,"Change"); if(ch) ch.textContent=rp(c.change);
+  const info=payEl(pfx,"CashInfo");
+  if(info) info.innerHTML=c.entered<=0
+    ?"Tekan <b>Uang Pas</b> atau nominal cepat, atau ketik uang yang diterima."
+    :c.entered<c.due?`Uang kurang dari total — tercatat sebagai <b>DP ${rp(c.recorded)}</b>, sisa <b>${rp(c.remainAfter)}</b>.`
+    :c.change>0?`Uang diterima ${rp(c.entered)} — kembalikan kembalian <b>${rp(c.change)}</b>.`
+    :"Uang pas — tidak ada kembalian. ✅";
+}
+/* Ambil & validasi isian panel. amount = nominal tercatat (maks. total/sisa). */
+function collectPayment(pfx,due){
+  payDue[pfx]=Math.max(0,Number(due)||0);
+  const c=payPanelCalc(pfx);
+  const base={method:c.method,amount:c.recorded,provider:"",note:c.method,ref:"",
+    cashReceived:null,change:null,cardType:"",cardLast4:""};
+  if(c.method==="Tunai"){
+    base.cashReceived=c.entered; base.change=c.change;
+  }else if(c.method==="QRIS"){
+    base.provider=payEl(pfx,"QrisProvider").value;
+    base.note=payEl(pfx,"QrisNote").value.trim()||("QRIS "+base.provider);
+    base.ref=payEl(pfx,"QrisRef").value.trim();
+  }else if(c.method==="EDC Bank"){
+    base.provider=payEl(pfx,"EdcBank").value;
+    base.note=payEl(pfx,"EdcNote").value.trim()||("EDC "+base.provider);
+    base.ref=payEl(pfx,"EdcRef").value.trim();
+    base.cardType=payEl(pfx,"EdcCardType").value;
+    base.cardLast4=payEl(pfx,"EdcLast4").value.trim();
+    if(base.cardLast4&&!/^\d{4}$/.test(base.cardLast4))
+      return {error:"4 digit terakhir kartu harus tepat 4 angka (atau kosongkan bila tidak dicatat)."};
+  }else{
+    base.provider=payEl(pfx,"TrfBank").value;
+    base.note=payEl(pfx,"TrfNote").value.trim()||("Transfer "+base.provider);
+    base.ref=payEl(pfx,"TrfRef").value.trim();
+  }
+  return base;
+}
+/* Catat pembayaran ke transaksi + log sistem. Mengembalikan entri, atau null bila nominal 0. */
+function applyPayment(t,collected){
+  t.method=collected.method;
+  if(!collected.amount||collected.amount<=0) return null;
+  const entry=Object.assign({id:state.seqPay++,time:nowISO(),legacy:false},collected);
+  t.payments=t.payments||[];
+  t.payments.push(entry);
+  t.paid=t.payments.reduce((sum,x)=>sum+x.amount,0);
+  const detail=paymentDetailParts(entry);
+  addLog("Pembayaran",`Pembayaran ${rp(entry.amount)} untuk ${t.code} via ${paymentLabel(entry)}`+
+    (detail.length?" ("+detail.join("; ")+")":"")+
+    ` — total dibayar ${rp(t.paid)}, sisa ${rp(txRemain(t))}${txRemain(t)<=0?" (LUNAS)":""}`);
+  return entry;
 }
 
 /* ================= Alert stok (lonceng topbar) ================= */
@@ -768,20 +1060,21 @@ function txDetail(id){
         <div class="sum-row"><span class="muted">Diskon</span><b>−${rp(t.discount)}</b></div>
         ${txRefundTotal(t)>0?`<div class="sum-row"><span class="muted">Total refund item</span><b style="color:var(--red)">${rp(txRefundTotal(t))}</b></div>`:""}
         <div class="sum-row total"><span>Total Nota</span><span>${rp(txTotal(t))}</span></div>
-        <div class="sum-row"><span class="muted">Dibayar (${esc(t.method)})</span><b>${rp(t.paid)}</b></div>
+        <div class="sum-row"><span class="muted">Sudah Dibayar</span><b>${rp(t.paid)}</b></div>
         <div class="sum-row"><span class="muted">Sisa Tagihan</span>
           <b style="color:${txRemain(t)>0?'var(--red)':'var(--green)'}">${rp(txRemain(t))}</b></div>
         ${txExcess(t)>0?`<div class="alert alert-warn" style="margin-top:10px">💸 Kelebihan bayar <b>${rp(txExcess(t))}</b> — kembalikan/refund ke pelanggan.</div>`:""}
-        <div class="form-grid" style="grid-template-columns:1fr 1fr;margin-top:12px">
-          <div class="field"><label>Status Pengerjaan</label>
-            <select class="inp" id="mStatus" ${t.status==="batal"?"disabled":""}>${statusOptions}</select>
-            <div class="small muted" style="margin-top:6px">Pembatalan nota lewat tombol Refund / Batal Semua di bawah.</div></div>
-          <div class="field"><label>Tambah Pembayaran (Rp)</label>
-            <input class="inp" id="mPay" type="number" min="0" step="1000" placeholder="0" ${txRemain(t)<=0?"disabled":""}></div>
-        </div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px">
-          <button class="btn btn-primary" onclick="saveTxDetail(${t.id})">Simpan Perubahan</button>
-          ${txRemain(t)>0?`<button class="btn" onclick="payOff(${t.id})">Lunasi ${rp(txRemain(t))}</button>`:""}
+        ${paymentHistoryHTML(t)}
+        <div class="field" style="margin-top:16px"><label>Status Pengerjaan</label>
+          <select class="inp" id="mStatus" ${t.status==="batal"?"disabled":""}>${statusOptions}</select>
+          <div class="small muted" style="margin-top:6px">Pembatalan nota lewat tombol Refund / Batal Semua di bawah.</div></div>
+        ${txRemain(t)>0&&t.status!=="batal"?`
+        <div class="bold" style="margin:18px 0 2px">💳 Pelunasan / Tambah Pembayaran</div>
+        ${payPanelHTML("pay","Sisa Tagihan")}
+        <button class="btn btn-primary btn-block" style="padding:14px;font-size:16px" onclick="payFromDetail(${t.id})">Bayar / Lunasi</button>`
+        :txRemain(t)<=0&&t.status!=="batal"?`<div class="alert alert-ok" style="margin-top:14px">✅ Nota ini sudah <b>LUNAS</b>, tidak ada sisa tagihan.</div>`:""}
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:16px">
+          <button class="btn" onclick="saveTxDetail(${t.id})">Simpan Status</button>
           ${canRefund?`<button class="btn btn-danger" onclick="refundAllModal(${t.id})">Refund / Batal Semua 1 Nota</button>`:""}
           <button class="btn btn-ghost" onclick="closeModal()">Tutup</button>
         </div>
@@ -793,28 +1086,34 @@ function txDetail(id){
         <div class="small muted" style="margin-top:8px;text-align:center">Tampilan mengikuti Pengaturan Struk &amp; Profil Usaha.</div>
       </div>
     </div>`, true);
+  if(txRemain(t)>0&&t.status!=="batal") setPayDue("pay",txRemain(t));
 }
 function saveTxDetail(id){
   const t=state.transactions.find(x=>x.id===id);
-  const newStatus=$("#mStatus").value, pay=Number($("#mPay").value||0);
+  const newStatus=$("#mStatus").value;
   if(newStatus!==t.status){
     addLog("Transaksi",`Status ${t.code} diubah ${STATUS[t.status]} → ${STATUS[newStatus]}`);
     t.status=newStatus;
   }
-  if(pay>0){
-    const applied=Math.min(pay,txRemain(t));
-    t.paid+=applied;
-    addLog("Pembayaran",`Pembayaran ${rp(applied)} untuk ${t.code} (total dibayar ${rp(t.paid)}, sisa ${rp(txRemain(t))})`);
-    toast("Pembayaran "+rp(applied)+" diterima 💰");
-  } else toast("Perubahan disimpan ✅");
   save(); closeModal(); refreshView();
+  toast("Status disimpan ✅");
 }
-function payOff(id){
-  const t=state.transactions.find(x=>x.id===id);
-  const amount=txRemain(t);
-  t.paid=txTotal(t);
-  addLog("Pembayaran",`Pelunasan ${rp(amount)} untuk ${t.code} — lunas`);
-  save(); closeModal(); toast("Transaksi "+t.code+" lunas 🎉"); refreshView();
+/* Pelunasan / tambah pembayaran dari detail transaksi (panel kasir yang sama) */
+function payFromDetail(id){
+  const t=state.transactions.find(x=>x.id===id); if(!t) return;
+  const due=txRemain(t);
+  if(due<=0) return toast("Nota ini sudah lunas ✅");
+  const collected=collectPayment("pay",due);
+  if(collected.error) return toast(collected.error+" ⚠️");
+  if(collected.amount<=0)
+    return toast(collected.method==="Tunai"
+      ?"Masukkan uang diterima dulu, atau tekan Uang Pas ⚠️"
+      :"Masukkan nominal dibayar dulu ⚠️");
+  const entry=applyPayment(t,collected);
+  save(); refreshView(); txDetail(id);
+  toast(txRemain(t)<=0
+    ?"Pembayaran "+rp(entry.amount)+" via "+paymentLabel(entry)+" — nota LUNAS 🎉"
+    :"Pembayaran "+rp(entry.amount)+" via "+paymentLabel(entry)+" tercatat, sisa "+rp(txRemain(t))+" 💰");
 }
 /* ---------- Refund ---------- */
 function refundItemModal(txId,idx){
@@ -920,29 +1219,24 @@ function renderNewTx(){
               <input class="inp" id="fNote" placeholder="Mis. lensa anti radiasi, frame warna hitam…"></div>
           </div></div></div>
       </div>
-      <div><div class="card" style="position:sticky;top:86px"><div class="card-h">💳 Pembayaran</div><div class="card-b">
+      <div><div class="card" style="position:sticky;top:86px"><div class="card-h">💳 Pembayaran Kasir</div><div class="card-b">
         <div class="sum-row"><span class="muted">Subtotal</span><b id="sumSub">Rp0</b></div>
         <div class="field" style="margin-top:8px"><label>Diskon (Rp)</label>
           <input class="inp" id="fDiscount" type="number" min="0" step="1000" value="0"></div>
-        <div class="sum-row total"><span>Total</span><span id="sumTotal">Rp0</span></div>
-        <div class="field" style="margin-top:12px"><label>Uang Dibayar / DP (Rp)</label>
-          <input class="inp" id="fPaid" type="number" min="0" step="1000" value="0"></div>
-        <div class="field"><label>Metode Bayar</label>
-          <select class="inp" id="fMethod"><option>Tunai</option><option>Transfer</option><option>QRIS</option><option>Kartu Debit</option><option>Kartu Kredit</option></select></div>
-        <div class="sum-row"><span class="muted">Sisa Tagihan</span><b id="sumRemain" style="color:var(--red)">Rp0</b></div>
-        <button class="btn btn-primary btn-block" style="margin-top:14px" onclick="saveNewTx()">Simpan Transaksi</button>
-        <button class="btn btn-block" style="margin-top:12px" onclick="go('transactions')">Batal</button>
+        ${payPanelHTML("new","Total Bayar")}
+        <button class="btn btn-primary btn-block" style="padding:15px;font-size:16.5px" onclick="saveNewTx()">Bayar &amp; Simpan Transaksi</button>
+        <button class="btn btn-block" style="margin-top:14px" onclick="go('transactions')">Batal</button>
       </div></div></div>
     </div>`;
   const calc=()=>{
     const sub=["fFrame","fLens","fAcc"].reduce((s,id)=>{
       const p=prodById(Number($("#"+id).value)); return s+(p?p.price:0);},0);
-    const disc=Number($("#fDiscount").value||0), paid=Number($("#fPaid").value||0);
+    const disc=Number($("#fDiscount").value||0);
     const total=Math.max(0,sub-disc);
-    $("#sumSub").textContent=rp(sub); $("#sumTotal").textContent=rp(total);
-    $("#sumRemain").textContent=rp(Math.max(0,total-paid));
+    $("#sumSub").textContent=rp(sub);
+    setPayDue("new",total); /* TOTAL besar + nominal QRIS/EDC/Transfer + Uang Pas mengikuti */
   };
-  document.querySelectorAll(".itemSel,#fDiscount,#fPaid").forEach(el=>el.addEventListener("input",calc));
+  document.querySelectorAll(".itemSel,#fDiscount").forEach(el=>el.addEventListener("input",calc));
   calc();
 }
 function saveNewTx(){
@@ -954,18 +1248,24 @@ function saveNewTx(){
   if(!items.length) return err("Pilih minimal satu item (frame, lensa/softlens, atau aksesori).");
   const num=id=>Number($("#"+id).value||0);
   const eye=e=>({sph:num(`rx_${e}_sph`),cyl:num(`rx_${e}_cyl`),axis:num(`rx_${e}_axis`),add:num(`rx_${e}_add`)});
+  const subtotal=items.reduce((sum,i)=>sum+i.price,0);
+  const total=Math.max(0,subtotal-num("fDiscount"));
+  const collected=collectPayment("new",total);
+  if(collected.error) return err(collected.error);
   const t={ id:state.seq, code:"TRX-"+todayISO().replaceAll("-","")+"-"+String(state.seq).padStart(3,"0"),
     customerId, date:$("#fDate").value||todayISO(), pickup:$("#fPickup").value||offsetISO(3),
-    items, discount:num("fDiscount"), paid:0, method:$("#fMethod").value, status:"diterima",
+    items, discount:num("fDiscount"), paid:0, method:collected.method, payments:[], status:"diterima",
     rx:{od:eye("od"),os:eye("os"),pd:num("fPd")}, note:$("#fNote").value.trim(),
     refundedAll:false, refundAllReason:"" };
-  t.paid=Math.min(txTotal(t), num("fPaid"));
   items.forEach(i=>{const p=prodById(i.productId); if(p) p.stock=Math.max(0,p.stock-1);});
   state.transactions.push(t); state.seq++;
   addLog("Transaksi",`Transaksi baru ${t.code} untuk ${custById(customerId)?.name||"-"} total ${rp(txTotal(t))}`);
-  if(t.paid>0) addLog("Pembayaran",`Pembayaran awal/DP ${rp(t.paid)} untuk ${t.code} (${t.method})`);
+  const entry=applyPayment(t,collected);
   save();
-  toast("Transaksi "+t.code+" tersimpan 🎉 Stok sudah berkurang.");
+  toast("Transaksi "+t.code+" tersimpan 🎉"+
+    (entry&&entry.change>0?" Kembalian "+rp(entry.change)+".":"")+
+    (txRemain(t)>0?" Sisa tagihan "+rp(txRemain(t))+".":" LUNAS.")+
+    " Stok sudah berkurang.");
   txFilter={q:"",status:""}; go("transactions");
 }
 
@@ -1406,7 +1706,14 @@ function receiptHTML(t,receipt,profile){
     ${(t.discount||0)>0?line("Diskon","−"+rp(t.discount)):""}
     ${txRefundTotal(t)>0?line("Refund item","−"+rp(txRefundTotal(t))):""}
     ${line("TOTAL",rp(txTotal(t)),true)}
-    ${line("Dibayar ("+esc(t.method)+")",rp(t.paid))}
+    ${(t.payments&&t.payments.length?t.payments:[]).map(e=>
+      line("Bayar "+esc(paymentLabel(e)),rp(e.amount))+
+      (e.ref?line("&nbsp;&nbsp;"+(e.method==="EDC Bank"?"Approval/Trace":"No. Ref"),esc(e.ref)):"")+
+      ((e.cardType||e.cardLast4)?line("&nbsp;&nbsp;Kartu",esc((e.cardType||"")+(e.cardLast4?" ****"+e.cardLast4:""))):"")+
+      (e.cashReceived!==null&&e.cashReceived!==undefined
+        ?line("&nbsp;&nbsp;Uang diterima",rp(e.cashReceived))+line("&nbsp;&nbsp;Kembalian",rp(e.change||0)):"")
+    ).join("")}
+    ${line("Total Dibayar",rp(t.paid),true)}
     ${txRemain(t)>0?line("Sisa tagihan",rp(txRemain(t)),true):""}
     ${txExcess(t)>0?line("Kelebihan / refund ke pelanggan",rp(txExcess(t)),true):""}
     ${t.status==="batal"?`<div class="receipt-center bold" style="color:var(--red);margin-top:6px">*** NOTA BATAL / REFUND SEMUA ***</div>`:""}
@@ -1605,6 +1912,13 @@ function renderReports(){
   const discount=valid.reduce((s,t)=>s+(t.discount||0),0);
   const refundTotal=state.transactions.reduce((s,t)=>s+txRefundTotal(t),0);
   const byStatus=Object.keys(STATUS).map(k=>({k,n:state.transactions.filter(t=>t.status===k).length}));
+  /* Penerimaan per metode pembayaran (dari riwayat pembayaran; nota batal tidak dihitung) */
+  const byMethod=PAY_METHODS.map(m=>{
+    const entries=valid.flatMap(t=>(t.payments||[]).filter(e=>payGroup(e.method)===m));
+    return {m,n:entries.length,total:entries.reduce((sum,e)=>sum+e.amount,0)};
+  });
+  const methodTotal=byMethod.reduce((sum,x)=>sum+x.total,0);
+  const methodIco={"Tunai":"💵","QRIS":"📱","EDC Bank":"💳","Transfer":"🏦"};
   const count={};
   valid.forEach(t=>activeItems(t).forEach(i=>{count[i.name]=(count[i.name]||0)+1;}));
   const top=Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,6);
@@ -1615,6 +1929,12 @@ function renderReports(){
       ${stat("Total Omzet",rp(omzet),"💰")}${stat("Sudah Dibayar",rp(paid),"✅")}
       ${stat("Sisa Tagihan",rp(remain),"💳")}${stat("Total Diskon",rp(discount),"🏷️")}
       ${stat("Total Refund Item",rp(refundTotal),"↩️")}
+    </div>
+    <div class="card" style="margin-top:16px"><div class="card-h">💳 Penerimaan per Metode Pembayaran
+      <span class="muted small">Total penerimaan tercatat ${rp(methodTotal)} · nota batal/refund semua tidak dihitung</span></div>
+      ${byMethod.map(x=>`<div class="list-item"><span>${methodIco[x.m]} <b>${esc(x.m)}</b>
+          <span class="muted small">· ${x.n}× pembayaran${methodTotal?" · "+Math.round(x.total/methodTotal*100)+"%":""}</span></span>
+        <b>${rp(x.total)}</b></div>`).join("")}
     </div>
     <div class="grid cols-eq" style="margin-top:16px">
       <div class="card"><div class="card-h">Transaksi per Status</div>
@@ -1632,9 +1952,11 @@ function renderReports(){
     </div></div>`;
 }
 function exportCSV(){
-  const rows=[["Kode","Pelanggan","Tanggal","Ambil","Total","Dibayar","Sisa","Refund Item","Status","Metode"]];
+  const rows=[["Kode","Pelanggan","Tanggal","Ambil","Total","Dibayar","Sisa","Refund Item","Status","Metode Terakhir","Riwayat Pembayaran"]];
   state.transactions.forEach(t=>rows.push([t.code,custById(t.customerId)?.name||"",t.date,t.pickup,
-    txTotal(t),t.paid,txRemain(t),txRefundTotal(t),STATUS[t.status],t.method]));
+    txTotal(t),t.paid,txRemain(t),txRefundTotal(t),STATUS[t.status],t.method,
+    (t.payments||[]).map(e=>paymentLabel(e)+" "+rp(e.amount)+
+      (paymentDetailParts(e).length?" ("+paymentDetailParts(e).join("; ")+")":"")).join(" | ")]));
   const csv="\ufeff"+rows.map(r=>r.map(x=>`"${String(x).replaceAll('"','""')}"`).join(";")).join("\n");
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
