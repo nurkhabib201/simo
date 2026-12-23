@@ -38,7 +38,7 @@ button{background:#5e6ad2;color:#fff;border:0;border-radius:10px;padding:9px 16p
 @page{size:{{ $paper }} auto;margin:0}
 @media print{body{background:#fff;padding:0}.receipt{box-shadow:none;border:0;width:100%;max-width:{{ $paper }};padding:2mm}.actions{display:none}}
 </style></head><body>
-<div class="actions" style="margin:0 auto 14px"><button type="button" id="btnPrintBluetooth">📶 Cetak Bluetooth</button><button type="button" onclick="window.print()" style="background:#fff;color:#5e6ad2;border:1.5px solid #5e6ad2">🖨️ Cetak Browser</button></div>
+<div class="actions" style="margin:0 auto 14px"><button type="button" id="btnPrintBluetooth">📶 Cetak Bluetooth</button><button type="button" id="btnPrintRawbt" style="background:#fff;color:#5e6ad2;border:1.5px solid #5e6ad2">Cetak RawBT</button><button type="button" onclick="window.print()" style="background:#fff;color:#5e6ad2;border:1.5px solid #5e6ad2">🖨️ Cetak Browser</button></div>
 <div class="receipt">
   @if(receipt_logo_url($settings))<img class="logo" src="{{ receipt_logo_url($settings) }}" alt="Logo {{ $settings['business_name'] ?: 'SIMO' }}">@endif
   <div class="name">{{ $settings['business_name'] ?: 'SIMO Optikal' }}</div>
@@ -91,7 +91,7 @@ button{background:#5e6ad2;color:#fff;border:0;border-radius:10px;padding:9px 16p
   <div class="sep-eq"></div>
   <div class="foot">{{ $footer }}</div>
 </div>
-<div class="actions"><button type="button" id="btnPrintBluetooth2">📶 Cetak Bluetooth</button><button type="button" onclick="window.print()" style="background:#fff;color:#5e6ad2;border:1.5px solid #5e6ad2">🖨️ Cetak Browser</button></div>
+<div class="actions"><button type="button" id="btnPrintBluetooth2">📶 Cetak Bluetooth</button><button type="button" id="btnPrintRawbt2" style="background:#fff;color:#5e6ad2;border:1.5px solid #5e6ad2">Cetak RawBT</button><button type="button" onclick="window.print()" style="background:#fff;color:#5e6ad2;border:1.5px solid #5e6ad2">🖨️ Cetak Browser</button></div>
 <script src="{{ asset('js/simo-printer.js') }}"></script>
 <script>
 (function(){
@@ -148,6 +148,13 @@ button{background:#5e6ad2;color:#fff;border:0;border-radius:10px;padding:9px 16p
   }
   ['btnPrintBluetooth','btnPrintBluetooth2'].forEach(function(id){
     var b=document.getElementById(id); if(b) b.addEventListener('click',printBluetooth);
+  });
+  async function printRawbt(){
+    try{await SimoPrinter.printRawbt(data,settings);}
+    catch(e){alert('Cetak RawBT gagal. Pasang RawBT dari Play Store, lalu pair printer di aplikasi RawBT.');}
+  }
+  ['btnPrintRawbt','btnPrintRawbt2'].forEach(function(id){
+    var b=document.getElementById(id); if(b) b.addEventListener('click',printRawbt);
   });
 })();
 </script>

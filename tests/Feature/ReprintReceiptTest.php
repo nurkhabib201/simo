@@ -38,6 +38,7 @@ class ReprintReceiptTest extends TestCase {
             $this->actingAs($user)->get(route('transactions.print', $trx))->assertOk()
                 ->assertSee('Cetak Bluetooth')
                 ->assertSee('Cetak Browser')
+                ->assertSee('Cetak RawBT')
                 ->assertSee($trx->code);
             // Detail: tombol cetak jelas
             $this->actingAs($user)->get(route('transactions.show', $trx))->assertOk()
@@ -52,7 +53,8 @@ class ReprintReceiptTest extends TestCase {
         $this->actingAs($kasir)->withSession(['auto_print_tx'=>$trx->id])
             ->get(route('transactions.show', $trx))->assertOk()
             ->assertSee('Pembayaran berhasil')
-            ->assertSee('Cetak Struk Bluetooth');
+            ->assertSee('Cetak Struk Bluetooth')
+            ->assertSee('Cetak RawBT');
     }
 
     public function test_kasir_tidak_bisa_hapus_refund_edit_admin_bisa(): void {

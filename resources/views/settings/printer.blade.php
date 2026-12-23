@@ -5,14 +5,15 @@
 <div class="row row-cards">
 <div class="col-lg-6"><div class="card"><div class="card-header"><h3 class="card-title"><i class="ti ti-bluetooth me-2"></i>Koneksi Printer</h3></div>
 <div class="card-body">
-<div class="alert alert-info" id="btStatus">Memeriksa dukungan Bluetooth…</div>
+<div class="alert alert-info" id="btStatus" style="white-space:pre-line">Memeriksa dukungan Bluetooth…</div>
 @if(!empty($settings['printer_name']))<div class="text-secondary small mb-2">Printer terakhir: <strong>{{ $settings['printer_name'] }}</strong></div>@endif
 <div class="d-flex gap-2 flex-wrap">
 <button type="button" class="btn btn-primary" id="btnConnectPrinter"><i class="ti ti-bluetooth-connected"></i> Hubungkan Printer</button>
 <button type="button" class="btn btn-outline-primary" id="btnTestPrinter"><i class="ti ti-printer"></i> Tes Cetak</button>
+<button type="button" class="btn btn-outline-primary" id="btnTestRawbt">Cetak RawBT</button>
 <button type="button" class="btn btn-ghost" id="btnDisconnectPrinter">Putuskan</button>
 </div>
-<p class="text-secondary small hide-mobile mt-3 mb-0">Butuh Chrome Android/desktop (HTTPS). Safari iOS belum mendukung Web Bluetooth — gunakan Cetak Nota biasa. Kasir boleh mencetak; setting hanya diubah Admin.</p>
+<p class="text-secondary small mt-3 mb-0">Printer 58mm lama sering hanya Bluetooth Classic/SPP dan gagal di Web Bluetooth. Cadangannya: pasang <a href="https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter" target="_blank" rel="noopener">RawBT dari Play Store</a>, pair printer di aplikasi RawBT, lalu pakai tombol Cetak RawBT. Safari iOS: Cetak Browser. Kasir boleh mencetak; setting hanya diubah Admin.</p>
 </div></div></div>
 <div class="col-lg-6"><div class="card">
 <form method="post" action="{{ route('settings.printer.update') }}">@csrf @method('PUT')
@@ -60,6 +61,11 @@
       var en=document.querySelector('input[name=printer_enabled]'); if(en) en.checked=true;
       show('Terhubung: '+r.name+'. Klik Simpan Setting Printer untuk menyimpan.',true);
     }catch(e){show(e.message||'Gagal menghubungkan printer.',false);}
+  });
+  document.getElementById('btnTestRawbt').addEventListener('click',async function(){
+    try{await SimoPrinter.testPrintRawbt(serverDefaults,@json($settings['business_name'] ?: 'SIMO Optikal'),@json(receipt_logo_url($settings) ?? ''));
+      show('Tes cetak dikirim ke RawBT. Bila RawBT belum terpasang, Anda diarahkan ke Play Store.',true);
+    }catch(e){show('RawBT gagal. Pasang RawBT dari Play Store, lalu pair printer di aplikasi RawBT.',false);}
   });
   document.getElementById('btnDisconnectPrinter').addEventListener('click',function(){
     SimoPrinter.disconnect();show('Printer diputuskan.',false);

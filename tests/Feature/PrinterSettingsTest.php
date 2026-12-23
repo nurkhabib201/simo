@@ -63,4 +63,23 @@ class PrinterSettingsTest extends TestCase {
             $this->assertStringContainsString('SimoPrinter.printReceipt(data,settings', $blade);
         }
     }
+
+    public function test_koneksi_gagal_retry_pesan_indonesia_dan_rawbt(): void {
+        // Screenshot user: toast mentah "Connection Error: Connection attempt
+        // failed." Modul wajib retry GATT, pesan Indonesia + langkah, RawBT.
+        $js = file_get_contents(public_path('js/simo-printer.js'));
+        $this->assertStringContainsString('RETRY_DELAYS = [600, 1200]', $js);
+        $this->assertStringContainsString('percobaan " + attempt', $js);
+        $this->assertStringContainsString('withTimeout(dev.gatt.connect()', $js);
+        $this->assertStringContainsString('Nyalakan ulang printer, dekatkan HP', $js);
+        $this->assertStringContainsString('hapus/lupakan pairing printer lama', $js);
+        $this->assertStringContainsString('rawbt:base64,', $js);
+        $this->assertStringContainsString('ru.a402d.rawbtprinter', $js);
+        $this->assertSame($js, file_get_contents(base_path('docs/simo-printer.js')));
+        $this->actingAs($this->admin())->get('/settings/printer')->assertOk()
+            ->assertSee('Cetak RawBT')->assertSee('RawBT dari Play Store');
+        $sim = file_get_contents(base_path('docs/index.html'));
+        $this->assertStringContainsString('Cetak RawBT', $sim);
+        $this->assertStringContainsString('printerErrorHelp', $sim);
+    }
 }

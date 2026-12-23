@@ -5,11 +5,13 @@
 <div class="text-secondary">{{ $transaction->customer?->name }} · {{ $transaction->customer?->phone ?: '-' }} · {{ tgl_id($transaction->transaction_date,true) }}</div></div>
 <div class="col-auto d-flex gap-2 flex-wrap"><a href="{{ route('transactions.print',$transaction) }}" target="_blank" class="btn btn-outline-primary"><i class="ti ti-printer"></i> Cetak Nota</a>
 <button type="button" class="btn btn-primary" id="btnPrintBluetooth"><i class="ti ti-bluetooth"></i> Cetak Bluetooth</button>
+<button type="button" class="btn btn-outline-primary" id="btnPrintRawbt">Cetak RawBT</button>
 <a href="{{ route('transactions.index') }}" class="btn btn-outline-secondary">Kembali</a></div></div></div>
 @if(session('auto_print_tx')==$transaction->id)
 <div class="alert alert-success d-flex flex-wrap align-items-center gap-2" role="alert">
   <span class="fw-semibold me-2">✅ Pembayaran berhasil — struk siap dicetak.</span>
   <button type="button" class="btn btn-primary" id="btnPrintBluetooth2"><i class="ti ti-bluetooth"></i> Cetak Struk Bluetooth</button>
+  <button type="button" class="btn btn-outline-primary" id="btnPrintRawbt2">Cetak RawBT</button>
   <a href="{{ route('transactions.print',$transaction) }}" target="_blank" class="btn btn-outline-primary"><i class="ti ti-printer"></i> Cetak Browser</a>
   <span class="text-secondary small">Bila printer Bluetooth terhubung, struk tercetak otomatis.</span>
 </div>
@@ -179,6 +181,13 @@ Stok produk akan kembali +{{ $item->qty }} dan total nota dihitung ulang.</p>
   }
   ['btnPrintBluetooth','btnPrintBluetooth2'].forEach(function(id){
     var b=document.getElementById(id); if(b) b.addEventListener('click',printBluetooth);
+  });
+  async function printRawbt(){
+    try{await SimoPrinter.printRawbt(data,settings);}
+    catch(e){alert('Cetak RawBT gagal. Pasang RawBT dari Play Store, lalu pair printer di aplikasi RawBT.');}
+  }
+  ['btnPrintRawbt','btnPrintRawbt2'].forEach(function(id){
+    var b=document.getElementById(id); if(b) b.addEventListener('click',printRawbt);
   });
   @if(session('auto_print_tx')==$transaction->id)
   // Cetak otomatis setelah pembayaran (bila aktif & printer sudah terhubung)

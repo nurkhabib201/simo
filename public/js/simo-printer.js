@@ -18,6 +18,42 @@
   var device = null, characteristic = null, listeners = [];
   var connecting = null;      // promise sambung yang sedang jalan (anti dobel)
   var statusOverride = null;  // label sementara: menyambung ulang / terputus
+  var RETRY_DELAYS = [600, 1200]; // jeda antar percobaan GATT (3x total)
+  var CONNECT_TIMEOUT = 9000;     // per percobaan, agar tidak menggantung
+  var HELP_STEPS = [
+    "Nyalakan ulang printer, dekatkan HP ke printer.",
+    "Putuskan printer dari aplikasi/HP lain (RawBT, HP lain) yang sedang terhubung.",
+    "Di Setelan Bluetooth Android, hapus/lupakan pairing printer lama, lalu hubungkan lagi dari SIMO.",
+    "Pastikan kertas terpasang dan tutup printer rapat.",
+    "Masih gagal? Printer 58mm lama sering hanya Bluetooth Classic/SPP (bukan BLE) \u2014 pakai tombol Cetak RawBT."
+  ];
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  /* Pesan ramah Bahasa Indonesia; error mentah Chrome ("Connection attempt
+     failed.") tidak pernah ditampilkan ke user. */
+  function friendlyError(e, context) {
+    var name = (e && e.name) || "", msg = String((e && e.message) || e || "");
+    var head;
+    if (name === "NotFoundError") head = "Printer tidak ditemukan / pemilihan dibatalkan.";
+    else if (name === "NotAllowedError" || name === "SecurityError")
+      head = "Izin Bluetooth ditolak browser. Izinkan Bluetooth untuk situs ini di setelan Chrome, lalu coba lagi.";
+    else if (name === "NotSupportedError" || /not supported|Web Bluetooth/i.test(msg))
+      head = "Browser ini tidak mendukung Web Bluetooth. Pakai Chrome Android/desktop, Cetak RawBT, atau Cetak Browser.";
+    else if (/karakteristik|ESC\/POS tidak ditemukan/i.test(msg))
+      head = "Printer tersambung tapi bukan printer thermal BLE/ESC-POS yang dikenali (kemungkinan hanya Bluetooth Classic/SPP).";
+    else if (/timeout|timed out|terlalu lama/i.test(msg))
+      head = "Printer tidak merespons (sudah dicoba 3x).";
+    else head = "Gagal menyambung ke printer (sudah dicoba 3x).";
+    var err = new Error(head + "\n" + HELP_STEPS.map(function (t, i) { return (i + 1) + ". " + t; }).join("\n"));
+    err.name = "SimoPrinterError"; err.cause = e; err.helpSteps = HELP_STEPS.slice();
+    return err;
+  }
+  function withTimeout(promise, ms) {
+    return Promise.race([promise, new Promise(function (_, reject) {
+      setTimeout(function () {
+        var e = new Error("timeout"); e.name = "TimeoutError"; reject(e);
+      }, ms);
+    })]);
+  }
 
   function defaults() {
     return { enabled: false, paperWidth: "58", autoPrint: false, copies: 1,
@@ -53,17 +89,42 @@
   }
   function setStatus(state, label) { statusOverride = { state: state, label: label }; emit(); }
 
+  var CHAR_UUIDS = [0x2af1, 0xffe1, 0xff01, 0xfff1, 0xfee1,
+    "49535343-1e4d-4bd9-ba61-23c647249616", "e7810a71-73ae-499d-8c15-faa9aef0c3f2"];
+  function writable(ch) { return ch && ch.properties && (ch.properties.write || ch.properties.writeWithoutResponse); }
   async function findCharacteristic(server) {
     var services = [];
-    try { services = await server.getPrimaryServices(); } catch (e) {}
-    for (var i = 0; i < services.length; i++) {
-      var chars = [];
-      try { chars = await services[i].getCharacteristics(); } catch (e) { continue; }
-      for (var j = 0; j < chars.length; j++) {
-        if (chars[j].properties.write || chars[j].properties.writeWithoutResponse) return chars[j];
+    try { services = await withTimeout(server.getPrimaryServices(), CONNECT_TIMEOUT); } catch (e) {}
+    if (!services.length) { // coba service umum satu per satu
+      for (var k = 0; k < SERVICES.length; k++) {
+        try { services.push(await withTimeout(server.getPrimaryService(SERVICES[k]), CONNECT_TIMEOUT)); }
+        catch (e) { /* service tidak ada di printer ini */ }
       }
     }
-    return null;
+    var fallback = null;
+    for (var i = 0; i < services.length; i++) {
+      var chars = [];
+      try { chars = await withTimeout(services[i].getCharacteristics(), CONNECT_TIMEOUT); }
+      catch (e) {
+        for (var u = 0; u < CHAR_UUIDS.length; u++) {
+          try { var c = await services[i].getCharacteristic(CHAR_UUIDS[u]); if (writable(c)) return c; }
+          catch (e2) {}
+        }
+        continue;
+      }
+      for (var j = 0; j < chars.length; j++) {
+        if (!writable(chars[j])) continue;
+        var uuid = String(chars[j].uuid || "").toLowerCase();
+        var known = CHAR_UUIDS.some(function (x) {
+          return typeof x === "number"
+            ? uuid.indexOf(x.toString(16).padStart(4, "0")) !== -1
+            : uuid === x;
+        });
+        if (known) return chars[j];       // karakteristik printer yang dikenal
+        if (!fallback) fallback = chars[j]; // simpan alternatif pertama
+      }
+    }
+    return fallback;
   }
 
   function watchDisconnect(dev) {
@@ -76,14 +137,15 @@
         " — akan disambung ulang otomatis saat cetak.");
     });
   }
-  async function attach(dev) {
+  function cleanup(dev) {
+    characteristic = null;
+    try { if (dev && dev.gatt && dev.gatt.connected) dev.gatt.disconnect(); } catch (e) {}
+  }
+  async function attachOnce(dev) {
     watchDisconnect(dev);
-    var server = await dev.gatt.connect();
+    var server = await withTimeout(dev.gatt.connect(), CONNECT_TIMEOUT);
     var ch = await findCharacteristic(server);
-    if (!ch) {
-      try { dev.gatt.disconnect(); } catch (e) {}
-      throw new Error("Printer " + (dev.name || "") + " tersambung tapi karakteristik tulis ESC/POS tidak ditemukan. Coba printer thermal BLE lain.");
-    }
+    if (!ch) throw new Error("karakteristik tulis ESC/POS tidak ditemukan");
     device = dev; characteristic = ch; statusOverride = null;
     var s = getSettings();
     s.printerName = dev.name || "Printer Bluetooth";
@@ -93,12 +155,30 @@
     emit();
     return { name: s.printerName, id: s.printerId };
   }
+  /* Retry GATT 3x dengan jeda naik; koneksi gagal dibersihkan dulu sebelum
+     mencoba lagi. Printer thermal murah sering gagal di percobaan pertama
+     (baru bangun tidur / masih terhubung ke aplikasi lain). */
+  async function attach(dev, maxAttempts) {
+    var lastErr = null, total = maxAttempts || 3;
+    for (var attempt = 1; attempt <= total; attempt++) {
+      try {
+        if (attempt > 1) setStatus("connecting",
+          "Menyambung ke " + (dev.name || "printer") + "\u2026 percobaan " + attempt + "/" + total);
+        return await attachOnce(dev);
+      } catch (e) {
+        lastErr = e;
+        cleanup(dev);
+        if (attempt < total) await sleep(RETRY_DELAYS[Math.min(attempt - 1, RETRY_DELAYS.length - 1)]);
+      }
+    }
+    throw friendlyError(lastErr);
+  }
   /* Sambung ulang DIAM-DIAM ke printer yang pernah diizinkan di browser ini.
      getDevices() hanya mengembalikan perangkat yang sudah diberi izin user,
      jadi tidak butuh pemilih & tidak butuh klik khusus. */
   async function reconnectSilently() {
     if (device && device.gatt) { // objek lama masih ada (GATT putus/sleep)
-      try { return await attach(device); } catch (e) { /* lanjut ke getDevices */ }
+      try { return await attach(device, 2); } catch (e) { /* lanjut ke getDevices */ }
     }
     if (!navigator.bluetooth.getDevices) return null;
     var known = [];
@@ -108,29 +188,30 @@
     var pick = known.filter(function (d) { return s.printerId && d.id === s.printerId; })[0]
       || known.filter(function (d) { return s.printerName && d.name === s.printerName; })[0]
       || (known.length === 1 ? known[0] : null);
-    if (!pick) return null;
+    if (!pick || (device && pick.id && pick.id === device.id)) return null; // sudah dicoba di atas
     setStatus("connecting", "Menyambung ulang ke " + (pick.name || s.printerName || "printer") + "\u2026");
-    return await attach(pick);
+    return await attach(pick, 2);
   }
   /* Pintu tunggal semua jalur cetak. Urutan: sudah tersambung -> sambung
      ulang diam-diam -> pemilih printer (dari klik user) -> baru menyerah
      dengan pesan jelas. TIDAK berhenti di "belum terhubung". */
   async function ensureConnected(opts) {
     opts = opts || {};
-    if (!supported()) throw new Error("Web Bluetooth tidak didukung browser ini. Gunakan Chrome di Android/desktop, atau Cetak Browser.");
+    if (!supported()) throw friendlyError(new Error("Web Bluetooth not supported"));
     if (connected()) return { name: device.name || "Printer Bluetooth", id: device.id || "", reused: true };
     if (connecting) return connecting;
     connecting = (async function () {
       var s = getSettings();
       if (s.printerName) setStatus("connecting", "Menyambung ulang ke " + s.printerName + "\u2026");
-      try {
-        var r = await reconnectSilently();
-        if (r) return r;
-      } catch (e) { /* printer izin lama gagal -> pemilih di bawah */ }
+      if (!opts.preferPicker) { // tombol Hubungkan langsung ke pemilih + retry 3x
+        try {
+          var r = await reconnectSilently();
+          if (r) return r;
+        } catch (e) { /* printer izin lama gagal -> pemilih di bawah */ }
+      }
       if (opts.allowPicker === false) {
         statusOverride = null; emit();
-        throw new Error("Printer " + (s.printerName || "Bluetooth") +
-          " belum tersambung dan sambung ulang otomatis gagal. Klik Cetak Bluetooth untuk memilih printer, atau pakai Cetak Browser.");
+        throw friendlyError(new Error("Connection attempt failed."));
       }
       setStatus("connecting", "Memilih printer Bluetooth\u2026");
       var dev;
@@ -140,23 +221,25 @@
         });
       } catch (e) {
         statusOverride = null; emit();
-        throw new Error(e && e.name === "NotFoundError"
-          ? "Pemilihan printer dibatalkan/tidak ada printer ditemukan. Nyalakan printer & Bluetooth, lalu klik Cetak lagi, atau pakai Cetak Browser."
-          : "Gagal memilih printer: " + ((e && e.message) || e) + ". Atau pakai Cetak Browser.");
+        throw friendlyError(e);
       }
       return await attach(dev);
     })();
     try { return await connecting; }
     catch (e) {
       if (!connected()) setStatus("disconnected",
-        "Gagal menyambung printer: " + ((e && e.message) || e));
+        String((e && e.message) || e).split("\n")[0]);
       throw e;
     } finally { connecting = null; }
   }
-  function connect() { return ensureConnected({ allowPicker: true }); }
+  function connect() { return ensureConnected({ allowPicker: true, preferPicker: true }); }
   function disconnect() {
     if (device && device.gatt && device.gatt.connected) device.gatt.disconnect();
     characteristic = null; statusOverride = null; emit();
+  }
+  function forget() {
+    disconnect(); device = null;
+    var s = getSettings(); s.printerName = ""; s.printerId = ""; saveLocal(s); emit();
   }
 
   /* ---------- ESC/POS ---------- */
@@ -411,12 +494,53 @@
     return { bytes: payload.length };
   }
 
+  /* ---------- RawBT (Bluetooth Classic/SPP) ----------
+     Banyak printer 58mm murah hanya SPP, tidak bisa BLE/Web Bluetooth.
+     RawBT (Android) menerima ESC/POS base64 lewat skema rawbt: / intent. */
+  function bytesToBase64(data) {
+    var bin = "", CH = 0x8000;
+    for (var i = 0; i < data.length; i += CH)
+      bin += String.fromCharCode.apply(null, data.subarray(i, i + CH));
+    return btoa(bin);
+  }
+  function rawbtUrl(data) { return "rawbt:base64," + bytesToBase64(data); }
+  function rawbtIntentUrl(data) {
+    // Intent Android: membuka RawBT; bila belum terpasang, fallback Play Store.
+    return "intent:base64," + bytesToBase64(data) +
+      "#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;" +
+      "S.browser_fallback_url=" + encodeURIComponent(
+        "https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter") + ";end;";
+  }
+  async function printRawbt(data, settings, opts) {
+    opts = opts || {};
+    var s = getSettings(settings);
+    var payload = await buildReceiptAsync(data, s);
+    var all = payload;
+    if (s.copies > 1) {
+      all = new Uint8Array(payload.length * s.copies);
+      for (var i = 0; i < s.copies; i++) all.set(payload, i * payload.length);
+    }
+    var url = rawbtIntentUrl(all);
+    if (opts.navigate) opts.navigate(url);
+    else if (typeof window !== "undefined" && window.location) window.location.href = url;
+    return { url: url, schemeUrl: rawbtUrl(all), bytes: all.length, copies: s.copies };
+  }
+  async function testPrintRawbt(settings, business, logoUrl, opts) {
+    return printRawbt(Object.assign(buildTestData(business), { logoUrl: logoUrl || "" }),
+      settings, opts);
+  }
+
   window.SimoPrinter = {
     supported: supported, connected: connected, status: status, onStatus: onStatus,
-    connect: connect, ensureConnected: ensureConnected, disconnect: disconnect, getSettings: getSettings, saveLocal: saveLocal,
+    connect: connect, ensureConnected: ensureConnected, disconnect: disconnect, forget: forget, getSettings: getSettings, saveLocal: saveLocal,
     buildReceipt: buildReceipt, buildReceiptAsync: buildReceiptAsync, buildTest: buildTest,
     logoToRaster: logoToRaster, rasterFromPixels: rasterFromPixels, DEFAULT_FOOTER: DEFAULT_FOOTER,
     printReceipt: printReceipt, testPrint: testPrint,
-    _test: { cols: cols, wrap: wrap, row: row, center: center, rxLines: rxLines, paperPx: paperPx }
+    printRawbt: printRawbt, testPrintRawbt: testPrintRawbt,
+    rawbtUrl: rawbtUrl, rawbtIntentUrl: rawbtIntentUrl, bytesToBase64: bytesToBase64,
+    friendlyError: friendlyError, HELP_STEPS: HELP_STEPS,
+    _test: { cols: cols, wrap: wrap, row: row, center: center, rxLines: rxLines, paperPx: paperPx,
+      setRetryDelays: function (d) { RETRY_DELAYS = d; },
+      setConnectTimeout: function (ms) { CONNECT_TIMEOUT = ms; } }
   };
 })();
