@@ -17,7 +17,8 @@ if (!function_exists('status_label')) {
             'diterima'=>'Diterima','diproses'=>'Diproses','selesai'=>'Selesai','diambil'=>'Diambil','batal'=>'Batal',
             'belum_bayar'=>'Belum Bayar','sebagian'=>'DP / Sebagian','lunas'=>'Lunas',
             'frame'=>'Frame','lensa'=>'Lensa','softlens'=>'Softlens','aksesori'=>'Aksesori',
-            'tunai'=>'Tunai','transfer'=>'Transfer','qris'=>'QRIS','kartu'=>'Kartu Debit/Kredit','lainnya'=>'Lainnya',
+            'tunai'=>'Tunai','transfer'=>'Transfer','qris'=>'QRIS','edc'=>'EDC Bank','kartu'=>'Kartu Debit/Kredit','lainnya'=>'Lainnya',
+            'debit'=>'Debit','kredit'=>'Kredit',
         ][$s] ?? ucfirst(str_replace('_',' ', (string)$s));
     }
 }

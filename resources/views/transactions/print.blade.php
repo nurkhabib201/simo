@@ -43,6 +43,13 @@ button{background:#5e6ad2;color:#fff;border:0;border-radius:10px;padding:10px 18
 <tr><td><strong>Sisa tagihan</strong></td><td class="num"><strong>{{ rupiah($transaction->remaining) }}</strong></td></tr>
 @if($transaction->overpaid > 0)<tr><td><strong>Kelebihan bayar (dikembalikan)</strong></td><td class="num"><strong>{{ rupiah($transaction->overpaid) }}</strong></td></tr>@endif
 </tbody></table>
+@if($transaction->payments->isNotEmpty())
+<h3>Pembayaran</h3><table><thead><tr><th>Tanggal</th><th>Metode</th><th>Detail</th><th class="num">Nominal</th></tr></thead><tbody>
+@foreach($transaction->payments as $pay)<tr><td>{{ tgl_id($pay->paid_at) }}</td>
+<td><strong>{{ $pay->summary_label }}</strong></td>
+<td>@forelse($pay->detail_lines as $line)<div>{{ $line }}</div>@empty<span class="sub">-</span>@endforelse</td>
+<td class="num">{{ rupiah($pay->amount) }}</td></tr>@endforeach</tbody></table>
+@endif
 <h3>Resep</h3><table><thead><tr><th></th><th>SPH</th><th>CYL</th><th>AXIS</th><th>ADD</th></tr></thead><tbody>
 <tr><td><strong>OD (Kanan)</strong></td><td>{{ $transaction->od_sph ?? '-' }}</td><td>{{ $transaction->od_cyl ?? '-' }}</td><td>{{ $transaction->od_axis ?? '-' }}</td><td>{{ $transaction->od_add ?? '-' }}</td></tr>
 <tr><td><strong>OS (Kiri)</strong></td><td>{{ $transaction->os_sph ?? '-' }}</td><td>{{ $transaction->os_cyl ?? '-' }}</td><td>{{ $transaction->os_axis ?? '-' }}</td><td>{{ $transaction->os_add ?? '-' }}</td></tr>

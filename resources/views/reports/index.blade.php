@@ -11,6 +11,11 @@
 @php $cards=[['Total Transaksi',number_format($summary['count'],0,',','.')],['Omzet Penjualan',rupiah($summary['revenue'])],
 ['Sudah Dibayar',rupiah($summary['paid'])],['Sisa Tagihan',rupiah($summary['remaining'])],['Total Diskon',rupiah($summary['discount'])]]; @endphp
 <div class="row row-cards mb-3">@foreach($cards as [$l,$v])<div class="col-6 col-lg"><div class="card stat-card"><div class="stat-label">{{ $l }}</div><div class="stat-value" style="font-size:1.25rem">{{ $v }}</div></div></div>@endforeach</div>
+<div class="card mb-3"><div class="card-header"><h3 class="card-title"><i class="ti ti-cash me-2"></i>Penerimaan per Metode Pembayaran</h3></div>
+<div class="card-body pb-0 text-secondary small">Berdasarkan tanggal pembayaran pada periode filter di atas. Nota batal tidak dihitung; pembayaran lama metode Kartu digabung ke EDC Bank. QRIS/EDC adalah pencatatan mesin bank.</div>
+<div class="table-responsive"><table class="table card-table"><thead><tr><th>Metode</th><th>Frekuensi</th><th class="text-end">Jumlah Diterima</th></tr></thead><tbody>
+@foreach($byMethod as $r)<tr><td class="fw-semibold">{{ $r->label }}</td><td>{{ number_format($r->frekuensi,0,',','.') }}x</td><td class="money text-end">{{ rupiah($r->total_nilai) }}</td></tr>@endforeach
+</tbody><tfoot><tr><th>Total Penerimaan</th><th>{{ number_format($byMethod->sum('frekuensi'),0,',','.') }}x</th><th class="money text-end">{{ rupiah($byMethodTotal) }}</th></tr></tfoot></table></div></div>
 <div class="row row-cards">
 <div class="col-lg-6"><div class="card"><div class="card-header"><h3 class="card-title">Per Status Bayar</h3></div>
 <div class="table-responsive"><table class="table card-table"><thead><tr><th>Status</th><th>Transaksi</th><th class="text-end">Nilai</th></tr></thead><tbody>

@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Transaction extends Model {
     use HasFactory;
     public const STATUSES = ['diterima'=>'Diterima','diproses'=>'Diproses','selesai'=>'Selesai','diambil'=>'Diambil','batal'=>'Batal'];
-    public const PAYMENT_METHODS = ['tunai'=>'Tunai','transfer'=>'Transfer','qris'=>'QRIS','kartu'=>'Kartu Debit/Kredit','lainnya'=>'Lainnya'];
+    // Metode kasir saat ini; data lama 'kartu'/'lainnya' tetap tampil via Payment::LEGACY_METHODS.
+    public const PAYMENT_METHODS = ['tunai'=>'Tunai','qris'=>'QRIS','edc'=>'EDC Bank','transfer'=>'Transfer'];
     protected $fillable = ['code','customer_id','user_id','transaction_date','pickup_date','status','payment_status',
         'subtotal','discount','total','paid_amount','remaining','payment_method',
         'od_sph','od_cyl','od_axis','od_add','os_sph','os_cyl','os_axis','os_add','pd','notes','stock_restored',
@@ -19,7 +20,7 @@ class Transaction extends Model {
     public function customer(): BelongsTo { return $this->belongsTo(Customer::class); }
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
     public function items(): HasMany { return $this->hasMany(TransactionItem::class); }
-    public function payments(): HasMany { return $this->hasMany(Payment::class)->latest('paid_at'); }
+    public function payments(): HasMany { return $this->hasMany(Payment::class)->latest('paid_at')->latest('id'); }
     public function refreshPaymentStatus(): void {
         $paid = (float) $this->paid_amount; $total = (float) $this->total;
         $this->remaining = max($total - $paid, 0);

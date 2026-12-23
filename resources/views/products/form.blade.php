@@ -6,13 +6,30 @@
 <div class="col-md-4"><label class="form-label required">Kode / SKU</label><input name="sku" value="{{ old('sku',$product->sku) }}" class="form-control @error('sku') is-invalid @enderror" required placeholder="FRM-001">@error('sku')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
 <div class="col-md-8"><label class="form-label required">Nama Produk</label><input name="name" value="{{ old('name',$product->name) }}" class="form-control" required placeholder="Frame Aviator Hitam"></div>
 <div class="col-md-4"><label class="form-label">Merek</label><input name="brand" value="{{ old('brand',$product->brand) }}" class="form-control"></div>
-<div class="col-md-4"><label class="form-label required">Kategori</label><select name="category_id" class="form-select @error('category_id') is-invalid @enderror" required><option value="">— Pilih kategori —</option>
-@foreach($categories as $c)<option value="{{ $c->id }}" @selected((string)old('category_id',$product->category_id)===(string)$c->id)>{{ $c->name }}{{ $c->is_active ? '' : ' (nonaktif)' }}</option>@endforeach</select>
-@error('category_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
-<div class="form-hint">Belum ada? <a href="{{ route('categories.create') }}">Tambah kategori</a></div></div>
-<div class="col-md-4"><label class="form-label">Supplier</label><select name="supplier_id" class="form-select"><option value="">— Tanpa supplier —</option>
-@foreach($suppliers as $s)<option value="{{ $s->id }}" @selected((string)old('supplier_id',$product->supplier_id)===(string)$s->id)>{{ $s->name }}{{ $s->is_active ? '' : ' (nonaktif)' }}</option>@endforeach</select>
-<div class="form-hint">Belum ada? <a href="{{ route('suppliers.create') }}">Tambah supplier</a></div></div>
+<div class="col-md-4"><label class="form-label required">Kategori</label>
+@include('partials.searchable-select', [
+    'name' => 'category_id', 'required' => true,
+    'selected' => old('category_id', $product->category_id),
+    'placeholder' => 'Ketik nama kategori…',
+    'options' => $categories->map(fn ($c) => [
+        'value' => $c->id, 'label' => $c->name,
+        'sub' => $c->is_active ? ($c->description ?: 'Kategori aktif') : 'Nonaktif',
+        'search' => $c->name.' '.$c->description,
+    ])->all(),
+])
+<div class="form-hint">Ketik untuk mencari. Belum ada? <a href="{{ route('categories.create') }}">Tambah kategori</a></div></div>
+<div class="col-md-4"><label class="form-label">Supplier</label>
+@include('partials.searchable-select', [
+    'name' => 'supplier_id',
+    'selected' => old('supplier_id', $product->supplier_id),
+    'placeholder' => 'Ketik nama / kota / kontak supplier…',
+    'options' => $suppliers->map(fn ($sup) => [
+        'value' => $sup->id, 'label' => $sup->name,
+        'sub' => trim(($sup->city ?: '').($sup->contact_person ? ' · '.$sup->contact_person : '').($sup->is_active ? '' : ' · nonaktif')),
+        'search' => $sup->name.' '.$sup->city.' '.$sup->contact_person.' '.$sup->phone,
+    ])->all(),
+])
+<div class="form-hint">Kosongkan (tombol &times;) bila tanpa supplier. Belum ada? <a href="{{ route('suppliers.create') }}">Tambah supplier</a></div></div>
 <div class="col-md-3"><label class="form-label required">Harga Beli (Rp)</label><input type="number" min="0" step="any" name="purchase_price" value="{{ old('purchase_price',$product->purchase_price ?? 0) }}" class="form-control" required></div>
 <div class="col-md-3"><label class="form-label required">Harga Jual (Rp)</label><input type="number" min="0" step="any" name="selling_price" value="{{ old('selling_price',$product->selling_price ?? 0) }}" class="form-control" required></div>
 @if($product->exists)

@@ -84,16 +84,67 @@ class DatabaseSeeder extends Seeder {
             [2,['FRM-002','LEN-001','AKS-002'],1,'selesai',1.0,50000,'tunai',[-3.00,-1.00,175,null,-2.75,-0.50,10,null,63]],
             [3,['SOF-001','AKS-001'],2,'diambil',1.0,0,'qris',[-2.50,0,0,null,-2.50,0,0,null,0]],
             [4,['FRM-003','LEN-004'],3,'diproses',0.5,0,'transfer',[-0.75,0,0,null,-1.00,-0.25,180,null,61]],
-            [5,['FRM-001','LEN-002','AKS-003'],5,'diambil',1.0,30000,'kartu',[-4.00,-1.25,15,null,-3.75,-1.00,165,null,60]],
+            [5,['FRM-001','LEN-002','AKS-003'],5,'diambil',1.0,30000,'edc',[-4.00,-1.25,15,null,-3.75,-1.00,165,null,60]],
             [6,['FRM-005','LEN-001'],6,'selesai',0.0,0,null,[-1.25,0,0,null,-1.00,0,0,null,54]],
             [7,['SOF-002','AKS-001'],8,'diambil',1.0,0,'tunai',[-1.75,0,0,null,-1.75,0,0,null,0]],
             [0,['AKS-002','AKS-003'],12,'diambil',1.0,0,'tunai',[null,null,null,null,null,null,null,null,null]],
             [1,['FRM-002','LEN-002'],18,'diambil',1.0,75000,'transfer',[-2.00,-0.50,180,1.50,-2.25,0,0,1.50,63]],
         ];
+        // Detail pembayaran kasir demo per indeks transaksi di atas.
+        // QRIS/EDC Bank Jateng = pencatatan mesin bank; 'cash' => uang diterima
+        // ('pas' = sebesar nominal tercatat, tanpa kembalian).
+        $paymentDetails = [
+            0 => ['provider'=>'BRI','notes'=>'Transfer BRI','reference_number'=>'TRF-BRI-20261223-001'],
+            1 => ['provider'=>'Bank Jateng','notes'=>'QRIS Bank Jateng','reference_number'=>'QRIS-JTG-20261223-001'],
+            2 => ['notes'=>'Pembayaran tunai lunas','cash'=>1000000],
+            3 => ['provider'=>'Bank Jateng','notes'=>'QRIS Bank Jateng','reference_number'=>'QRIS-JTG-20261221-002'],
+            4 => ['provider'=>'Mandiri','notes'=>'Transfer Mandiri','reference_number'=>'TRF-MDR-20261220-003'],
+            5 => ['provider'=>'Bank Jateng','notes'=>'EDC Bank Jateng','reference_number'=>'APPR-482910',
+                  'card_type'=>'debit','card_last4'=>'4321'],
+            7 => ['notes'=>'Pembayaran tunai (uang pas)','cash'=>'pas'],
+            8 => ['notes'=>'Pembayaran tunai (uang pas)','cash'=>'pas'],
+            9 => ['provider'=>'BCA','notes'=>'Transfer BCA','reference_number'=>'TRF-BCA-20261205-004'],
+        ];
+        $paymentAttrs = function (int $i, float $paid, ?string $method) use ($paymentDetails, $admin) {
+            $detail = $paymentDetails[$i] ?? [];
+            $cash = $detail['cash'] ?? null;
+            unset($detail['cash']);
+            if ($method === 'tunai') {
+                $cashReceived = $cash === 'pas' || $cash === null ? $paid : (float) $cash;
+                $detail['cash_received'] = $cashReceived;
+                $detail['change_amount'] = max($cashReceived - $paid, 0);
+            }
+            return array_merge(['amount'=>$paid,'payment_method'=>$method,'user_id'=>$admin->id], $detail);
+        };
         foreach ($demo as $i => [$ci,$skus,$daysAgo,$status,$fraction,$discount,$method,$rx]) {
             $date = Carbon::today()->subDays($daysAgo);
             $demoCode = 'TRX-'.$date->format('Ymd').'-'.str_pad((string)($i+1),4,'0',STR_PAD_LEFT);
-            if (Transaction::where('code',$demoCode)->exists()) continue;
+            $existing = Transaction::where('code',$demoCode)->first();
+            if ($existing) {
+                // Idempoten: seed ulang tidak menduplikasi transaksi/stok,
+                // hanya melengkapi detail pembayaran demo yang masih kosong
+                // (termasuk memetakan metode lama 'kartu' menjadi 'edc').
+                if ($existing->payment_method === 'kartu') $existing->update(['payment_method'=>'edc']);
+                $paidExisting = (float) $existing->paid_amount;
+                if ($paidExisting > 0) {
+                    $attrs = $paymentAttrs($i, $paidExisting, $method);
+                    $payment = $existing->payments()->oldest('id')->first();
+                    if (!$payment) {
+                        $existing->payments()->create(array_merge($attrs, ['paid_at'=>$date->toDateString()]));
+                    } else {
+                        $fill = [];
+                        foreach (['provider','reference_number','cash_received','change_amount','card_type','card_last4','user_id'] as $field) {
+                            if ($payment->{$field} === null && ($attrs[$field] ?? null) !== null) $fill[$field] = $attrs[$field];
+                        }
+                        if ($payment->payment_method === 'kartu') $fill['payment_method'] = 'edc';
+                        if (in_array($payment->notes, ['Lunas','DP / pembayaran awal'], true) && !empty($attrs['notes'])) {
+                            $fill['notes'] = $attrs['notes'];
+                        }
+                        if ($fill) $payment->update($fill);
+                    }
+                }
+                continue;
+            }
             $subtotal = collect($skus)->sum(fn($s)=>(float)$products[$s]->selling_price);
             $total = $subtotal - $discount;
             $paid = round($total * $fraction);
@@ -114,8 +165,10 @@ class DatabaseSeeder extends Seeder {
                     'category'=>$p->category_name,'price'=>$p->selling_price,'qty'=>1,'subtotal'=>$p->selling_price]);
                 $p->decrement('stock');
             }
-            if ($paid > 0) $trx->payments()->create(['amount'=>$paid,'payment_method'=>$method,
-                'paid_at'=>$date,'notes'=>$fraction >= 1 ? 'Lunas' : 'DP / pembayaran awal']);
+            if ($paid > 0) $trx->payments()->create(array_merge(
+                $paymentAttrs($i, (float) $paid, $method),
+                ['paid_at'=>$date->toDateString(),'notes'=>$paymentDetails[$i]['notes']
+                    ?? ($fraction >= 1 ? 'Lunas' : 'DP / pembayaran awal')]));
         }
     }
 }

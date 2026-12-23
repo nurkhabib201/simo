@@ -44,10 +44,13 @@
 <tr><td class="fw-semibold text-start">OD (Kanan)</td><td>{{ $transaction->od_sph ?? '-' }}</td><td>{{ $transaction->od_cyl ?? '-' }}</td><td>{{ $transaction->od_axis ?? '-' }}</td><td>{{ $transaction->od_add ?? '-' }}</td></tr>
 <tr><td class="fw-semibold text-start">OS (Kiri)</td><td>{{ $transaction->os_sph ?? '-' }}</td><td>{{ $transaction->os_cyl ?? '-' }}</td><td>{{ $transaction->os_axis ?? '-' }}</td><td>{{ $transaction->os_add ?? '-' }}</td></tr>
 </tbody></table></div><div class="card-body border-top">PD: <strong>{{ $transaction->pd ? $transaction->pd.' mm' : '-' }}</strong></div></div>
-<div class="card"><div class="card-header"><h3 class="card-title">Riwayat Pembayaran</h3></div><div class="table-responsive">
-<table class="table card-table"><thead><tr><th>Tanggal</th><th>Metode</th><th>Catatan</th><th class="text-end">Nominal</th></tr></thead><tbody>
-@forelse($transaction->payments as $pay)<tr><td>{{ tgl_id($pay->paid_at) }}</td><td>{{ $pay->payment_method ? status_label($pay->payment_method) : '-' }}</td>
-<td>{{ $pay->notes ?: '-' }}</td><td class="money text-end fw-semibold">{{ rupiah($pay->amount) }}</td></tr>
+<div class="card"><div class="card-header"><h3 class="card-title"><i class="ti ti-receipt me-2"></i>Riwayat Pembayaran</h3></div><div class="table-responsive">
+<table class="table card-table"><thead><tr><th>Tanggal</th><th>Metode</th><th>Detail</th><th class="text-end">Nominal Tercatat</th></tr></thead><tbody>
+@forelse($transaction->payments as $pay)<tr><td class="text-nowrap">{{ tgl_id($pay->paid_at) }}
+@if($pay->user)<div class="text-secondary small">oleh {{ $pay->user->name }}</div>@endif</td>
+<td><span class="fw-semibold">{{ $pay->summary_label }}</span></td>
+<td>@forelse($pay->detail_lines as $line)<div>{{ $line }}</div>@empty<span class="text-secondary">-</span>@endforelse</td>
+<td class="money text-end fw-semibold">{{ rupiah($pay->amount) }}</td></tr>
 @empty<tr><td colspan="4"><div class="empty">Belum ada pembayaran.</div></td></tr>@endforelse</tbody></table></div></div>
 </div>
 <div class="col-lg-4">
@@ -58,16 +61,16 @@
 <button class="btn btn-primary w-100" @disabled($transaction->status==='batal')>Perbarui Status</button>
 <div class="form-hint mt-2">Memilih <strong>Batal</strong> akan mengembalikan stok item ke produk.</div></form></div></div>
 @if($transaction->remaining > 0 && $transaction->status !== 'batal')
-<div class="card mb-3"><div class="card-header"><h3 class="card-title">Tambah Pembayaran / Pelunasan</h3></div><div class="card-body">
+<div class="card mb-3"><div class="card-header"><h3 class="card-title"><i class="ti ti-cash me-2"></i>Pembayaran / Pelunasan Kasir</h3></div><div class="card-body">
+<div class="d-flex justify-content-between mb-2"><span class="text-secondary">Total</span><strong class="money">{{ rupiah($transaction->total) }}</strong></div>
+<div class="d-flex justify-content-between mb-3"><span class="text-secondary">Sudah Dibayar</span><strong class="money text-green">{{ rupiah($transaction->paid_amount) }}</strong></div>
 <form method="post" action="{{ route('transactions.payments.store',$transaction) }}">@csrf
-<div class="mb-3"><label class="form-label required">Nominal (Rp)</label>
-<input type="number" min="1" step="any" name="amount" value="{{ old('amount', (float)$transaction->remaining) }}" class="form-control" required>
-<div class="form-hint">Sisa tagihan {{ rupiah($transaction->remaining) }}</div></div>
-<div class="mb-3"><label class="form-label">Metode Bayar</label><select name="payment_method" class="form-select"><option value="">— Pilih —</option>
-@foreach(\App\Models\Transaction::PAYMENT_METHODS as $k=>$v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></div>
-<div class="mb-3"><label class="form-label">Tanggal Bayar</label><input type="date" name="paid_at" value="{{ now()->toDateString() }}" class="form-control"></div>
-<div class="mb-3"><label class="form-label">Catatan</label><input name="notes" class="form-control" placeholder="Pelunasan saat ambil"></div>
-<button class="btn btn-success w-100"><i class="ti ti-cash"></i> Catat Pembayaran</button></form></div></div>@endif
+@include('transactions.partials.cashier-payment', ['mode' => 'pay', 'due' => (float) $transaction->remaining])
+<div class="d-grid gap-3 mt-4">
+<button class="btn btn-success btn-lg py-2"><i class="ti ti-cash"></i> Bayar / Lunasi</button>
+<a href="{{ route('transactions.show',$transaction) }}" class="btn btn-outline-secondary py-2">Batal</a>
+</div>
+</form></div></div>@endif
 @if($transaction->status !== 'batal' && $transaction->has_active_items)
 <div class="card mb-3 border-danger"><div class="card-header"><h3 class="card-title"><i class="ti ti-receipt-refund me-2"></i>Refund / Batal Semua 1 Nota</h3></div><div class="card-body">
 <p class="text-secondary small">Semua item aktif di-refund, stok kembali, dan nota menjadi <strong>Batal</strong>. Tindakan ini tidak bisa dibatalkan.</p>

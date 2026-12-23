@@ -104,8 +104,19 @@ class BackupController extends Controller {
                         DB::table('transactions')->insert(array_intersect_key($trx, array_flip($allowed)));
                         $insert('transaction_items', is_array($items) ? $items : [],
                             ['id','transaction_id','product_id','product_name','category','price','qty','subtotal','refunded_at','refund_amount','refund_reason','created_at','updated_at']);
-                        $insert('payments', is_array($payments) ? $payments : [],
-                            ['id','transaction_id','amount','payment_method','paid_at','notes','created_at','updated_at']);
+                        $paymentRows = [];
+                        foreach (is_array($payments) ? $payments : [] as $paymentRow) {
+                            if (!is_array($paymentRow)) continue;
+                            unset($paymentRow['user']);
+                            if (isset($paymentRow['user_id']) && !in_array($paymentRow['user_id'], $userIds)) {
+                                $paymentRow['user_id'] = null;
+                            }
+                            $paymentRows[] = $paymentRow;
+                        }
+                        $insert('payments', $paymentRows,
+                            ['id','transaction_id','amount','payment_method','provider','reference_number',
+                             'cash_received','change_amount','card_type','card_last4','paid_at','notes','user_id',
+                             'created_at','updated_at']);
                     }
                     foreach ($data['stock_opnames'] as $row) {
                         if (!is_array($row)) continue;

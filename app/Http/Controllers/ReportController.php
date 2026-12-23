@@ -1,5 +1,6 @@
 <?php
 namespace App\Http\Controllers;
+use App\Models\Payment;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use Carbon\Carbon;
@@ -29,7 +30,32 @@ class ReportController extends Controller {
             ->orderByDesc('qty')->take(10)->get();
         $daily = (clone $base)->select('transaction_date', DB::raw('COUNT(*) as total_trx'), DB::raw('SUM(total) as total_nilai'))
             ->groupBy('transaction_date')->orderBy('transaction_date')->get();
-        return view('reports.index', compact('from','to','summary','byPayment','byStatus','topProducts','daily'));
+        // Penerimaan kasir per metode: dari catatan pembayaran (paid_at dalam
+        // periode filter), nota batal tidak dihitung, metode lama 'kartu'
+        // digabung ke EDC Bank, 'lainnya'/kosong ditampilkan terpisah bila ada.
+        $methodKey = "CASE WHEN payments.payment_method = 'tunai' THEN 'tunai'"
+            ." WHEN payments.payment_method = 'qris' THEN 'qris'"
+            ." WHEN payments.payment_method IN ('edc','kartu') THEN 'edc'"
+            ." WHEN payments.payment_method = 'transfer' THEN 'transfer'"
+            ." ELSE 'lainnya' END";
+        $byMethodRaw = Payment::join('transactions','transactions.id','=','payments.transaction_id')
+            ->where('transactions.status','!=','batal')
+            ->whereDate('payments.paid_at','>=',$from)->whereDate('payments.paid_at','<=',$to)
+            ->select(DB::raw($methodKey.' as method_key'),
+                DB::raw('COUNT(*) as frekuensi'), DB::raw('SUM(payments.amount) as total_nilai'))
+            ->groupBy('method_key')->get()->keyBy('method_key');
+        $byMethod = collect(Payment::METHODS)->map(fn ($label, $key) => (object) [
+            'method' => $key, 'label' => $label,
+            'frekuensi' => (int) ($byMethodRaw[$key]->frekuensi ?? 0),
+            'total_nilai' => (float) ($byMethodRaw[$key]->total_nilai ?? 0),
+        ]);
+        if (isset($byMethodRaw['lainnya'])) {
+            $byMethod->push((object) ['method'=>'lainnya','label'=>'Lainnya / Tanpa Metode',
+                'frekuensi'=>(int) $byMethodRaw['lainnya']->frekuensi,
+                'total_nilai'=>(float) $byMethodRaw['lainnya']->total_nilai]);
+        }
+        $byMethodTotal = $byMethod->sum('total_nilai');
+        return view('reports.index', compact('from','to','summary','byPayment','byStatus','topProducts','daily','byMethod','byMethodTotal'));
     }
     public function exportCsv(Request $request) {
         [$from, $to] = $this->range($request);

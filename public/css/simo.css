@@ -96,3 +96,40 @@ body.sidebar-collapsed .page-wrapper{margin-left:0}
 .receipt-preview td{padding:2px 0;vertical-align:top}
 .item-refunded{opacity:.65}
 .item-refunded .item-name{text-decoration:line-through}
+
+/* === Pembayaran kasir: Tunai / QRIS / EDC Bank / Transfer === */
+.pay-total-box{background:linear-gradient(135deg,rgba(94,106,210,.12),rgba(139,92,246,.10));border:1px solid rgba(94,106,210,.18);border-radius:14px;padding:1rem 1.1rem;text-align:center}
+.pay-total-label{font-size:.78rem;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--simo-muted)}
+.pay-total-value{font-size:2rem;font-weight:800;letter-spacing:-.03em;line-height:1.15;color:var(--simo-text)}
+.pay-total-hint{font-size:.82rem;color:var(--simo-muted);margin-top:.35rem}
+.pay-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin-bottom:1.1rem}
+.pay-tab{display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:.8rem .35rem;border:1px solid var(--simo-border);border-radius:12px;background:#fbfbfc;color:#3f4450;font-weight:600;font-size:.86rem;cursor:pointer;transition:all .15s ease}
+.pay-tab i{font-size:1.3rem}
+.pay-tab:hover{border-color:rgba(94,106,210,.4);background:rgba(94,106,210,.06)}
+.pay-tab.active{background:var(--simo-indigo);border-color:var(--simo-indigo);color:#fff;box-shadow:0 6px 16px rgba(94,106,210,.32)}
+.pay-quick{display:flex;flex-wrap:wrap;gap:.55rem;margin-bottom:1.1rem}
+.pay-quick .btn{flex:1 1 auto;padding:.55rem .7rem}
+.pay-change-box{display:flex;align-items:center;justify-content:space-between;gap:1rem;background:rgba(47,179,68,.09);border:1px solid rgba(47,179,68,.22);border-radius:14px;padding:.9rem 1.1rem;margin-bottom:1.1rem}
+.pay-change-label{font-weight:650;color:#1e7e34}
+.pay-change-value{font-size:1.7rem;font-weight:800;letter-spacing:-.02em;color:#1e7e34}
+.pay-hint{font-size:.88rem;line-height:1.5;margin-bottom:1.1rem}
+.pay-summary{background:#fbfbfc;border:1px dashed rgba(15,23,42,.16);border-radius:12px;padding:.85rem 1rem;font-size:.92rem;line-height:1.65}
+.cashier-pay .form-control-lg{font-size:1.15rem;font-weight:650;padding:.7rem .9rem}
+@media(max-width:420px){.pay-tabs{grid-template-columns:repeat(2,1fr)}.pay-total-value{font-size:1.65rem}}
+
+/* === Combobox ketik-cari (searchable select) === */
+.combo{position:relative}
+.combo-control{position:relative}
+.combo-icon{position:absolute;left:.8rem;top:50%;transform:translateY(-50%);color:var(--simo-muted);pointer-events:none;font-size:1.05rem}
+.combo-input{padding-left:2.4rem;padding-right:2.2rem}
+.combo-clear{position:absolute;right:.45rem;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:999px;background:rgba(15,23,42,.07);color:#3f4450;font-size:1.05rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.combo-clear:hover{background:rgba(214,57,57,.14);color:#c92a2a}
+.combo-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:1050;max-height:320px;overflow-y:auto;background:#fff;border:1px solid var(--simo-border);border-radius:14px;box-shadow:0 18px 44px rgba(16,24,40,.18);padding:.4rem}
+.combo-option{padding:.6rem .8rem;border-radius:10px;cursor:pointer}
+.combo-option-label{font-weight:600;color:var(--simo-text)}
+.combo-option-sub{font-size:.83rem;color:var(--simo-muted);margin-top:.1rem}
+.combo-option-active{background:rgba(94,106,210,.10)}
+.combo-option-selected{background:rgba(94,106,210,.16)}
+.combo-option-selected .combo-option-label{color:var(--simo-indigo-dark)}
+.combo-option-disabled{opacity:.5;cursor:not-allowed}
+.combo-empty,.combo-more{padding:.7rem .8rem;color:var(--simo-muted);font-size:.88rem}

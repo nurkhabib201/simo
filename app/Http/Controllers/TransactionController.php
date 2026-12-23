@@ -6,7 +6,9 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\Transaction;
+use App\Models\Payment;
 use App\Models\TransactionItem;
+use App\Support\CashierPayment;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,9 +28,11 @@ class TransactionController extends Controller {
     }
     public function create() {
         $customers = Customer::orderBy('name')->get();
-        $frames = Product::active()->where('category','frame')->where('stock','>',0)->orderBy('name')->get();
-        $lenses = Product::active()->whereIn('category',['lensa','softlens'])->where('stock','>',0)->orderBy('name')->get();
-        $accessories = Product::active()->where('category','aksesori')->where('stock','>',0)->orderBy('name')->get();
+        // Produk stok habis tetap ditampilkan di combobox (ditandai & tidak
+        // bisa dipilih); validasi server tetap menolak stok tidak cukup.
+        $frames = Product::active()->where('category','frame')->orderBy('name')->get();
+        $lenses = Product::active()->whereIn('category',['lensa','softlens'])->orderBy('name')->get();
+        $accessories = Product::active()->where('category','aksesori')->orderBy('name')->get();
         return view('transactions.create', compact('customers','frames','lenses','accessories'));
     }
     public function store(TransactionRequest $request) {
@@ -37,7 +41,7 @@ class TransactionController extends Controller {
         if (count($ids) === 0) {
             throw ValidationException::withMessages(['frame_id'=>'Pilih minimal satu item: frame, lensa, atau aksesori.']);
         }
-        $transaction = DB::transaction(function () use ($data, $ids, $request) {
+        [$transaction, $initialPayment] = DB::transaction(function () use ($data, $ids, $request) {
             $products = Product::whereIn('id', $ids)->lockForUpdate()->get()->keyBy('id');
             // Hitung qty per produk (jika produk yang sama dipilih dua kali)
             $qtyById = array_count_values($ids);
@@ -51,8 +55,11 @@ class TransactionController extends Controller {
             $discount = (float) ($data['discount'] ?? 0);
             if ($discount > $subtotal) throw ValidationException::withMessages(['discount'=>'Diskon tidak boleh melebihi subtotal.']);
             $total = $subtotal - $discount;
-            $paid = (float) ($data['paid_amount'] ?? 0);
-            if ($paid > $total) throw ValidationException::withMessages(['paid_amount'=>'Uang dibayar tidak boleh melebihi total ('.rupiah($total).').']);
+            // Panel kasir: tunai tercatat min(uang diterima,total)+kembalian server;
+            // QRIS/EDC/transfer tercatat apa adanya (kelebihan ditolak);
+            // nominal kosong = simpan belum bayar.
+            $payment = CashierPayment::resolve($data, $total, false, 'paid_amount');
+            $paid = $payment ? (float) $payment['amount'] : 0;
             $date = Carbon::parse($data['transaction_date']);
             $seq = Transaction::whereDate('created_at', Carbon::today())->count() + 1;
             do { $code = 'TRX-'.$date->format('Ymd').'-'.str_pad((string)$seq, 4, '0', STR_PAD_LEFT); $seq++; }
@@ -61,7 +68,7 @@ class TransactionController extends Controller {
                 'code'=>$code,'customer_id'=>$data['customer_id'],'user_id'=>$request->user()?->id,
                 'transaction_date'=>$data['transaction_date'],'pickup_date'=>$data['pickup_date'] ?? null,
                 'status'=>'diterima','subtotal'=>$subtotal,'discount'=>$discount,'total'=>$total,
-                'paid_amount'=>$paid,'payment_method'=>$data['payment_method'] ?? null,
+                'paid_amount'=>$paid,'payment_method'=>$payment['payment_method'] ?? null,
                 'od_sph'=>$data['od_sph'] ?? null,'od_cyl'=>$data['od_cyl'] ?? null,'od_axis'=>$data['od_axis'] ?? null,'od_add'=>$data['od_add'] ?? null,
                 'os_sph'=>$data['os_sph'] ?? null,'os_cyl'=>$data['os_cyl'] ?? null,'os_axis'=>$data['os_axis'] ?? null,'os_add'=>$data['os_add'] ?? null,
                 'pd'=>$data['pd'] ?? null,'notes'=>$data['notes'] ?? null,
@@ -74,22 +81,30 @@ class TransactionController extends Controller {
                     'category'=>$p->category_name,'price'=>$p->selling_price,'qty'=>$qty,'subtotal'=>(float)$p->selling_price*$qty]);
                 $p->decrement('stock', $qty);
             }
-            if ($paid > 0) {
-                $trx->payments()->create(['amount'=>$paid,'payment_method'=>$data['payment_method'] ?? null,
-                    'paid_at'=>$data['transaction_date'],'notes'=>'Pembayaran awal / DP']);
+            $paymentRecord = null;
+            if ($payment) {
+                $paymentRecord = $trx->payments()->create(array_merge($payment, [
+                    'paid_at'=>$data['transaction_date'],'user_id'=>$request->user()?->id,
+                ]));
             }
-            return $trx;
+            return [$trx, $paymentRecord];
         });
         ActivityLog::record('transaksi', 'Membuat transaksi '.$transaction->code.' untuk '.($transaction->customer?->name ?? 'pelanggan').' senilai '.rupiah($transaction->total).'.');
-        return redirect()->route('transactions.show', $transaction)
-            ->with('success','Transaksi '.$transaction->code.' berhasil dibuat. Stok sudah dikurangi.');
+        if ($initialPayment) {
+            ActivityLog::record('pembayaran', self::paymentLogDescription($initialPayment, $transaction));
+        }
+        $message = 'Transaksi '.$transaction->code.' berhasil dibuat. Stok sudah dikurangi.';
+        if ($initialPayment && (float) ($initialPayment->change_amount ?? 0) > 0) {
+            $message .= ' Kembalian pelanggan '.rupiah($initialPayment->change_amount).'.';
+        }
+        return redirect()->route('transactions.show', $transaction)->with('success', $message);
     }
     public function show(Transaction $transaction) {
-        $transaction->load(['customer','items.product','payments','user']);
+        $transaction->load(['customer','items.product','payments.user','user']);
         return view('transactions.show', compact('transaction'));
     }
     public function print(Transaction $transaction) {
-        $transaction->load(['customer','items','payments']);
+        $transaction->load(['customer','items','payments.user']);
         $settings = Setting::allValues();
         return view('transactions.print', compact('transaction','settings'));
     }
@@ -109,24 +124,47 @@ class TransactionController extends Controller {
     }
     public function addPayment(Request $request, Transaction $transaction) {
         if ($transaction->status === 'batal') return back()->with('error','Transaksi batal tidak bisa menerima pembayaran.');
-        $data = $request->validate([
-            'amount'=>'required|numeric|min:1',
-            'payment_method'=>['nullable', Rule::in(array_keys(Transaction::PAYMENT_METHODS))],
+        $data = $request->validate(array_merge([
+            'amount'=>'nullable|numeric|min:0',
+            'payment_method'=>['nullable', Rule::in([...array_keys(Transaction::PAYMENT_METHODS), 'kartu'])],
             'paid_at'=>'nullable|date','notes'=>'nullable|string|max:500',
-        ], ['amount.required'=>'Nominal pembayaran wajib diisi.','amount.min'=>'Nominal pembayaran harus lebih dari 0.']);
-        if ((float)$data['amount'] > (float)$transaction->remaining) {
-            return back()->withErrors(['amount'=>'Nominal melebihi sisa tagihan ('.rupiah($transaction->remaining).').'])->withInput();
-        }
-        DB::transaction(function () use ($transaction, $data) {
-            $transaction->payments()->create(['amount'=>$data['amount'],'payment_method'=>$data['payment_method'] ?? null,
-                'paid_at'=>$data['paid_at'] ?? now()->toDateString(),'notes'=>$data['notes'] ?? 'Pembayaran / pelunasan']);
-            $transaction->paid_amount = (float)$transaction->paid_amount + (float)$data['amount'];
-            if (!empty($data['payment_method'])) $transaction->payment_method = $data['payment_method'];
-            $transaction->refreshPaymentStatus();
-            $transaction->save();
+        ], CashierPayment::rules()), [
+            'payment_method.in'=>'Metode pembayaran tidak valid. Pilih Tunai, QRIS, EDC Bank, atau Transfer.',
+            'cash_received.numeric'=>'Uang diterima harus berupa angka.',
+            'cash_received.min'=>'Uang diterima tidak boleh negatif.',
+        ]);
+        // Kunci baris transaksi agar sisa yang dipakai validasi adalah yang terbaru.
+        $payment = DB::transaction(function () use ($transaction, $data, $request) {
+            $fresh = Transaction::whereKey($transaction->id)->lockForUpdate()->firstOrFail();
+            if ($fresh->status === 'batal') {
+                throw ValidationException::withMessages(['amount'=>'Transaksi batal tidak bisa menerima pembayaran.']);
+            }
+            $attrs = CashierPayment::resolve($data, (float) $fresh->remaining, true, 'amount');
+            $record = $fresh->payments()->create(array_merge($attrs, [
+                'paid_at'=>$data['paid_at'] ?? now()->toDateString(),
+                'user_id'=>$request->user()?->id,
+            ]));
+            $fresh->paid_amount = (float) $fresh->paid_amount + (float) $attrs['amount'];
+            if (!empty($attrs['payment_method'])) $fresh->payment_method = $attrs['payment_method'];
+            $fresh->refreshPaymentStatus();
+            $fresh->save();
+            $transaction->setRawAttributes($fresh->getAttributes(), true);
+            return $record;
         });
-        ActivityLog::record('pembayaran', 'Mencatat pembayaran '.rupiah($data['amount']).' untuk transaksi '.$transaction->code.'.');
-        return back()->with('success','Pembayaran berhasil dicatat. Status bayar: '.status_label($transaction->fresh()->payment_status).'.');
+        ActivityLog::record('pembayaran', self::paymentLogDescription($payment, $transaction));
+        $message = 'Pembayaran '.rupiah($payment->amount).' via '.$payment->summary_label
+            .' berhasil dicatat. Status bayar: '.status_label($transaction->fresh()->payment_status).'.';
+        if ((float) ($payment->change_amount ?? 0) > 0) {
+            $message .= ' Kembalian pelanggan '.rupiah($payment->change_amount).'.';
+        }
+        return back()->with('success', $message);
+    }
+    /** Deskripsi log sistem dengan detail pembayaran kasir. */
+    private static function paymentLogDescription(Payment $payment, Transaction $transaction): string {
+        $parts = ['Mencatat pembayaran '.rupiah($payment->amount).' via '.$payment->summary_label
+            .' untuk transaksi '.$transaction->code.'.'];
+        foreach ($payment->detail_lines as $line) $parts[] = $line.'.';
+        return implode(' ', $parts);
     }
     public function destroy(Transaction $transaction) {
         $code = $transaction->code;

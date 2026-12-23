@@ -2,7 +2,7 @@
 
 Aplikasi web untuk mengelola transaksi kacamata di toko optik: pelanggan/pasien, master data
 lengkap (kategori, produk & stok, supplier, stok opname), transaksi lengkap dengan resep OD/OS,
-pembayaran DP/pelunasan, refund per item & refund/batal semua nota, status pengerjaan, cetak nota
+pembayaran kasir (Tunai/QRIS/EDC Bank/Transfer) DP/pelunasan, refund per item & refund/batal semua nota, status pengerjaan, cetak nota
 dengan logo/profil usaha, dashboard statistik, laporan penjualan + export CSV, backup/restore JSON,
 dan log sistem.
 
@@ -95,10 +95,41 @@ Konfigurasi database di `docker-compose.yml`: database `simo`, user `simo`, pass
   - **Alert stok < 5**: lonceng di topbar dengan badge jumlah + daftar produk + tombol *Isi Stok*,
     banner peringatan di dashboard, dan badge peringatan di tabel produk.
 - **Transaksi kacamata**:
-  - Pilih pelanggan, frame, lensa/softlens, dan aksesori (minimal satu item).
+  - Pilih pelanggan, frame, lensa/softlens, dan aksesori (minimal satu item)
+    lewat **combobox ketik-cari**: ketik nama/no HP pelanggan atau
+    nama/merek/SKU produk, hasil menyaring langsung, klik/Enter memilih,
+    ArrowUp/Down + Esc, tombol &times; mengosongkan; produk tampil dengan
+    harga jual + sisa stok, yang stoknya habis ditandai dan tidak bisa
+    dipilih. Pola yang sama dipakai memilih produk di Stok Opname serta
+    kategori/supplier di form produk — kasir tidak perlu scroll dropdown
+    panjang bila data sudah banyak.
   - Resep lengkap **OD & OS (SPH, CYL, AXIS, ADD)** + **PD**.
-  - Tanggal transaksi & tanggal selesai/ambil, diskon, uang dibayar/DP, metode bayar
-    (tunai/transfer/QRIS/kartu), catatan.
+  - Tanggal transaksi & tanggal selesai/ambil, diskon, catatan.
+  - **Panel pembayaran kasir** (buat transaksi & pelunasan): total/sisa tampil besar,
+    tab metode **Tunai / QRIS / EDC Bank / Transfer**, tombol **Bayar**.
+    - **Tunai**: input uang diterima, tombol **Uang Pas** + nominal cepat
+      (50rb–1jt), kembalian tampil besar dan dihitung ulang di server;
+      uang kurang dari total/sisa tercatat sebagai DP, nominal tercatat
+      tidak pernah melebihi total/sisa. Transaksi juga bisa disimpan
+      belum bayar (nominal dikosongkan).
+    - **QRIS**: pilih penyedia (Bank Jateng, BRI, BCA, Mandiri, BNI, BTN,
+      DANA, OVO, GoPay, ShopeePay, Lainnya), catatan otomatis
+      `QRIS {penyedia}` (mis. **QRIS Bank Jateng**, bisa diedit manual),
+      nomor transaksi/referensi opsional, nominal default sebesar total/sisa
+      (bisa dikurangi untuk DP).
+    - **EDC Bank**: pilih bank mesin EDC (Bank Jateng, BRI, BCA, Mandiri,
+      BNI, BTN, Lainnya), catatan otomatis `EDC {bank}`, nomor
+      transaksi/approval/trace opsional, jenis kartu Debit/Kredit,
+      4 digit terakhir kartu opsional (validasi tepat 4 angka), nominal.
+    - **Transfer**: bank tujuan, catatan otomatis, nomor referensi opsional.
+    - QRIS/EDC diproses **mesin bank** (optik kadang diberi bantuan mesin
+      QRIS/EDC bank seperti Bank Jateng) — SIMO **hanya mencatat**
+      pembayaran, bukan payment gateway. Kelebihan bayar non-tunai ditolak
+      dengan pesan jelas.
+    - Setiap pembayaran tersimpan sebagai riwayat lengkap (metode, bank/
+      penyedia, catatan, nomor transaksi, uang diterima & kembalian tunai,
+      kartu EDC, kasir pencatat), tampil di detail transaksi, nota cetak,
+      dan log sistem.
   - Subtotal, total, dan sisa tagihan dihitung otomatis di server (pratinjau langsung di form).
   - Status pengerjaan: diterima → diproses → selesai → diambil / batal.
   - Status bayar otomatis: belum bayar / DP-sebagian / lunas.
@@ -122,9 +153,13 @@ Konfigurasi database di `docker-compose.yml`: database `simo`, user `simo`, pass
   - **Log Sistem**: aktivitas penting tercatat otomatis (login, CRUD master data, transaksi,
     pembayaran, refund, opname, ubah pengaturan, backup, restore) dengan filter jenis + pencarian.
 - **Laporan**: filter periode tanggal, omzet, sudah dibayar, sisa tagihan, total diskon,
-  ringkasan per status bayar & pengerjaan, produk terlaris, penjualan per hari, **export CSV**
-  (siap dibuka di Excel).
-- **Data demo** realistis Indonesia: 8 pelanggan, 4 kategori, 3 supplier, 15 produk (berelasi kategori+supplier), 10 transaksi berbagai status/tanggal, dan pengaturan profil/struk default.
+  **penerimaan per metode pembayaran** (Tunai/QRIS/EDC Bank/Transfer: frekuensi + jumlah,
+  berdasarkan tanggal pembayaran, nota batal tidak dihitung, metode lama Kartu digabung
+  ke EDC Bank), ringkasan per status bayar & pengerjaan, produk terlaris, penjualan per
+  hari, **export CSV** (siap dibuka di Excel).
+- **Data demo** realistis Indonesia: 8 pelanggan, 4 kategori, 3 supplier, 15 produk (berelasi kategori+supplier), 10 transaksi berbagai status/tanggal dengan pembayaran demo bervariasi (tunai uang pas &
+  berkembalian, QRIS Bank Jateng bernomor transaksi, EDC Bank Jateng dengan approval/kartu,
+  transfer berreferensi; seeder idempoten), dan pengaturan profil/struk default.
 - UI Tabler + CSS kustom Linear/Apple, responsif mobile, format Rupiah & tanggal Bahasa Indonesia,
   validasi form Bahasa Indonesia, flash message, dan empty state.
 
@@ -142,7 +177,8 @@ resources/views/        Blade + Tabler (layouts, dashboard, customers, categorie
                         products, stock-opnames, transactions, reports, settings, activity-logs)
 public/css/simo.css     Tema Linear/Apple di atas Tabler
 routes/web.php          Semua route aplikasi (dilindungi auth)
-tests/Feature/          SimoTest (login, transaksi & stok) + MasterDataTest (opname, alert,
+tests/Feature/          SimoTest (login, transaksi & stok) + CashierPaymentTest (kasir
+                        tunai/QRIS/EDC, kembalian, DP, laporan per metode) + MasterDataTest (opname, alert,
                         refund, pengaturan, backup/restore, kategori/supplier)
 ```
 
