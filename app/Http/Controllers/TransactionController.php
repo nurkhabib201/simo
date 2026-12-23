@@ -1,9 +1,12 @@
 <?php
 namespace App\Http\Controllers;
 use App\Http\Requests\TransactionRequest;
+use App\Models\ActivityLog;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\Setting;
 use App\Models\Transaction;
+use App\Models\TransactionItem;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -68,7 +71,7 @@ class TransactionController extends Controller {
             foreach ($qtyById as $id => $qty) {
                 $p = $products[$id];
                 $trx->items()->create(['product_id'=>$p->id,'product_name'=>trim(($p->brand ? $p->brand.' ' : '').$p->name),
-                    'category'=>$p->category,'price'=>$p->selling_price,'qty'=>$qty,'subtotal'=>(float)$p->selling_price*$qty]);
+                    'category'=>$p->category_name,'price'=>$p->selling_price,'qty'=>$qty,'subtotal'=>(float)$p->selling_price*$qty]);
                 $p->decrement('stock', $qty);
             }
             if ($paid > 0) {
@@ -77,6 +80,7 @@ class TransactionController extends Controller {
             }
             return $trx;
         });
+        ActivityLog::record('transaksi', 'Membuat transaksi '.$transaction->code.' untuk '.($transaction->customer?->name ?? 'pelanggan').' senilai '.rupiah($transaction->total).'.');
         return redirect()->route('transactions.show', $transaction)
             ->with('success','Transaksi '.$transaction->code.' berhasil dibuat. Stok sudah dikurangi.');
     }
@@ -86,7 +90,8 @@ class TransactionController extends Controller {
     }
     public function print(Transaction $transaction) {
         $transaction->load(['customer','items','payments']);
-        return view('transactions.print', compact('transaction'));
+        $settings = Setting::allValues();
+        return view('transactions.print', compact('transaction','settings'));
     }
     public function updateStatus(Request $request, Transaction $transaction) {
         $data = $request->validate(['status'=>['required', Rule::in(array_keys(Transaction::STATUSES))]],
@@ -99,6 +104,7 @@ class TransactionController extends Controller {
             $transaction->status = $data['status'];
             $transaction->save();
         });
+        ActivityLog::record('transaksi', 'Mengubah status transaksi '.$transaction->code.' menjadi '.status_label($data['status']).'.');
         return back()->with('success','Status pengerjaan diubah menjadi '.status_label($data['status']).'.');
     }
     public function addPayment(Request $request, Transaction $transaction) {
@@ -119,14 +125,90 @@ class TransactionController extends Controller {
             $transaction->refreshPaymentStatus();
             $transaction->save();
         });
+        ActivityLog::record('pembayaran', 'Mencatat pembayaran '.rupiah($data['amount']).' untuk transaksi '.$transaction->code.'.');
         return back()->with('success','Pembayaran berhasil dicatat. Status bayar: '.status_label($transaction->fresh()->payment_status).'.');
     }
     public function destroy(Transaction $transaction) {
+        $code = $transaction->code;
         DB::transaction(function () use ($transaction) {
             $transaction->restoreStock();
             $transaction->save();
             $transaction->delete();
         });
+        ActivityLog::record('transaksi', 'Menghapus transaksi '.$code.' (stok item aktif dikembalikan bila belum).');
         return redirect()->route('transactions.index')->with('success','Transaksi dihapus dan stok dikembalikan.');
+    }
+
+    /** Refund satu item: stok kembali, total nota dihitung ulang. Anti dobel via refunded_at. */
+    public function refundItem(Request $request, Transaction $transaction, TransactionItem $item) {
+        abort_unless($item->transaction_id === $transaction->id, 404);
+        $data = $request->validate(['reason'=>'required|string|max:1000'],
+            ['reason.required'=>'Alasan refund wajib diisi.']);
+        if ($transaction->status === 'batal') {
+            return back()->with('error','Transaksi sudah batal/refund penuh, item tidak bisa di-refund lagi.');
+        }
+        if ($item->is_refunded) {
+            return back()->with('error','Item ini sudah pernah di-refund, tidak bisa di-refund dua kali.');
+        }
+        DB::transaction(function () use ($transaction, $item, $data) {
+            $fresh = TransactionItem::whereKey($item->id)->lockForUpdate()->firstOrFail();
+            if ($fresh->is_refunded) return; // anti dobel saat request bersamaan
+            $fresh->update([
+                'refunded_at'=>now(),
+                'refund_amount'=>$fresh->subtotal,
+                'refund_reason'=>$data['reason'],
+            ]);
+            if ($fresh->product_id) {
+                Product::whereKey($fresh->product_id)->increment('stock', $fresh->qty);
+            }
+            $transaction->recalculateTotals();
+            $transaction->save();
+        });
+        ActivityLog::record('refund_item', 'Refund item "'.$item->product_name.'" pada transaksi '.$transaction->code.
+            ' senilai '.rupiah($item->subtotal).'. Alasan: '.$data['reason']);
+        $msg = 'Item '.$item->product_name.' berhasil di-refund ('.rupiah($item->subtotal).'), stok dikembalikan.';
+        if ($transaction->fresh()->overpaid > 0) {
+            $msg .= ' Kelebihan bayar '.rupiah($transaction->fresh()->overpaid).' perlu dikembalikan ke pelanggan.';
+        }
+        return back()->with('success', $msg);
+    }
+
+    /** Refund / batal semua 1 nota: semua item aktif di-refund, stok kembali sekali, status batal. */
+    public function refundAll(Request $request, Transaction $transaction) {
+        $data = $request->validate(['reason'=>'required|string|max:1000'],
+            ['reason.required'=>'Alasan refund/batal nota wajib diisi.']);
+        if ($transaction->status === 'batal' || !$transaction->has_active_items) {
+            return back()->with('error','Nota ini sudah batal / refund penuh, tidak bisa di-refund lagi.');
+        }
+        $refundTotal = 0;
+        DB::transaction(function () use ($transaction, $data, &$refundTotal) {
+            $items = $transaction->items()->whereNull('refunded_at')->lockForUpdate()->get();
+            foreach ($items as $item) {
+                $refundTotal += (float) $item->subtotal;
+                $item->update([
+                    'refunded_at'=>now(),
+                    'refund_amount'=>$item->subtotal,
+                    'refund_reason'=>$data['reason'],
+                ]);
+                if ($item->product_id) {
+                    Product::whereKey($item->product_id)->increment('stock', $item->qty);
+                }
+            }
+            $transaction->status = 'batal';
+            $transaction->refunded_at = now();
+            $transaction->refund_reason = $data['reason'];
+            // Semua stok sudah kembali lewat refund item di atas; tandai agar
+            // batal/hapus berikutnya tidak mengembalikan stok dua kali.
+            $transaction->stock_restored = true;
+            $transaction->recalculateTotals();
+            $transaction->save();
+        });
+        ActivityLog::record('refund_nota', 'Refund/batal semua nota '.$transaction->code.
+            ' senilai '.rupiah($refundTotal).'. Alasan: '.$data['reason']);
+        $msg = 'Nota '.$transaction->code.' berhasil di-refund/batal semua ('.rupiah($refundTotal).'), semua stok dikembalikan.';
+        if ($transaction->fresh()->overpaid > 0) {
+            $msg .= ' Kelebihan bayar '.rupiah($transaction->fresh()->overpaid).' perlu dikembalikan ke pelanggan.';
+        }
+        return back()->with('success', $msg);
     }
 }

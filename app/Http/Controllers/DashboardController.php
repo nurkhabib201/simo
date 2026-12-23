@@ -14,7 +14,7 @@ class DashboardController extends Controller {
             'transactions' => (clone $base)->count(),
             'customers' => Customer::count(),
             'products' => Product::active()->count(),
-            'low_stock' => Product::active()->whereColumn('stock','<=','min_stock')->count(),
+            'low_stock' => Product::lowStockAlert()->count(),
             'not_picked' => Transaction::whereIn('status',['diterima','diproses','selesai'])->count(),
             'unpaid' => Transaction::where('status','!=','batal')->where('payment_status','!=','lunas')->sum('remaining'),
         ];
@@ -25,7 +25,7 @@ class DashboardController extends Controller {
             $chartData[] = (float) Transaction::where('status','!=','batal')->whereDate('transaction_date',$d)->sum('total');
         }
         $recent = Transaction::with('customer')->latest('transaction_date')->latest('id')->take(8)->get();
-        $lowStock = Product::active()->whereColumn('stock','<=','min_stock')->orderBy('stock')->take(8)->get();
+        $lowStock = Product::with('categoryMaster')->lowStockAlert()->orderBy('stock')->orderBy('name')->get();
         $pickups = Transaction::with('customer')->whereIn('status',['diterima','diproses','selesai'])
             ->whereNotNull('pickup_date')->orderBy('pickup_date')->take(8)->get();
         return view('dashboard', compact('stats','chartLabels','chartData','recent','lowStock','pickups'));

@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 use Illuminate\Http\Request;
+use App\Models\ActivityLog;
 use Illuminate\Support\Facades\Auth;
 class AuthController extends Controller {
     public function showLogin() {
@@ -15,9 +16,11 @@ class AuthController extends Controller {
                 ->withErrors(['email'=>'Email atau kata sandi salah. Silakan coba lagi.']);
         }
         $request->session()->regenerate();
+        ActivityLog::record('login', Auth::user()->name.' ('.Auth::user()->email.') masuk ke SIMO.');
         return redirect()->intended(route('dashboard'))->with('success','Selamat datang kembali di SIMO.');
     }
     public function logout(Request $request) {
+        if (Auth::check()) ActivityLog::record('logout', Auth::user()->name.' keluar dari SIMO.');
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

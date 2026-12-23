@@ -82,3 +82,17 @@ body.sidebar-collapsed .page-wrapper{margin-left:0}
   .page-wrapper .page-header{margin:1.25rem 0 1.5rem}
 }
 @media print{.simo-sidebar,.sidebar-scrim,.burger-btn{display:none!important}.page-wrapper{margin-left:0}}
+
+/* === Master Data: lonceng alert stok, struk, refund === */
+.bell-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--simo-border);border-radius:10px;background:#fff;color:var(--simo-text);font-size:20px;text-decoration:none;transition:all .15s ease}
+.bell-btn:hover{background:rgba(94,106,210,.08);color:var(--simo-indigo-dark)}
+.bell-badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#d63939;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;border:2px solid #fff}
+.bell-menu{width:min(380px,92vw);max-height:70vh;overflow-y:auto}
+.bell-item{display:flex;align-items:center;gap:.75rem;white-space:normal}
+.receipt-preview{margin:0 auto;background:#fff;border:1px dashed rgba(15,23,42,.25);border-radius:8px;padding:18px 14px;font-size:13px;box-shadow:0 8px 24px rgba(16,24,40,.08)}
+.receipt-preview .rp-center{text-align:center}
+.receipt-preview .rp-logo{max-height:64px;max-width:160px;object-fit:contain}
+.receipt-preview table{width:100%}
+.receipt-preview td{padding:2px 0;vertical-align:top}
+.item-refunded{opacity:.65}
+.item-refunded .item-name{text-decoration:line-through}

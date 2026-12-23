@@ -30,3 +30,16 @@ if (!function_exists('status_badge')) {
         ][$s] ?? 'badge bg-secondary-lt';
     }
 }
+
+if (!function_exists('simo_setting')) {
+    function simo_setting(string $key, $default = null): ?string {
+        return \App\Models\Setting::getValue($key, $default);
+    }
+}
+if (!function_exists('receipt_logo_url')) {
+    function receipt_logo_url(array $settings): ?string {
+        $logo = $settings['receipt_logo'] ?? '';
+        if (!$logo || ($settings['receipt_show_logo'] ?? '1') !== '1') return null;
+        return asset('storage/'.$logo);
+    }
+}

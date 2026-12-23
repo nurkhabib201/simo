@@ -1,8 +1,10 @@
 # SIMO — Sistem Informasi Manajemen Optikal
 
-Aplikasi web untuk mengelola transaksi kacamata di toko optik: pelanggan/pasien, produk & stok
-(frame, lensa, softlens, aksesori), transaksi lengkap dengan resep OD/OS, pembayaran DP/pelunasan,
-status pengerjaan, cetak nota, dashboard statistik, dan laporan penjualan + export CSV.
+Aplikasi web untuk mengelola transaksi kacamata di toko optik: pelanggan/pasien, master data
+lengkap (kategori, produk & stok, supplier, stok opname), transaksi lengkap dengan resep OD/OS,
+pembayaran DP/pelunasan, refund per item & refund/batal semua nota, status pengerjaan, cetak nota
+dengan logo/profil usaha, dashboard statistik, laporan penjualan + export CSV, backup/restore JSON,
+dan log sistem.
 
 Dibangun dengan **Laravel 12**, **MySQL**, dan **Tabler UI** dengan desain bersih terinspirasi
 Linear + Apple (sidebar frosted, radius besar, border halus, shadow lembut, font Inter, aksen indigo).
@@ -39,6 +41,7 @@ bisa diklik dan dicoba langsung di browser (data demo tersimpan di browser kamu)
    composer install
    php artisan key:generate
    php artisan migrate --seed
+   php artisan storage:link
    php artisan serve
    ```
 6. Buka <http://127.0.0.1:8000> dan login dengan akun demo di atas.
@@ -56,6 +59,7 @@ cp .env.example .env        # Windows: copy .env.example .env
 composer install
 php artisan key:generate
 php artisan migrate --seed
+php artisan storage:link   # agar logo struk bisa tampil
 php artisan serve
 ```
 Lalu buka <http://127.0.0.1:8000>.
@@ -76,8 +80,20 @@ Konfigurasi database di `docker-compose.yml`: database `simo`, user `simo`, pass
   daftar stok menipis, dan pesanan yang harus diambil.
 - **Pelanggan/pasien**: tambah, ubah, hapus, detail + riwayat transaksi, pencarian, pagination
   (nama, no HP/WA, email, alamat, tanggal lahir, catatan).
-- **Produk & stok**: CRUD frame/lensa/softlens/aksesori, pencarian + filter kategori, pagination,
-  SKU unik, harga beli/jual, stok & stok minimum (badge peringatan stok menipis), satuan, aktif/nonaktif.
+- **Master Data lengkap**:
+  - **Kategori**: CRUD kategori produk (nama, deskripsi, aktif/nonaktif), pencarian, pagination;
+    kategori yang masih dipakai produk tidak bisa dihapus.
+  - **Supplier**: CRUD supplier (nama, kontak person, telepon/WA, email, alamat, kota, catatan,
+    aktif/nonaktif); supplier yang masih dipakai produk tidak bisa dihapus.
+  - **Produk & stok**: CRUD produk dengan kategori & supplier dari master data, pencarian +
+    filter kategori/supplier, pagination, SKU unik, **harga beli & harga jual + margin**,
+    satuan, aktif/nonaktif. **Stok tidak diedit langsung di form produk** — stok awal produk baru
+    dicatat sebagai opname awal, perubahan stok berikutnya lewat Stok Opname.
+  - **Stok Opname**: pilih produk (bisa preselect dari tombol *Isi Stok*), stok sistem tampil,
+    input stok fisik, selisih tampil, alasan (opname rutin/barang masuk/rusak/hilang/koreksi)
+    + catatan; tersimpan sebagai riwayat dan memperbarui stok produk.
+  - **Alert stok < 5**: lonceng di topbar dengan badge jumlah + daftar produk + tombol *Isi Stok*,
+    banner peringatan di dashboard, dan badge peringatan di tabel produk.
 - **Transaksi kacamata**:
   - Pilih pelanggan, frame, lensa/softlens, dan aksesori (minimal satu item).
   - Resep lengkap **OD & OS (SPH, CYL, AXIS, ADD)** + **PD**.
@@ -91,25 +107,43 @@ Konfigurasi database di `docker-compose.yml`: database `simo`, user `simo`, pass
   - Daftar transaksi dengan pencarian + filter status pengerjaan & status bayar + pagination.
   - Detail transaksi, ubah status, tambah pembayaran/pelunasan, hapus, dan **cetak nota/invoice**
     rapi siap print.
+  - **Refund per item**: alasan wajib, stok item kembali, total/sisa/status bayar dihitung ulang,
+    kelebihan bayar ditampilkan, item yang sudah refund tidak bisa di-refund lagi.
+  - **Refund / Batal Semua 1 Nota**: semua item aktif di-refund, nota menjadi Batal, semua stok
+    kembali tepat sekali (tidak dobel dengan batal/hapus), tercatat di log sistem.
+- **Pengaturan**:
+  - **Profil Usaha**: nama usaha, pemilik, alamat, telepon, WhatsApp, email, jam operasional,
+    NPWP opsional — dipakai di nota cetak.
+  - **Pengaturan Struk**: upload/ganti/hapus logo, teks header & footer, toggle tampil
+    logo/alamat/telepon, lebar kertas 58/80mm, preview struk; nota cetak memakai pengaturan ini.
+  - **Backup & Restore**: download backup JSON seluruh data utama (pelanggan, kategori, supplier,
+    produk, transaksi+item+pembayaran, opname, pengaturan), info backup terakhir, dan
+    restore/import JSON dengan konfirmasi + validasi struktur.
+  - **Log Sistem**: aktivitas penting tercatat otomatis (login, CRUD master data, transaksi,
+    pembayaran, refund, opname, ubah pengaturan, backup, restore) dengan filter jenis + pencarian.
 - **Laporan**: filter periode tanggal, omzet, sudah dibayar, sisa tagihan, total diskon,
   ringkasan per status bayar & pengerjaan, produk terlaris, penjualan per hari, **export CSV**
   (siap dibuka di Excel).
-- **Data demo** realistis Indonesia: 8 pelanggan, 15 produk, 10 transaksi berbagai status/tanggal.
+- **Data demo** realistis Indonesia: 8 pelanggan, 4 kategori, 3 supplier, 15 produk (berelasi kategori+supplier), 10 transaksi berbagai status/tanggal, dan pengaturan profil/struk default.
 - UI Tabler + CSS kustom Linear/Apple, responsif mobile, format Rupiah & tanggal Bahasa Indonesia,
   validasi form Bahasa Indonesia, flash message, dan empty state.
 
 ## Struktur Penting
 
 ```
-app/Http/Controllers/   Auth, Dashboard, Customer, Product, Transaction, Report
+app/Http/Controllers/   Auth, Dashboard, Customer, Category, Supplier, Product, StockOpname,
+                        Transaction (+refund), Report, Setting, Backup, ActivityLog
 app/Http/Requests/      Validasi form (Bahasa Indonesia)
-app/Models/             Customer, Product, Transaction, TransactionItem, Payment, User
-database/migrations/    Skema customers, products, transactions, transaction_items, payments
-database/seeders/       Akun admin + data demo
-resources/views/        Blade + Tabler (layouts, dashboard, customers, products, transactions, reports)
+app/Models/             Customer, Category, Supplier, Product, StockOpname, Transaction,
+                        TransactionItem, Payment, Setting, ActivityLog, User
+database/migrations/    Skema master data, transaksi, refund, pengaturan, log sistem
+database/seeders/       Akun admin + kategori/supplier/produk/transaksi demo + pengaturan default
+resources/views/        Blade + Tabler (layouts, dashboard, customers, categories, suppliers,
+                        products, stock-opnames, transactions, reports, settings, activity-logs)
 public/css/simo.css     Tema Linear/Apple di atas Tabler
 routes/web.php          Semua route aplikasi (dilindungi auth)
-tests/Feature/SimoTest.php  Test login, dashboard, transaksi & stok, pembatalan
+tests/Feature/          SimoTest (login, transaksi & stok) + MasterDataTest (opname, alert,
+                        refund, pengaturan, backup/restore, kategori/supplier)
 ```
 
 ## Menjalankan Test
@@ -123,5 +157,9 @@ jadi tidak mengganggu database MySQL Anda.
 ## Catatan
 
 - `.env.example` sudah diset `DB_CONNECTION=mysql` dan `DB_DATABASE=simo`.
+- Logo struk disimpan di `storage/app/public/logos`; jalankan `php artisan storage:link` sekali
+  setelah install agar logo tampil di nota.
+- Kolom lama `products.category` (string) dipertahankan untuk kompatibilitas dan disinkronkan
+  otomatis dari slug kategori master (`products.category_id` adalah sumber kebenaran).
 - UI memakai CDN Tabler/Inter/Chart.js, jadi tidak perlu `npm install`/build Vite untuk menjalankannya.
 - Untuk reset data demo: `php artisan migrate:fresh --seed` (menghapus semua data!).

@@ -1,7 +1,10 @@
 <?php
 namespace Database\Seeders;
+use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\Setting;
+use App\Models\Supplier;
 use App\Models\Transaction;
 use App\Models\User;
 use Carbon\Carbon;
@@ -11,6 +14,34 @@ class DatabaseSeeder extends Seeder {
     public function run(): void {
         $admin = User::updateOrCreate(['email'=>'admin@simo.test'],
             ['name'=>'Admin SIMO','password'=>Hash::make('password')]);
+        // Master kategori (slug sama dengan kolom string lama products.category)
+        $categories = collect([
+            ['Frame','frame','Frame / bingkai kacamata'],
+            ['Lensa','lensa','Lensa kacamata (single vision, progresif, dll)'],
+            ['Softlens','softlens','Lensa kontak / softlens'],
+            ['Aksesori','aksesori','Aksesori: case, cairan, lap, tali, dll'],
+        ])->mapWithKeys(fn($c)=>[$c[1]=>Category::updateOrCreate(['slug'=>$c[1]],
+            ['name'=>$c[0],'description'=>$c[2],'is_active'=>true])]);
+        $suppliers = collect([
+            ['PT Optik Nusantara','Bapak Hadi','081298765001','sales@optiknusantara.co.id','Jl. Mangga Dua Raya No. 8','Jakarta','Frame & lensa, kirim 2-3 hari kerja.'],
+            ['CV Lensa Sejahtera','Ibu Rina','082198765002','order@lensasejahtera.co.id','Jl. Asia Afrika No. 120','Bandung','Lensa progresif & photochromic.'],
+            ['Sinar Softlens Indonesia','Bapak Dodi','085798765003',null,'Jl. Tunjungan No. 45','Surabaya','Softlens & cairan perawatan.'],
+        ])->map(fn($x)=>Supplier::updateOrCreate(['name'=>$x[0]],
+            ['contact_person'=>$x[1],'phone'=>$x[2],'email'=>$x[3],'address'=>$x[4],'city'=>$x[5],'notes'=>$x[6],'is_active'=>true]));
+        $supplierByCategory = ['frame'=>$suppliers[0]->id,'lensa'=>$suppliers[1]->id,
+            'softlens'=>$suppliers[2]->id,'aksesori'=>$suppliers[0]->id];
+        // Pengaturan default: profil usaha + struk (tidak menimpa yang sudah diubah user)
+        foreach ([
+            'business_name'=>'SIMO Optikal','business_owner'=>'Admin SIMO',
+            'business_address'=>'Jl. Merdeka No. 12, Jakarta Pusat',
+            'business_phone'=>'021-5550123','business_whatsapp'=>'081234567890',
+            'business_email'=>'halo@simo-optikal.test','business_hours'=>'Senin–Sabtu 09.00–20.00',
+            'receipt_header'=>'Terima kasih sudah berkunjung',
+            'receipt_footer'=>'Terima kasih sudah mempercayakan kebutuhan kacamata Anda kepada kami. Mohon bawa nota ini saat pengambilan.',
+            'receipt_show_logo'=>'1','receipt_show_address'=>'1','receipt_show_phone'=>'1','receipt_paper_width'=>'80',
+        ] as $key=>$value) {
+            Setting::firstOrCreate(['key'=>$key], ['value'=>$value]);
+        }
         $customers = collect([
             ['Budi Santoso','081234567890','budi.santoso@gmail.com','Jl. Merdeka No. 12, Jakarta Pusat','1990-05-14','Kontrol resep tiap 6 bulan.'],
             ['Siti Rahmawati','082198765432','siti.rahma@gmail.com','Jl. Sudirman No. 88, Bandung','1995-09-02',null],
@@ -20,7 +51,7 @@ class DatabaseSeeder extends Seeder {
             ['Maya Kusuma','081677788899','maya.kusuma@gmail.com','Jl. Asia Afrika No. 10, Bandung','1993-07-25',null],
             ['Fajar Nugroho','085244455566',null,'Jl. Veteran No. 44, Malang','1985-11-30',null],
             ['Putri Ayu','089611122233','putri.ayu@gmail.com','Jl. Kenanga No. 7, Denpasar','2002-04-16','Mahasiswa.'],
-        ])->map(fn($c)=>Customer::create(['name'=>$c[0],'phone'=>$c[1],'email'=>$c[2],'address'=>$c[3],'birth_date'=>$c[4],'notes'=>$c[5]]));
+        ])->map(fn($c)=>Customer::updateOrCreate(['name'=>$c[0]],['phone'=>$c[1],'email'=>$c[2],'address'=>$c[3],'birth_date'=>$c[4],'notes'=>$c[5]]));
         $products = collect([
             ['FRM-001','Frame Aviator Hitam','RayBan Style','frame',250000,450000,18,3,'pcs'],
             ['FRM-002','Frame Kotak Premium','Oakley Style','frame',320000,575000,12,3,'pcs'],
@@ -37,9 +68,15 @@ class DatabaseSeeder extends Seeder {
             ['AKS-002','Hardcase Kacamata Premium','SIMO','aksesori',35000,75000,45,8,'pcs'],
             ['AKS-003','Lap Microfiber + Spray Pembersih','SIMO','aksesori',18000,40000,80,15,'set'],
             ['AKS-004','Tali Kacamata Sport','SportStrap','aksesori',15000,35000,25,5,'pcs'],
-        ])->map(fn($p)=>Product::create(['sku'=>$p[0],'name'=>$p[1],'brand'=>$p[2],'category'=>$p[3],
-            'purchase_price'=>$p[4],'selling_price'=>$p[5],'stock'=>$p[6],'min_stock'=>$p[7],'unit'=>$p[8],
-            'description'=>'Produk demo SIMO.','is_active'=>true]))->keyBy('sku');
+        ])->map(function($p) use ($categories,$supplierByCategory){
+            // Stok hanya diisi saat produk pertama dibuat; seed ulang tidak me-reset stok.
+            $product = Product::firstOrCreate(['sku'=>$p[0]],['name'=>$p[1],'brand'=>$p[2],'category'=>$p[3],
+                'category_id'=>$categories[$p[3]]->id,'supplier_id'=>$supplierByCategory[$p[3]],
+                'purchase_price'=>$p[4],'selling_price'=>$p[5],'stock'=>$p[6],'min_stock'=>$p[7],'unit'=>$p[8],
+                'description'=>'Produk demo SIMO.','is_active'=>true]);
+            $product->update(['category_id'=>$categories[$p[3]]->id,'supplier_id'=>$supplierByCategory[$p[3]]]);
+            return $product;
+        })->keyBy('sku');
         // [customerIdx, [sku...], daysAgo, status, paidFraction, discount, method, resep]
         $demo = [
             [0,['FRM-001','LEN-002'],0,'diproses',0.5,25000,'transfer',[-2.25,-0.50,180,null,-2.00,-0.75,170,null,62]],
@@ -55,11 +92,13 @@ class DatabaseSeeder extends Seeder {
         ];
         foreach ($demo as $i => [$ci,$skus,$daysAgo,$status,$fraction,$discount,$method,$rx]) {
             $date = Carbon::today()->subDays($daysAgo);
+            $demoCode = 'TRX-'.$date->format('Ymd').'-'.str_pad((string)($i+1),4,'0',STR_PAD_LEFT);
+            if (Transaction::where('code',$demoCode)->exists()) continue;
             $subtotal = collect($skus)->sum(fn($s)=>(float)$products[$s]->selling_price);
             $total = $subtotal - $discount;
             $paid = round($total * $fraction);
             $trx = new Transaction([
-                'code'=>'TRX-'.$date->format('Ymd').'-'.str_pad((string)($i+1),4,'0',STR_PAD_LEFT),
+                'code'=>$demoCode,
                 'customer_id'=>$customers[$ci]->id,'user_id'=>$admin->id,
                 'transaction_date'=>$date,'pickup_date'=>$date->copy()->addDays(3),
                 'status'=>$status,'subtotal'=>$subtotal,'discount'=>$discount,'total'=>$total,
@@ -72,7 +111,7 @@ class DatabaseSeeder extends Seeder {
             foreach ($skus as $sku) {
                 $p = $products[$sku];
                 $trx->items()->create(['product_id'=>$p->id,'product_name'=>trim($p->brand.' '.$p->name),
-                    'category'=>$p->category,'price'=>$p->selling_price,'qty'=>1,'subtotal'=>$p->selling_price]);
+                    'category'=>$p->category_name,'price'=>$p->selling_price,'qty'=>1,'subtotal'=>$p->selling_price]);
                 $p->decrement('stock');
             }
             if ($paid > 0) $trx->payments()->create(['amount'=>$paid,'payment_method'=>$method,

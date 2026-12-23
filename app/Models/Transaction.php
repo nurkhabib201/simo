@@ -10,11 +10,12 @@ class Transaction extends Model {
     public const PAYMENT_METHODS = ['tunai'=>'Tunai','transfer'=>'Transfer','qris'=>'QRIS','kartu'=>'Kartu Debit/Kredit','lainnya'=>'Lainnya'];
     protected $fillable = ['code','customer_id','user_id','transaction_date','pickup_date','status','payment_status',
         'subtotal','discount','total','paid_amount','remaining','payment_method',
-        'od_sph','od_cyl','od_axis','od_add','os_sph','os_cyl','os_axis','os_add','pd','notes','stock_restored'];
+        'od_sph','od_cyl','od_axis','od_add','os_sph','os_cyl','os_axis','os_add','pd','notes','stock_restored',
+        'refunded_at','refund_reason'];
     protected $casts = ['transaction_date'=>'date','pickup_date'=>'date',
         'subtotal'=>'decimal:2','discount'=>'decimal:2','total'=>'decimal:2','paid_amount'=>'decimal:2','remaining'=>'decimal:2',
         'od_sph'=>'decimal:2','od_cyl'=>'decimal:2','od_add'=>'decimal:2','os_sph'=>'decimal:2','os_cyl'=>'decimal:2','os_add'=>'decimal:2','pd'=>'decimal:2',
-        'stock_restored'=>'boolean'];
+        'stock_restored'=>'boolean','refunded_at'=>'datetime'];
     public function customer(): BelongsTo { return $this->belongsTo(Customer::class); }
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
     public function items(): HasMany { return $this->hasMany(TransactionItem::class); }
@@ -24,10 +25,29 @@ class Transaction extends Model {
         $this->remaining = max($total - $paid, 0);
         $this->payment_status = $paid <= 0 ? 'belum_bayar' : ($paid >= $total ? 'lunas' : 'sebagian');
     }
-    /** Kembalikan stok item ke produk, hanya sekali. */
+    /** Kelebihan bayar setelah refund (uang yang harus dikembalikan ke pelanggan). */
+    public function getOverpaidAttribute(): float {
+        return max((float) $this->paid_amount - (float) $this->total, 0);
+    }
+    public function getHasActiveItemsAttribute(): bool {
+        return $this->items()->whereNull('refunded_at')->exists();
+    }
+    /** Hitung ulang subtotal/total/sisa dari item yang TIDAK di-refund. Diskon dibatasi subtotal baru. */
+    public function recalculateTotals(): void {
+        $subtotal = (float) $this->items()->whereNull('refunded_at')->sum('subtotal');
+        $this->subtotal = $subtotal;
+        $this->discount = min((float) $this->discount, $subtotal);
+        $this->total = $subtotal - (float) $this->discount;
+        $this->refreshPaymentStatus();
+    }
+    /**
+     * Kembalikan stok item yang belum di-refund, hanya sekali (stock_restored).
+     * Item yang sudah di-refund stoknya sudah kembali saat refund, jadi dilewati
+     * agar tidak dobel — berlaku untuk batal status, refund semua nota, dan hapus.
+     */
     public function restoreStock(): void {
         if ($this->stock_restored) return;
-        foreach ($this->items()->whereNotNull('product_id')->get() as $item) {
+        foreach ($this->items()->whereNotNull('product_id')->whereNull('refunded_at')->get() as $item) {
             Product::whereKey($item->product_id)->increment('stock', $item->qty);
         }
         $this->stock_restored = true;

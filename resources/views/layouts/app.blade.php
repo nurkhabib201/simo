@@ -26,11 +26,20 @@
           ]],
           ['label' => 'Master Data', 'icon' => 'ti-database', 'items' => [
             ['customers.index', 'Pelanggan', 'ti-users', ['customers.*']],
+            ['categories.index', 'Kategori', 'ti-tags', ['categories.*']],
             ['products.index', 'Produk & Stok', 'ti-package', ['products.*']],
+            ['suppliers.index', 'Supplier', 'ti-truck', ['suppliers.*']],
+            ['stock-opnames.index', 'Stok Opname', 'ti-clipboard-check', ['stock-opnames.*']],
           ]],
           ['label' => 'Laporan', 'icon' => 'ti-chart-bar', 'items' => [
             ['reports.index', 'Ringkasan Laporan', 'ti-chart-bar', ['reports.index']],
             ['reports.export', 'Export CSV', 'ti-file-spreadsheet', ['reports.export']],
+          ]],
+          ['label' => 'Pengaturan', 'icon' => 'ti-settings', 'items' => [
+            ['settings.profile', 'Profil Usaha', 'ti-building-store', ['settings.profile']],
+            ['settings.receipt', 'Pengaturan Struk', 'ti-receipt-2', ['settings.receipt']],
+            ['settings.backup', 'Backup', 'ti-database-export', ['settings.backup']],
+            ['settings.activity-logs', 'Log Sistem', 'ti-history', ['settings.activity-logs']],
           ]],
         ];
       @endphp
@@ -56,7 +65,6 @@
         <div class="card" style="background:rgba(94,106,210,.07);box-shadow:none"><div class="card-body p-3">
           <div class="fw-semibold small">Sistem Informasi Manajemen Optikal</div>
           <div class="text-secondary small mt-1">Transaksi kacamata, resep, stok, dan laporan dalam satu tempat.</div>
-          <a href="{{ route('transactions.create') }}" class="btn btn-primary btn-sm w-100 mt-3"><i class="ti ti-plus"></i> Transaksi Baru</a>
         </div></div>
       </div>
     </div>
@@ -68,8 +76,33 @@
         <div class="input-icon"><span class="input-icon-addon"><i class="ti ti-search"></i></span>
         <input class="form-control" name="q" value="{{ request('q') }}" placeholder="Cari kode transaksi, pelanggan, no HP…"></div>
       </form>
-      <a href="{{ route('transactions.create') }}" class="btn btn-primary d-none d-md-inline-flex"><i class="ti ti-plus"></i> Transaksi Baru</a>
       <div class="dropdown ms-auto">
+        <a href="#" class="bell-btn" data-bs-toggle="dropdown" aria-label="Peringatan stok menipis" title="Peringatan stok menipis">
+          <i class="ti ti-bell"></i>
+          @if(($lowStockCount ?? 0) > 0)<span class="bell-badge">{{ $lowStockCount }}</span>@endif
+        </a>
+        <div class="dropdown-menu dropdown-menu-end bell-menu">
+          <div class="dropdown-header d-flex justify-content-between align-items-center">
+            <span>Stok Menipis (&lt; 5)</span>
+            @if(($lowStockCount ?? 0) > 0)<span class="badge bg-red-lt text-red">{{ $lowStockCount }} produk</span>@endif
+          </div>
+          @forelse(($lowStockProducts ?? collect())->take(10) as $lp)
+          <div class="dropdown-item bell-item">
+            <div class="flex-grow-1 min-w-0">
+              <div class="fw-semibold text-truncate">{{ $lp->name }}</div>
+              <div class="text-secondary small">{{ $lp->sku }} · {{ $lp->category_name }} · stok <strong class="text-red">{{ $lp->stock }} {{ $lp->unit }}</strong></div>
+            </div>
+            <a href="{{ route('stock-opnames.create', ['product_id' => $lp->id]) }}" class="btn btn-sm btn-primary flex-shrink-0"><i class="ti ti-package-import"></i> Isi Stok</a>
+          </div>
+          @empty
+          <div class="dropdown-item text-secondary"><i class="ti ti-circle-check text-green me-2"></i>Semua stok aman (≥ 5).</div>
+          @endforelse
+          @if(($lowStockCount ?? 0) > 10)
+          <a class="dropdown-item text-center" href="{{ route('products.index') }}">Lihat semua produk…</a>
+          @endif
+        </div>
+      </div>
+      <div class="dropdown">
         <a href="#" class="d-flex align-items-center gap-2 text-reset text-decoration-none" data-bs-toggle="dropdown">
           <span class="avatar avatar-sm">{{ strtoupper(substr(auth()->user()->name,0,1)) }}</span>
           <span class="d-none d-xl-block lh-1"><span class="fw-semibold d-block">{{ auth()->user()->name }}</span><small class="text-secondary">{{ auth()->user()->email }}</small></span>

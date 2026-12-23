@@ -4,10 +4,20 @@
 <div class="page-pretitle">{{ tgl_id(now(), true) }}</div><h2 class="page-title">Dashboard SIMO</h2>
 <div class="text-secondary mt-1">Ringkasan penjualan, stok, dan pesanan optik Anda hari ini.</div></div>
 <div class="col-auto"><a href="{{ route('transactions.create') }}" class="btn btn-primary"><i class="ti ti-plus"></i> Transaksi Baru</a></div></div></div>
+@if($lowStock->isNotEmpty())
+<div class="alert alert-warning"><div class="d-flex flex-wrap align-items-center gap-2">
+<span class="fw-semibold"><i class="ti ti-alert-triangle me-2"></i>Alert Stok: {{ $lowStock->count() }} produk stoknya kurang dari 5, perlu diisi lagi.</span>
+@foreach($lowStock->take(6) as $lp)
+<span class="badge bg-orange-lt text-orange py-2 px-3">{{ $lp->name }} · {{ $lp->stock }} {{ $lp->unit }}
+<a href="{{ route('stock-opnames.create', ['product_id'=>$lp->id]) }}" class="ms-1 fw-bold">Isi Stok</a></span>
+@endforeach
+@if($lowStock->count() > 6)<a href="{{ route('stock-opnames.index') }}" class="fw-semibold">Lihat semua…</a>@endif
+</div></div>
+@endif
 @php $cards=[
  ['Penjualan Hari Ini',rupiah($stats['sales_today']),'ti-cash'],['Penjualan Bulan Ini',rupiah($stats['sales_month']),'ti-calendar-stats'],
  ['Total Transaksi',number_format($stats['transactions'],0,',','.'),'ti-receipt'],['Pelanggan',number_format($stats['customers'],0,',','.'),'ti-users'],
- ['Produk Aktif',number_format($stats['products'],0,',','.'),'ti-package'],['Stok Menipis',number_format($stats['low_stock'],0,',','.'),'ti-alert-triangle'],
+ ['Produk Aktif',number_format($stats['products'],0,',','.'),'ti-package'],['Stok Menipis (<5)',number_format($stats['low_stock'],0,',','.'),'ti-alert-triangle'],
  ['Belum Diambil',number_format($stats['not_picked'],0,',','.'),'ti-eyeglass'],['Sisa Tagihan',rupiah($stats['unpaid']),'ti-wallet']]; @endphp
 <div class="row row-cards mb-3">@foreach($cards as [$label,$value,$icon])
 <div class="col-6 col-lg-3"><div class="card stat-card"><div class="d-flex justify-content-between align-items-start">
@@ -29,10 +39,11 @@
 <div class="d-flex justify-content-between"><span class="fw-semibold">{{ $t->customer?->name }}</span><span class="{{ status_badge($t->status) }}">{{ status_label($t->status) }}</span></div>
 <div class="text-secondary small">{{ $t->code }} · Ambil {{ tgl_id($t->pickup_date) }} · Sisa {{ rupiah($t->remaining) }}</div></a>
 @empty<div class="empty"><div class="empty-icon"><i class="ti ti-circle-check"></i></div>Tidak ada pesanan menunggu.</div>@endforelse</div></div>
-<div class="card mt-3"><div class="card-header"><h3 class="card-title">Stok Menipis</h3><div class="card-actions"><a href="{{ route('products.index') }}" class="btn btn-sm btn-outline-primary">Produk</a></div></div>
+<div class="card mt-3"><div class="card-header"><h3 class="card-title">Stok Menipis (&lt; 5)</h3><div class="card-actions"><a href="{{ route('products.index') }}" class="btn btn-sm btn-outline-primary">Produk</a></div></div>
 <div class="list-group list-group-flush">@forelse($lowStock as $p)<div class="list-group-item d-flex justify-content-between align-items-center">
-<div><div class="fw-semibold">{{ $p->name }}</div><div class="text-secondary small">{{ $p->sku }} · {{ status_label($p->category) }}</div></div>
-<span class="badge {{ $p->stock<=0?'bg-red-lt text-red':'bg-orange-lt text-orange' }}">{{ $p->stock }} {{ $p->unit }}</span></div>
+<div><div class="fw-semibold">{{ $p->name }}</div><div class="text-secondary small">{{ $p->sku }} · {{ $p->category_name }}</div></div>
+<div class="d-flex align-items-center gap-2"><span class="badge {{ $p->stock<=0?'bg-red-lt text-red':'bg-orange-lt text-orange' }}">{{ $p->stock }} {{ $p->unit }}</span>
+<a href="{{ route('stock-opnames.create', ['product_id'=>$p->id]) }}" class="btn btn-sm btn-primary">Isi Stok</a></div></div>
 @empty<div class="empty"><div class="empty-icon"><i class="ti ti-package"></i></div>Stok aman.</div>@endforelse</div></div>
 </div></div>
 @endsection

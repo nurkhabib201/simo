@@ -22,7 +22,7 @@ class ReportController extends Controller {
             ->select('status', DB::raw('COUNT(*) as total_trx'), DB::raw('SUM(total) as total_nilai'))
             ->groupBy('status')->get();
         $topProducts = TransactionItem::join('transactions','transactions.id','=','transaction_items.transaction_id')
-            ->where('transactions.status','!=','batal')->whereBetween('transactions.transaction_date',[$from,$to])
+            ->where('transactions.status','!=','batal')->whereNull('transaction_items.refunded_at')->whereBetween('transactions.transaction_date',[$from,$to])
             ->select('transaction_items.product_name','transaction_items.category',
                 DB::raw('SUM(transaction_items.qty) as qty'), DB::raw('SUM(transaction_items.subtotal) as nilai'))
             ->groupBy('transaction_items.product_name','transaction_items.category')

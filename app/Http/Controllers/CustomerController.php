@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 use App\Http\Requests\CustomerRequest;
+use App\Models\ActivityLog;
 use App\Models\Customer;
 use Illuminate\Http\Request;
 class CustomerController extends Controller {
@@ -13,7 +14,8 @@ class CustomerController extends Controller {
     }
     public function create() { return view('customers.form', ['customer'=>new Customer]); }
     public function store(CustomerRequest $request) {
-        Customer::create($request->validated());
+        $customer = Customer::create($request->validated());
+        ActivityLog::record('pelanggan', "Menambah pelanggan \"{$customer->name}\".");
         return redirect()->route('customers.index')->with('success','Pelanggan berhasil ditambahkan.');
     }
     public function show(Customer $customer) {
@@ -23,13 +25,16 @@ class CustomerController extends Controller {
     public function edit(Customer $customer) { return view('customers.form', compact('customer')); }
     public function update(CustomerRequest $request, Customer $customer) {
         $customer->update($request->validated());
+        ActivityLog::record('pelanggan', "Memperbarui pelanggan \"{$customer->name}\".");
         return redirect()->route('customers.index')->with('success','Data pelanggan berhasil diperbarui.');
     }
     public function destroy(Customer $customer) {
         if ($customer->transactions()->exists()) {
             return back()->with('error','Pelanggan tidak bisa dihapus karena sudah memiliki transaksi.');
         }
+        $name = $customer->name;
         $customer->delete();
+        ActivityLog::record('pelanggan', "Menghapus pelanggan \"{$name}\".");
         return redirect()->route('customers.index')->with('success','Pelanggan berhasil dihapus.');
     }
 }
