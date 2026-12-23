@@ -45,4 +45,22 @@ class PrinterSettingsTest extends TestCase {
             'printer_paper_width'=>'70','printer_copies'=>9,
         ])->assertSessionHasErrors(['printer_paper_width','printer_copies']);
     }
+
+    public function test_reprint_reconnects_silently_via_shared_connection_manager(): void {
+        // Bug: Tes Cetak berhasil tapi Cetak Ulang bilang belum terhubung,
+        // karena objek koneksi hanya hidup di satu halaman. Modul printer
+        // wajib menyambung ulang diam-diam (getDevices) sebelum pemilih.
+        $js = file_get_contents(public_path('js/simo-printer.js'));
+        $this->assertStringContainsString('ensureConnected', $js);
+        $this->assertStringContainsString('navigator.bluetooth.getDevices', $js);
+        $this->assertStringContainsString('Menyambung ulang ke', $js);
+        $this->assertStringNotContainsString('Klik Hubungkan Printer dulu', $js);
+        $this->assertSame($js, file_get_contents(base_path('docs/simo-printer.js')));
+        // Jalur cetak eksplisit tidak boleh berhenti di gerbang "belum diaktifkan"
+        foreach (['transactions/print','transactions/show'] as $view) {
+            $blade = file_get_contents(resource_path("views/{$view}.blade.php"));
+            $this->assertStringNotContainsString('belum diaktifkan Admin', $blade);
+            $this->assertStringContainsString('SimoPrinter.printReceipt(data,settings', $blade);
+        }
+    }
 }

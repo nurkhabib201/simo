@@ -57,6 +57,7 @@
     try{var r=await SimoPrinter.connect();
       document.getElementById('printerName').value=r.name;
       document.getElementById('printerId').value=r.id;
+      var en=document.querySelector('input[name=printer_enabled]'); if(en) en.checked=true;
       show('Terhubung: '+r.name+'. Klik Simpan Setting Printer untuk menyimpan.',true);
     }catch(e){show(e.message||'Gagal menghubungkan printer.',false);}
   });
@@ -65,9 +66,11 @@
   });
   document.getElementById('btnTestPrinter').addEventListener('click',async function(){
     try{
-      if(!SimoPrinter.connected()) await SimoPrinter.connect();
       await SimoPrinter.testPrint(serverDefaults,@json($settings['business_name'] ?: 'SIMO Optikal'),@json(receipt_logo_url($settings) ?? ''));
-      show('Tes cetak terkirim ke printer.',true);
+      document.getElementById('printerName').value=SimoPrinter.getSettings().printerName||'';
+      document.getElementById('printerId').value=SimoPrinter.getSettings().printerId||'';
+      var en2=document.querySelector('input[name=printer_enabled]'); if(en2) en2.checked=true;
+      show('Tes cetak terkirim ke printer. Koneksi tetap tersambung untuk Cetak Ulang.',true);
       fetch(@json(route('settings.printer.test-log')),{method:'POST',
         headers:{'Content-Type':'application/json','X-CSRF-TOKEN':@json(csrf_token())},
         body:JSON.stringify({printer_name:SimoPrinter.getSettings().printerName||''})}).catch(function(){});

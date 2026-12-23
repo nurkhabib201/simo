@@ -3088,13 +3088,10 @@ async function printReceiptBluetooth(id){
   const s=printerSettings();
   if(!window.SimoPrinter||!SimoPrinter.supported())
     return toast("Browser ini tidak mendukung Web Bluetooth — pakai Cetak Struk biasa (Chrome Android/desktop untuk Bluetooth) ⚠️");
-  if(!s.enabled)
-    return toast(isAdmin()?"Printer Bluetooth belum diaktifkan — buka Pengaturan → Printer Bluetooth ⚠️"
-      :"Printer Bluetooth belum diaktifkan Admin ⚠️");
   try{
-    if(!SimoPrinter.connected()) await SimoPrinter.connect();
-    state.printer=Object.assign(s,{printerName:SimoPrinter.getSettings().printerName,printerId:SimoPrinter.getSettings().printerId});
-    await SimoPrinter.printReceipt(receiptDataForPrinter(t),state.printer);
+    if(!SimoPrinter.connected()) toast("Menyambung ulang ke "+(s.printerName||"printer Bluetooth")+"… 📶");
+    await SimoPrinter.printReceipt(receiptDataForPrinter(t),s);
+    state.printer=Object.assign(printerSettings(),{enabled:true});
     addLog("Transaksi",`Cetak nota ${t.code} via printer Bluetooth (${state.printer.copies} salinan).`);
     save(); toast("Nota "+t.code+" terkirim ke printer 📶");
   }catch(e){ toast(e.message||"Cetak Bluetooth gagal ⚠️"); }
@@ -3104,24 +3101,28 @@ function receiptModal(id,title){
   const t=state.transactions.find(x=>x.id===id); if(!t) return;
   openModal(`
     <h3>${esc(title||"Cetak Ulang Struk")} · ${esc(t.code)}</h3>
+    <div class="small muted" id="btModalStatus" style="text-align:center">${esc(btStatusText())}</div>
     <div style="max-width:360px;margin:10px auto">${receiptHTML(t)}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;max-width:420px;margin:12px auto 0">
       <button class="btn btn-primary" style="flex:1;padding:12px;font-size:15px" onclick="printReceiptBluetooth(${t.id})">📶 Cetak Bluetooth</button>
       <button class="btn" style="flex:1;padding:12px;font-size:15px" onclick="printReceipt(${t.id})">🖨️ Cetak Browser</button>
     </div>
     <div style="text-align:center;margin-top:10px"><button class="btn btn-ghost btn-sm" onclick="closeModal()">Tutup</button></div>`);
+  if(window.SimoPrinter) SimoPrinter.onStatus(st=>{const el=$("#btModalStatus"); if(el) el.textContent=st.label;});
 }
 /* Cetak ulang daftar/detail: Bluetooth langsung bila terhubung, bila belum
    preview nota + tombol cetak. Admin & kasir boleh. */
 async function reprintReceipt(id){
   const t=state.transactions.find(x=>x.id===id); if(!t) return;
   const s=printerSettings();
-  if(window.SimoPrinter&&SimoPrinter.supported()&&SimoPrinter.connected()&&s.enabled){
+  if(window.SimoPrinter&&SimoPrinter.supported()){
     try{
-      await SimoPrinter.printReceipt(receiptDataForPrinter(t),state.printer);
+      if(!SimoPrinter.connected()) toast("Menyambung ulang ke "+(s.printerName||"printer Bluetooth")+"… 📶");
+      await SimoPrinter.printReceipt(receiptDataForPrinter(t),s);
+      state.printer=Object.assign(printerSettings(),{enabled:true});
       addLog("Transaksi",`Cetak ulang nota ${t.code} via printer Bluetooth (${state.printer.copies} salinan).`);
       save(); toast("Struk "+t.code+" tercetak ulang 📶"); return;
-    }catch(e){ toast("Cetak Bluetooth gagal: "+(e.message||e)+" ⚠️"); }
+    }catch(e){ toast("Cetak Bluetooth gagal: "+(e.message||e)+" — pakai Cetak Browser di bawah ⚠️"); }
   }
   receiptModal(id,"Cetak Ulang Struk");
 }
@@ -3132,9 +3133,8 @@ async function printAfterPayment(t,showSuccessModal){
   const s=printerSettings();
   if(window.SimoPrinter&&SimoPrinter.supported()&&(SimoPrinter.connected()||s.enabled)){
     try{
-      if(!SimoPrinter.connected()) await SimoPrinter.connect();
-      state.printer=Object.assign(s,{printerName:SimoPrinter.getSettings().printerName,printerId:SimoPrinter.getSettings().printerId});
-      await SimoPrinter.printReceipt(receiptDataForPrinter(t),state.printer);
+      await SimoPrinter.printReceipt(receiptDataForPrinter(t),s,{allowPicker:false});
+      state.printer=Object.assign(printerSettings(),{enabled:true});
       addLog("Transaksi",`Struk ${t.code} tercetak otomatis setelah pembayaran (${state.printer.copies} salinan).`);
       save(); toast("Struk "+t.code+" langsung tercetak 📶"); return true;
     }catch(e){ toast("Cetak otomatis gagal: "+(e.message||e)+" — cetak manual dari nota di bawah ⚠️"); }

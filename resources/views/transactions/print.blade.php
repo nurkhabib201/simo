@@ -140,11 +140,9 @@ button{background:#5e6ad2;color:#fff;border:0;border-radius:10px;padding:9px 16p
     if(!window.SimoPrinter||!SimoPrinter.supported()){
       alert('Browser ini tidak mendukung Web Bluetooth. Gunakan Chrome Android/desktop, atau Cetak Browser.');return;
     }
-    var s=SimoPrinter.getSettings(settings);
-    if(!s.enabled){alert('Printer Bluetooth belum diaktifkan Admin di Pengaturan > Printer Bluetooth.');return;}
     try{
-      if(!SimoPrinter.connected()) await SimoPrinter.connect();
       await SimoPrinter.printReceipt(data,settings);
+      SimoPrinter.saveLocal(Object.assign(SimoPrinter.getSettings(settings),{enabled:true}));
       alert('Struk terkirim ke printer Bluetooth.');
     }catch(e){alert(e.message||'Cetak Bluetooth gagal.');}
   }

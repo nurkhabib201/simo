@@ -9,7 +9,15 @@
   var SERVICES = [0x18f0, 0xff00, 0xffe0, 0xfff0, 0xfee7,
     "49535343-fe7d-4ae5-8fa9-9fafd205e455", // Microchip/ISSC transparent UART
     "e7810a71-73ae-499d-8c15-faa9aef0c3f2"];
+  /* SATU pengelola koneksi bersama (singleton) untuk Tes Cetak, Cetak Ulang,
+     cetak detail, dan auto-print setelah Bayar. Objek device/characteristic
+     hanya hidup selama halaman terbuka: pindah halaman (Laravel) / reload /
+     printer tidur (GATT putus) membuatnya kosong, jadi setiap cetak WAJIB
+     lewat ensureConnected() yang menyambung ulang diam-diam ke printer yang
+     pernah diizinkan (getDevices) sebelum membuka pemilih. */
   var device = null, characteristic = null, listeners = [];
+  var connecting = null;      // promise sambung yang sedang jalan (anti dobel)
+  var statusOverride = null;  // label sementara: menyambung ulang / terputus
 
   function defaults() {
     return { enabled: false, paperWidth: "58", autoPrint: false, copies: 1,
@@ -33,10 +41,17 @@
   function status() {
     if (!supported()) return { state: "unsupported", label: "Browser tidak mendukung Web Bluetooth (pakai Chrome Android/desktop; Safari iOS belum bisa)." };
     if (connected()) return { state: "connected", label: "Terhubung: " + (device.name || "Printer Bluetooth") };
+    if (statusOverride) return statusOverride;
+    var s = getSettings();
+    if (s.printerName) return { state: "disconnected", label: "Printer " + s.printerName + " belum tersambung — klik Cetak, akan disambung ulang otomatis." };
     return { state: "disconnected", label: "Belum terhubung." };
   }
   function emit() { var st = status(); listeners.forEach(function (fn) { try { fn(st); } catch (e) {} }); }
-  function onStatus(fn) { listeners.push(fn); fn(status()); }
+  function onStatus(fn) {
+    if (listeners.indexOf(fn) === -1) listeners.push(fn);
+    fn(status());
+  }
+  function setStatus(state, label) { statusOverride = { state: state, label: label }; emit(); }
 
   async function findCharacteristic(server) {
     var services = [];
@@ -51,30 +66,97 @@
     return null;
   }
 
-  async function connect() {
-    if (!supported()) throw new Error("Web Bluetooth tidak didukung browser ini. Gunakan Chrome di Android/desktop, atau cetak biasa (window.print).");
-    // acceptAllDevices + optionalServices: paling kompatibel untuk printer
-    // thermal generik yang service UUID-nya beragam.
-    device = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true, optionalServices: SERVICES
+  function watchDisconnect(dev) {
+    if (dev.__simoWatched) return;
+    dev.__simoWatched = true;
+    dev.addEventListener("gattserverdisconnected", function () {
+      characteristic = null;
+      // device dipertahankan agar bisa gatt.connect() ulang tanpa pemilih.
+      setStatus("disconnected", "Terputus dari " + (dev.name || "printer") +
+        " — akan disambung ulang otomatis saat cetak.");
     });
-    device.addEventListener("gattserverdisconnected", function () { characteristic = null; emit(); });
-    var server = await device.gatt.connect();
-    characteristic = await findCharacteristic(server);
-    if (!characteristic) {
-      try { device.gatt.disconnect(); } catch (e) {}
-      throw new Error("Printer terhubung tapi karakteristik tulis ESC/POS tidak ditemukan. Coba printer thermal BLE lain.");
+  }
+  async function attach(dev) {
+    watchDisconnect(dev);
+    var server = await dev.gatt.connect();
+    var ch = await findCharacteristic(server);
+    if (!ch) {
+      try { dev.gatt.disconnect(); } catch (e) {}
+      throw new Error("Printer " + (dev.name || "") + " tersambung tapi karakteristik tulis ESC/POS tidak ditemukan. Coba printer thermal BLE lain.");
     }
+    device = dev; characteristic = ch; statusOverride = null;
     var s = getSettings();
-    s.printerName = device.name || "Printer Bluetooth";
-    s.printerId = device.id || "";
+    s.printerName = dev.name || "Printer Bluetooth";
+    s.printerId = dev.id || "";
+    s.enabled = true; // berhasil tersambung/tes = printer memang dipakai
     saveLocal(s);
     emit();
     return { name: s.printerName, id: s.printerId };
   }
+  /* Sambung ulang DIAM-DIAM ke printer yang pernah diizinkan di browser ini.
+     getDevices() hanya mengembalikan perangkat yang sudah diberi izin user,
+     jadi tidak butuh pemilih & tidak butuh klik khusus. */
+  async function reconnectSilently() {
+    if (device && device.gatt) { // objek lama masih ada (GATT putus/sleep)
+      try { return await attach(device); } catch (e) { /* lanjut ke getDevices */ }
+    }
+    if (!navigator.bluetooth.getDevices) return null;
+    var known = [];
+    try { known = await navigator.bluetooth.getDevices(); } catch (e) { return null; }
+    if (!known.length) return null;
+    var s = getSettings();
+    var pick = known.filter(function (d) { return s.printerId && d.id === s.printerId; })[0]
+      || known.filter(function (d) { return s.printerName && d.name === s.printerName; })[0]
+      || (known.length === 1 ? known[0] : null);
+    if (!pick) return null;
+    setStatus("connecting", "Menyambung ulang ke " + (pick.name || s.printerName || "printer") + "\u2026");
+    return await attach(pick);
+  }
+  /* Pintu tunggal semua jalur cetak. Urutan: sudah tersambung -> sambung
+     ulang diam-diam -> pemilih printer (dari klik user) -> baru menyerah
+     dengan pesan jelas. TIDAK berhenti di "belum terhubung". */
+  async function ensureConnected(opts) {
+    opts = opts || {};
+    if (!supported()) throw new Error("Web Bluetooth tidak didukung browser ini. Gunakan Chrome di Android/desktop, atau Cetak Browser.");
+    if (connected()) return { name: device.name || "Printer Bluetooth", id: device.id || "", reused: true };
+    if (connecting) return connecting;
+    connecting = (async function () {
+      var s = getSettings();
+      if (s.printerName) setStatus("connecting", "Menyambung ulang ke " + s.printerName + "\u2026");
+      try {
+        var r = await reconnectSilently();
+        if (r) return r;
+      } catch (e) { /* printer izin lama gagal -> pemilih di bawah */ }
+      if (opts.allowPicker === false) {
+        statusOverride = null; emit();
+        throw new Error("Printer " + (s.printerName || "Bluetooth") +
+          " belum tersambung dan sambung ulang otomatis gagal. Klik Cetak Bluetooth untuk memilih printer, atau pakai Cetak Browser.");
+      }
+      setStatus("connecting", "Memilih printer Bluetooth\u2026");
+      var dev;
+      try {
+        dev = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true, optionalServices: SERVICES
+        });
+      } catch (e) {
+        statusOverride = null; emit();
+        throw new Error(e && e.name === "NotFoundError"
+          ? "Pemilihan printer dibatalkan/tidak ada printer ditemukan. Nyalakan printer & Bluetooth, lalu klik Cetak lagi, atau pakai Cetak Browser."
+          : "Gagal memilih printer: " + ((e && e.message) || e) + ". Atau pakai Cetak Browser.");
+      }
+      return await attach(dev);
+    })();
+    try { return await connecting; }
+    catch (e) {
+      if (!connected()) setStatus("disconnected",
+        "Gagal menyambung printer: " + ((e && e.message) || e));
+      throw e;
+    } finally { connecting = null; }
+  }
+  function connect() { return ensureConnected({ allowPicker: true }); }
   function disconnect() {
     if (device && device.gatt && device.gatt.connected) device.gatt.disconnect();
-    characteristic = null; emit();
+    characteristic = null; statusOverride = null; emit();
   }
 
   /* ---------- ESC/POS ---------- */
@@ -289,35 +371,49 @@
     return buildReceipt(Object.assign(buildTestData(business), { logoUrl: logoUrl || "" }), s);
   }
 
-  async function send(data) {
-    if (!connected()) throw new Error("Printer belum terhubung. Klik Hubungkan Printer dulu.");
+  async function send(data, opts) {
+    await ensureConnected(opts);
     var CHUNK = 100; // aman untuk MTU BLE kecil
     for (var i = 0; i < data.length; i += CHUNK) {
       var part = data.slice(i, i + CHUNK);
-      if (characteristic.properties.writeWithoutResponse && characteristic.writeValueWithoutResponse)
-        await characteristic.writeValueWithoutResponse(part);
-      else await characteristic.writeValue(part);
+      try {
+        if (characteristic.properties.writeWithoutResponse && characteristic.writeValueWithoutResponse)
+          await characteristic.writeValueWithoutResponse(part);
+        else await characteristic.writeValue(part);
+      } catch (e) {
+        if (i > 0) throw e; // sudah sebagian tercetak: jangan ulang (dobel)
+        characteristic = null; // GATT putus tepat sebelum kirim: sambung ulang sekali
+        await ensureConnected(opts);
+        i -= CHUNK;
+        continue;
+      }
       await new Promise(function (r) { setTimeout(r, 25); });
     }
+    // Koneksi TIDAK diputus setelah cetak/tes: cetak berikutnya memakai
+    // koneksi yang sama; bila printer tidur, ensureConnected menyambung ulang.
   }
-  async function printReceipt(data, settings) {
+  async function printReceipt(data, settings, opts) {
     var s = getSettings(settings);
-    if (!s.enabled) throw new Error("Printer Bluetooth belum diaktifkan di Pengaturan.");
+    // Sambung DULU selagi klik user masih segar (pemilih butuh user gesture),
+    // baru bangun payload (logo raster bisa memakan waktu).
+    await ensureConnected(opts);
+    s = getSettings(settings);
     var payload = await buildReceiptAsync(data, s);
-    for (var i = 0; i < s.copies; i++) await send(payload);
+    for (var i = 0; i < s.copies; i++) await send(payload, opts);
     return { copies: s.copies, bytes: payload.length };
   }
   async function testPrint(settings, business, logoUrl) {
+    await ensureConnected({ allowPicker: true });
     var s = getSettings(settings);
     var payload = await buildReceiptAsync(
       Object.assign(buildTestData(business), { logoUrl: logoUrl || "" }), s);
-    await send(payload);
+    await send(payload, { allowPicker: true });
     return { bytes: payload.length };
   }
 
   window.SimoPrinter = {
     supported: supported, connected: connected, status: status, onStatus: onStatus,
-    connect: connect, disconnect: disconnect, getSettings: getSettings, saveLocal: saveLocal,
+    connect: connect, ensureConnected: ensureConnected, disconnect: disconnect, getSettings: getSettings, saveLocal: saveLocal,
     buildReceipt: buildReceipt, buildReceiptAsync: buildReceiptAsync, buildTest: buildTest,
     logoToRaster: logoToRaster, rasterFromPixels: rasterFromPixels, DEFAULT_FOOTER: DEFAULT_FOOTER,
     printReceipt: printReceipt, testPrint: testPrint,

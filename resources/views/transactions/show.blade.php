@@ -171,11 +171,9 @@ Stok produk akan kembali +{{ $item->qty }} dan total nota dihitung ulang.</p>
     if(!window.SimoPrinter||!SimoPrinter.supported()){
       alert('Browser ini tidak mendukung Web Bluetooth. Gunakan Chrome Android/desktop, atau Cetak Nota biasa.');return;
     }
-    var s=SimoPrinter.getSettings(settings);
-    if(!s.enabled){alert('Printer Bluetooth belum diaktifkan Admin di Pengaturan > Printer Bluetooth.');return;}
     try{
-      if(!SimoPrinter.connected()) await SimoPrinter.connect();
       await SimoPrinter.printReceipt(data,settings);
+      SimoPrinter.saveLocal(Object.assign(SimoPrinter.getSettings(settings),{enabled:true}));
       alert('Nota terkirim ke printer Bluetooth.');
     }catch(e){alert(e.message||'Cetak Bluetooth gagal.');}
   }
@@ -187,8 +185,9 @@ Stok produk akan kembali +{{ $item->qty }} dan total nota dihitung ulang.</p>
   (async function(){
     if(!window.SimoPrinter) return;
     var s=SimoPrinter.getSettings(settings);
-    if(SimoPrinter.connected()||(s.enabled&&s.autoPrint&&SimoPrinter.connected())){
-      try{await SimoPrinter.printReceipt(data,settings);}catch(e){console.warn('Auto-print gagal',e);}
+    if(s.enabled&&s.autoPrint){
+      try{await SimoPrinter.printReceipt(data,settings,{allowPicker:false});}
+      catch(e){console.warn('Auto-print gagal (sambung ulang otomatis tidak berhasil):',e);}
     }
   })();
   @endif
