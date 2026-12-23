@@ -129,6 +129,7 @@ td{padding:12px 20px;border-bottom:1px solid rgba(15,23,42,.05);vertical-align:m
 tr:last-child td{border-bottom:0}
 tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:rgba(94,106,210,.045)}
 .tbl-wrap{overflow-x:auto}
+.aksi-col{position:sticky;right:0;background:#fff;box-shadow:-6px 0 8px -6px rgba(16,24,40,.25);white-space:nowrap;z-index:1}th.aksi-col{z-index:2}
 .tbl-wrap table.wide-table{min-width:1120px}
 .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
 .b-diterima{background:rgba(46,144,250,.13);color:#175cd3}
@@ -1450,11 +1451,12 @@ function renderDashboard(){
         </div></div>`:""}
         <div class="card" ${admin?'style="margin-top:16px"':""}><div class="card-h">Transaksi Terbaru
           <button class="btn btn-sm" onclick="go('transactions')">Lihat Semua</button></div>
-          <div class="tbl-wrap"><table><thead><tr><th>Kode</th><th>Pelanggan</th><th>Tanggal</th><th>Total</th><th>Status</th><th>Bayar</th></tr></thead>
+          <div class="tbl-wrap"><table><thead><tr><th>Kode</th><th>Pelanggan</th><th>Tanggal</th><th>Total</th><th>Status</th><th>Bayar</th><th>Aksi</th></tr></thead>
           <tbody>${recent.map(t=>`<tr class="clickable" onclick="txDetail(${t.id})">
             <td class="bold" style="color:var(--indigo-dark)">${esc(t.code)}</td>
             <td>${esc(custById(t.customerId)?.name||"-")}</td><td>${fmtDate(t.date)}</td>
-            <td class="bold">${rp(txTotal(t))}</td><td>${statusBadge(t)}</td><td>${payBadge(t)}</td></tr>`).join("")}
+            <td class="bold">${rp(txTotal(t))}</td><td>${statusBadge(t)}</td><td>${payBadge(t)}</td>
+        <td><button class="btn btn-sm btn-primary" title="Cetak ulang struk/nota" onclick="event.stopPropagation();reprintReceipt(${t.id})">🖨️ Cetak Ulang</button></td></tr>`).join("")}
           </tbody></table></div></div>
       </div>
       <div>
@@ -1498,14 +1500,15 @@ function renderTransactions(){
       </select>
     </div>
     <div class="card"><div class="tbl-wrap"><table>
-      <thead><tr><th>Kode</th><th>Pelanggan</th><th>Tanggal</th><th>Ambil</th><th>Total</th><th>Dibayar</th><th>Sisa</th><th>Status</th><th>Bayar</th></tr></thead>
+      <thead><tr><th>Kode</th><th>Pelanggan</th><th>Tanggal</th><th>Ambil</th><th>Total</th><th>Dibayar</th><th>Sisa</th><th>Status</th><th>Bayar</th><th class="aksi-col">Aksi</th></tr></thead>
       <tbody>${rows.length?rows.map(t=>`<tr class="clickable" onclick="txDetail(${t.id})">
         <td class="bold" style="color:var(--indigo-dark)">${esc(t.code)}</td>
         <td>${esc(custById(t.customerId)?.name||"-")}</td><td>${fmtDate(t.date)}</td><td>${fmtDate(t.pickup)}</td>
         <td class="bold">${rp(txTotal(t))}</td><td>${rp(t.paid)}</td>
         <td class="${txRemain(t)>0?'bold':''}" ${txRemain(t)>0?'style="color:var(--red)"':''}>${rp(txRemain(t))}</td>
-        <td>${statusBadge(t)}</td><td>${payBadge(t)}</td></tr>`).join("")
-        :'<tr><td colspan="9"><div class="empty">Tidak ada transaksi yang cocok.</div></td></tr>'}
+        <td>${statusBadge(t)}</td><td>${payBadge(t)}</td>
+        <td class="aksi-col"><button class="btn btn-sm btn-primary" title="Cetak ulang struk/nota" onclick="event.stopPropagation();reprintReceipt(${t.id})">🖨️ Cetak Ulang</button></td></tr>`).join("")
+        :'<tr><td colspan="10"><div class="empty">Tidak ada transaksi yang cocok.</div></td></tr>'}
       </tbody></table></div></div>`;
   bindSearch("#txQ",v=>{txFilter.q=v;renderTransactions();});
   $("#txStatus").addEventListener("change",e=>{txFilter.status=e.target.value;renderTransactions();});
@@ -1525,7 +1528,7 @@ function txDetail(id){
   openModal(`
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
       <div><h3>${esc(t.code)}</h3><div class="muted small">${fmtDate(t.date)} · Ambil ${fmtDate(t.pickup)}</div></div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">${statusBadge(t)} ${payBadge(t)}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${statusBadge(t)} ${payBadge(t)}<button class="btn btn-sm btn-primary" onclick="reprintReceipt(${t.id})">🖨️ Cetak Ulang Struk</button></div>
     </div>
     <div class="grid cols-2" style="margin-top:10px">
       <div>
@@ -1613,7 +1616,7 @@ function payFromDetail(id){
       ?"Masukkan uang diterima dulu, atau tekan Uang Pas ⚠️"
       :"Masukkan nominal dibayar dulu ⚠️");
   const entry=applyPayment(t,collected);
-  save(); refreshView(); txDetail(id); maybeAutoPrint(t);
+  save(); refreshView(); txDetail(id); printAfterPayment(t,false);
   toast(txRemain(t)<=0
     ?"Pembayaran "+rp(entry.amount)+" via "+paymentLabel(entry)+" — nota LUNAS 🎉"
     :"Pembayaran "+rp(entry.amount)+" via "+paymentLabel(entry)+" tercatat, sisa "+rp(txRemain(t))+" 💰");
@@ -1982,7 +1985,7 @@ function saveNewTx(){
     (entry&&entry.change>0?" Kembalian "+rp(entry.change)+".":"")+
     (txRemain(t)>0?" Sisa tagihan "+rp(txRemain(t))+".":" LUNAS.")+
     " Stok sudah berkurang.");
-  txFilter={q:"",status:""}; go("transactions"); maybeAutoPrint(t);
+  txFilter={q:"",status:""}; go("transactions"); printAfterPayment(t,true);
 }
 
 
@@ -2856,12 +2859,48 @@ async function printReceiptBluetooth(id){
     save(); toast("Nota "+t.code+" terkirim ke printer 📶");
   }catch(e){ toast(e.message||"Cetak Bluetooth gagal ⚠️"); }
 }
-async function maybeAutoPrint(t){
+/* Modal nota: preview + tombol cetak besar (Bluetooth & browser). */
+function receiptModal(id,title){
+  const t=state.transactions.find(x=>x.id===id); if(!t) return;
+  openModal(`
+    <h3>${esc(title||"Cetak Ulang Struk")} · ${esc(t.code)}</h3>
+    <div style="max-width:360px;margin:10px auto">${receiptHTML(t)}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;max-width:420px;margin:12px auto 0">
+      <button class="btn btn-primary" style="flex:1;padding:12px;font-size:15px" onclick="printReceiptBluetooth(${t.id})">📶 Cetak Bluetooth</button>
+      <button class="btn" style="flex:1;padding:12px;font-size:15px" onclick="printReceipt(${t.id})">🖨️ Cetak Browser</button>
+    </div>
+    <div style="text-align:center;margin-top:10px"><button class="btn btn-ghost btn-sm" onclick="closeModal()">Tutup</button></div>`);
+}
+/* Cetak ulang daftar/detail: Bluetooth langsung bila terhubung, bila belum
+   preview nota + tombol cetak. Admin & kasir boleh. */
+async function reprintReceipt(id){
+  const t=state.transactions.find(x=>x.id===id); if(!t) return;
   const s=printerSettings();
-  if(!s.enabled||!s.autoPrint||!window.SimoPrinter) return;
-  if(!SimoPrinter.connected()){ toast("Cetak otomatis: printer belum terhubung — hubungkan di Pengaturan → Printer Bluetooth 📶"); return; }
-  try{ await SimoPrinter.printReceipt(receiptDataForPrinter(t),state.printer); toast("Nota tercetak otomatis 📶"); }
-  catch(e){ toast("Cetak otomatis gagal: "+(e.message||e)+" ⚠️"); }
+  if(window.SimoPrinter&&SimoPrinter.supported()&&SimoPrinter.connected()&&s.enabled){
+    try{
+      await SimoPrinter.printReceipt(receiptDataForPrinter(t),state.printer);
+      addLog("Transaksi",`Cetak ulang nota ${t.code} via printer Bluetooth (${state.printer.copies} salinan).`);
+      save(); toast("Struk "+t.code+" tercetak ulang 📶"); return;
+    }catch(e){ toast("Cetak Bluetooth gagal: "+(e.message||e)+" ⚠️"); }
+  }
+  receiptModal(id,"Cetak Ulang Struk");
+}
+/* Klik Bayar berhasil -> struk langsung keluar di printer Bluetooth bila
+   terhubung / printer diaktifkan (coba hubungkan). Bila tidak bisa,
+   tampilkan nota sukses dengan tombol cetak besar. */
+async function printAfterPayment(t,showSuccessModal){
+  const s=printerSettings();
+  if(window.SimoPrinter&&SimoPrinter.supported()&&(SimoPrinter.connected()||s.enabled)){
+    try{
+      if(!SimoPrinter.connected()) await SimoPrinter.connect();
+      state.printer=Object.assign(s,{printerName:SimoPrinter.getSettings().printerName,printerId:SimoPrinter.getSettings().printerId});
+      await SimoPrinter.printReceipt(receiptDataForPrinter(t),state.printer);
+      addLog("Transaksi",`Struk ${t.code} tercetak otomatis setelah pembayaran (${state.printer.copies} salinan).`);
+      save(); toast("Struk "+t.code+" langsung tercetak 📶"); return true;
+    }catch(e){ toast("Cetak otomatis gagal: "+(e.message||e)+" — cetak manual dari nota di bawah ⚠️"); }
+  }
+  if(showSuccessModal) receiptModal(t.id,"✅ Pembayaran Berhasil — Cetak Struk");
+  return false;
 }
 let pendingLogo=null; /* null = tidak diubah, "" = dihapus, dataURL = logo baru */
 function renderReceiptSettings(){

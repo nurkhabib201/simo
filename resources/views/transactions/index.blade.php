@@ -10,13 +10,14 @@
 @foreach(['belum_bayar'=>'Belum Bayar','sebagian'=>'DP / Sebagian','lunas'=>'Lunas'] as $k=>$v)<option value="{{ $k }}" @selected($payment===$k)>{{ $v }}</option>@endforeach</select></div>
 <div class="col-auto"><button class="btn btn-outline-primary"><i class="ti ti-filter"></i> Filter</button>
 @if($q||$status||$payment)<a href="{{ route('transactions.index') }}" class="btn btn-outline-secondary">Reset</a>@endif</div></form></div>
-<div class="table-responsive"><table class="table table-hover card-table"><thead><tr><th>Kode / Tanggal</th><th>Pelanggan</th><th>Total</th><th>Dibayar</th><th>Sisa</th><th>Pengerjaan</th><th>Bayar</th><th></th></tr></thead><tbody>
+<div class="table-responsive"><table class="table table-hover card-table"><thead><tr><th>Kode / Tanggal</th><th>Pelanggan</th><th>Total</th><th>Dibayar</th><th>Sisa</th><th>Pengerjaan</th><th>Bayar</th><th class="aksi-col">Aksi</th></tr></thead><tbody>
 @forelse($transactions as $t)<tr><td><a href="{{ route('transactions.show',$t) }}" class="fw-semibold">{{ $t->code }}</a><div class="text-secondary small">{{ tgl_id($t->transaction_date) }}{{ $t->pickup_date ? ' · Ambil '.tgl_id($t->pickup_date) : '' }}</div></td>
 <td>{{ $t->customer?->name }}<div class="text-secondary small">{{ $t->customer?->phone }}</div></td>
 <td class="money fw-semibold">{{ rupiah($t->total) }}</td><td class="money">{{ rupiah($t->paid_amount) }}</td><td class="money {{ $t->remaining>0?'text-red fw-semibold':'' }}">{{ rupiah($t->remaining) }}</td>
 <td><span class="{{ status_badge($t->status) }}">{{ status_label($t->status) }}</span></td>
 <td><span class="{{ status_badge($t->payment_status) }}">{{ status_label($t->payment_status) }}</span></td>
-<td><a class="btn btn-sm btn-outline-primary" href="{{ route('transactions.show',$t) }}">Detail</a></td></tr>
+<td class="text-nowrap aksi-col"><a class="btn btn-sm btn-primary" href="{{ route('transactions.print',$t) }}" target="_blank" title="Cetak ulang struk/nota"><i class="ti ti-printer"></i> Cetak Ulang</a>
+<a class="btn btn-sm btn-outline-primary" href="{{ route('transactions.show',$t) }}">Detail</a></td></tr>
 @empty<tr><td colspan="8"><div class="empty"><div class="empty-icon"><i class="ti ti-receipt"></i></div><div class="fw-semibold">Tidak ada transaksi</div><div>Ubah filter atau buat transaksi baru.</div></div></td></tr>@endforelse
 </tbody></table></div>@if($transactions->hasPages())<div class="card-footer d-flex justify-content-center">{{ $transactions->links() }}</div>@endif</div>
 @endsection

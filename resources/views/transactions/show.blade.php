@@ -6,6 +6,14 @@
 <div class="col-auto d-flex gap-2 flex-wrap"><a href="{{ route('transactions.print',$transaction) }}" target="_blank" class="btn btn-outline-primary"><i class="ti ti-printer"></i> Cetak Nota</a>
 <button type="button" class="btn btn-primary" id="btnPrintBluetooth"><i class="ti ti-bluetooth"></i> Cetak Bluetooth</button>
 <a href="{{ route('transactions.index') }}" class="btn btn-outline-secondary">Kembali</a></div></div></div>
+@if(session('auto_print_tx')==$transaction->id)
+<div class="alert alert-success d-flex flex-wrap align-items-center gap-2" role="alert">
+  <span class="fw-semibold me-2">✅ Pembayaran berhasil — struk siap dicetak.</span>
+  <button type="button" class="btn btn-primary" id="btnPrintBluetooth2"><i class="ti ti-bluetooth"></i> Cetak Struk Bluetooth</button>
+  <a href="{{ route('transactions.print',$transaction) }}" target="_blank" class="btn btn-outline-primary"><i class="ti ti-printer"></i> Cetak Browser</a>
+  <span class="text-secondary small">Bila printer Bluetooth terhubung, struk tercetak otomatis.</span>
+</div>
+@endif
 <div class="row row-cards"><div class="col-lg-8">
 <div class="card mb-3"><div class="card-header"><h3 class="card-title">Item Pesanan</h3>
 <div class="card-actions"><span class="{{ status_badge($transaction->status) }}">{{ status_label($transaction->status) }}</span>
@@ -171,14 +179,15 @@ Stok produk akan kembali +{{ $item->qty }} dan total nota dihitung ulang.</p>
       alert('Nota terkirim ke printer Bluetooth.');
     }catch(e){alert(e.message||'Cetak Bluetooth gagal.');}
   }
-  var btn=document.getElementById('btnPrintBluetooth');
-  if(btn) btn.addEventListener('click',printBluetooth);
+  ['btnPrintBluetooth','btnPrintBluetooth2'].forEach(function(id){
+    var b=document.getElementById(id); if(b) b.addEventListener('click',printBluetooth);
+  });
   @if(session('auto_print_tx')==$transaction->id)
   // Cetak otomatis setelah pembayaran (bila aktif & printer sudah terhubung)
   (async function(){
     if(!window.SimoPrinter) return;
     var s=SimoPrinter.getSettings(settings);
-    if(s.enabled&&s.autoPrint&&SimoPrinter.connected()){
+    if(SimoPrinter.connected()||(s.enabled&&s.autoPrint&&SimoPrinter.connected())){
       try{await SimoPrinter.printReceipt(data,settings);}catch(e){console.warn('Auto-print gagal',e);}
     }
   })();
